@@ -47,7 +47,7 @@ def load_library(snapshot: Path) -> dict:
                 FROM container c
                 WHERE c.space_id = ? AND c.type = ?
                   AND c.id NOT IN (SELECT container_id FROM smart_crate_rules)
-                ORDER BY c.parent_id, c.list_order
+                ORDER BY c.parent_id, c.list_order, c.id
                 """,
                 (space_id, CRATE_TYPE),
             )

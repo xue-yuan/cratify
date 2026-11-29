@@ -122,17 +122,21 @@ class AppState:
                 raise ApplyError(tr("server.databaseInUse", files=", ".join(busy)))
             # 1) Rehearse on a private copy: any problem stops here, before Serato is touched.
             rehearsal = self.data_dir / "apply-rehearsal"
-            shutil.rmtree(rehearsal, ignore_errors=True)
-            rehearsal.mkdir()
-            for name in ("master.sqlite", "master.sqlite-wal", "master.sqlite-shm", "root.sqlite"):
-                if (SERATO_LIBRARY / name).exists():
-                    shutil.copy2(SERATO_LIBRARY / name, rehearsal / name)
-            apply_changes(rehearsal, changes, expected, expected_order=expected_order)
-            shutil.rmtree(rehearsal, ignore_errors=True)
+            try:
+                shutil.rmtree(rehearsal, ignore_errors=True)
+                rehearsal.mkdir()
+                for name in ("master.sqlite", "master.sqlite-wal", "master.sqlite-shm", "root.sqlite"):
+                    if (SERATO_LIBRARY / name).exists():
+                        shutil.copy2(SERATO_LIBRARY / name, rehearsal / name)
+                apply_changes(rehearsal, changes, expected, expected_order=expected_order)
+            finally:
+                shutil.rmtree(rehearsal, ignore_errors=True)  # a copy of the whole library: do not leave it behind
             # 2) Back up the real databases, 3) write them (one transaction, verified before commit).
             dest = backup_serato(SERATO_LIBRARY, SERATO_BACKUPS, BEFORE_APPLY)
             result = apply_changes(SERATO_LIBRARY, changes, expected, expected_order=expected_order)
             result["backup"] = str(dest)
+        except OSError as e:  # e.g. the disk is full while copying: the database was not written
+            raise ApplyError(tr("applyError.fileError", error=e)) from e
         finally:
             self.apply_lock.release()
         # 4) Only now, with the database committed, move rejected songs' files to the Trash.

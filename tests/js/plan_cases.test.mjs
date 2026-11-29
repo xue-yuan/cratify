@@ -32,6 +32,10 @@ function translate(op, { crateIds, songIds }) {
   const out = { ...op };
   for (const field of ['crate', 'parent', 'from', 'into', 'before']) if (field in out) out[field] = crate(out[field]);
   if ('asset' in out) out.asset = songIds.get(out.asset);
+  if ('file' in out) {
+    out.path = `/music/${out.file}.wav`; // the songs' files are /music/<name>.wav (setupLibrary)
+    delete out.file;
+  }
   return out;
 }
 

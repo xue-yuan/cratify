@@ -1,5 +1,5 @@
 {
-  "about": "Plan cases run against both the page's model (tests/js/plan_cases.test.mjs) and Apply to Serato (tests/test_plan_cases.py), so the preview and the real write agree. Crates are referred to by path ('' is the top level), new crates by their 'new-…' id, songs by name. 'tree' is every crate's songs afterwards, 'order' the child order of the listed levels, 'error' that the plan is refused.",
+  "about": "Plan cases run against both the page's model (tests/js/plan_cases.test.mjs) and Apply to Serato (tests/test_plan_cases.py), so the preview and the real write agree. Crates are referred to by path ('' is the top level), new crates by their 'new-…' id, songs by name, and a 'file' field in an op becomes the 'path' of that song's file (or of a file in 'files', which no song uses). 'tree' is every crate's songs afterwards, 'order' the child order of the listed levels, 'error' that the plan is refused.",
   "setup": {
     "crates": [
       "House",
@@ -27,7 +27,10 @@
         "s3",
         "s4"
       ]
-    }
+    },
+    "files": [
+      "spare"
+    ]
   },
   "cases": [
     {
@@ -674,6 +677,112 @@
           "type": "add",
           "crate": "Techno",
           "asset": "s1"
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "relocate a song to a file no other song uses",
+      "ops": [
+        {
+          "type": "relocate",
+          "asset": "s1",
+          "file": "spare"
+        }
+      ],
+      "tree": {
+        "House": [],
+        "House/Opening": [
+          "s1",
+          "s2"
+        ],
+        "House/Peak": [
+          "s3"
+        ],
+        "Techno": [],
+        "Inbox": [],
+        "Inbox/New": [
+          "s3",
+          "s4"
+        ]
+      }
+    },
+    {
+      "name": "relocating a song to the file of another song is refused",
+      "ops": [
+        {
+          "type": "relocate",
+          "asset": "s1",
+          "file": "s2"
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "two songs cannot be relocated to the same file",
+      "ops": [
+        {
+          "type": "relocate",
+          "asset": "s1",
+          "file": "spare"
+        },
+        {
+          "type": "relocate",
+          "asset": "s2",
+          "file": "spare"
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "a file becomes free once the song on it is removed from the library",
+      "ops": [
+        {
+          "type": "removeTrack",
+          "asset": "s2",
+          "reason": ""
+        },
+        {
+          "type": "relocate",
+          "asset": "s1",
+          "file": "s2"
+        }
+      ],
+      "tree": {
+        "House": [],
+        "House/Opening": [
+          "s1"
+        ],
+        "House/Peak": [
+          "s3"
+        ],
+        "Techno": [],
+        "Inbox": [],
+        "Inbox/New": [
+          "s3",
+          "s4"
+        ]
+      }
+    },
+    {
+      "name": "relocating to a file on another drive is refused",
+      "ops": [
+        {
+          "type": "relocate",
+          "asset": "s1",
+          "path": "/Volumes/Music/s1.wav"
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "adding a file on another drive is refused",
+      "ops": [
+        {
+          "type": "importTrack",
+          "id": "imp-x",
+          "path": "/Volumes/Music/new.wav",
+          "crate": null
         }
       ],
       "error": true

@@ -1,5 +1,5 @@
 // Cleanup view: missing files (relocate / remove), duplicates (merge into a keeper), empty crates.
-import { effectivePath, findDuplicates, findEmptyCrates, findUncategorized, liveTracks, pathKey } from '../model.js';
+import { effectivePath, findDuplicates, findEmptyCrates, findUncategorized, liveTracks, onOtherDrive, pathKey } from '../model.js';
 import { player } from '../player.js';
 import { qualityBadge, qualityScore } from '../quality.js';
 import { showSpectrum, spectrumAvailable } from '../spectrogram.js';
@@ -107,7 +107,8 @@ export function createCleanupView({ navigate }) {
     const list = missingAll();
     if (!candidates && !scanning && !scanError) scan();
     const open = list.filter((t) => !eff.relocated.has(t.id) && !eff.removedTracks.has(t.id));
-    const single = open.filter((t) => candidates?.[t.id]?.length === 1);
+    // One candidate that can be used: a file on another drive can only be relocated in Serato itself.
+    const single = open.filter((t) => candidates?.[t.id]?.length === 1 && (!onOtherDrive(candidates[t.id][0].path) || ownerOf(candidates[t.id][0].path) != null));
     const none = open.filter((t) => candidates && !candidates[t.id]?.length);
 
     const head = h(
@@ -191,7 +192,7 @@ export function createCleanupView({ navigate }) {
               ? h(
                   'button',
                   { class: 'btn btn-sm btn-primary', onclick: () => resolve(t, pick) },
-                  libraryTrackAt(pick) != null ? _('cleanup.mergeIntoRecord') : _('cleanup.useLocation'),
+                  ownerOf(pick) != null ? _('cleanup.mergeIntoRecord') : _('cleanup.useLocation'),
                 )
               : null,
             h('button', { class: 'btn btn-sm', onclick: () => store.commit({ key: 'cleanup.removeTrackChange', params: { track: t.title || t.fileName } }, [store.opRemoveTrack(t.id, 'common.missingFile')]) }, _('cleanup.removeFromLibrary')),
@@ -214,24 +215,33 @@ export function createCleanupView({ navigate }) {
     return [head, h('div', { class: 'cards' }, rows)];
   }
 
-  /** Live library track already pointing at `path`, if any. */
+  /**
+   * Live library track already pointing at `path`, if any. Paths compare as the disk does (Unicode form
+   * and letter case): Serato may store another spelling of the same file than the folder scan finds.
+   */
   function libraryTrackAt(path) {
-    const id = pathIndex().get(path);
-    return id != null && !store.eff.removedTracks.has(id) ? id : null;
+    const id = pathIndex().get(pathKey(path));
+    return id != null && !store.eff.removedTracks.has(id) && !store.eff.relocated.has(id) ? id : null;
+  }
+  /** The record that will own `path`: a library track already on it, or one the plan relocates to it. */
+  function ownerOf(path) {
+    const eff = store.eff;
+    const k = pathKey(path);
+    for (const [id, p] of eff.relocated) if (!eff.removedTracks.has(id) && pathKey(p) === k) return id;
+    return libraryTrackAt(path);
   }
   let _pathIndex = null;
   let _pathIndexFor = null;
   function pathIndex() {
     if (_pathIndexFor !== store.base) {
-      _pathIndex = new Map([...store.base.tracks.values()].map((t) => [t.path, t.id]));
+      _pathIndex = new Map([...store.base.tracks.values()].map((t) => [pathKey(t.path), t.id]));
       _pathIndexFor = store.base;
     }
     return _pathIndex;
   }
 
-  // Either merge into the library entry that already owns the file, or point this entry at it.
-  function resolveOps(t, path) {
-    const existing = libraryTrackAt(path);
+  // Either merge into the record that already owns the file, or point this record at it.
+  function resolveOps(t, path, existing = ownerOf(path)) {
     if (existing == null) return [{ ...store.opRelocate(t.id, path), missing: t.id }];
     const eff = store.eff;
     const have = new Set(eff.cratesOf.get(existing) || []);
@@ -240,11 +250,20 @@ export function createCleanupView({ navigate }) {
     return ops;
   }
   function resolve(t, path) {
-    const merge = libraryTrackAt(path) != null;
+    const merge = ownerOf(path) != null;
     store.commit({ key: merge ? 'cleanup.mergeChange' : 'cleanup.relocateChange', params: { track: t.title || t.fileName } }, resolveOps(t, path));
   }
   function resolveAll(list) {
-    store.commit({ key: 'cleanup.fixMissingChange', n: list.length }, list.flatMap((t) => resolveOps(t, candidates[t.id][0].path)));
+    // Two missing records can find the same file (the same song imported twice): the first one is pointed
+    // at it, the others merge into that one. Two records on one file would make Apply refuse the plan.
+    const claimed = new Map(); // pathKey -> the record this batch points at the file
+    const ops = list.flatMap((t) => {
+      const path = candidates[t.id][0].path;
+      const owner = ownerOf(path) ?? claimed.get(pathKey(path));
+      if (owner == null) claimed.set(pathKey(path), t.id);
+      return resolveOps(t, path, owner ?? null);
+    });
+    store.commit({ key: 'cleanup.fixMissingChange', n: list.length }, ops);
   }
   async function removeAll(list) {
     const ok = await confirmDialog({
@@ -452,6 +471,9 @@ export function createCleanupView({ navigate }) {
     const eff = store.eff;
     const roots = (store.folderScan?.roots || []).map((r) => `${pathKey(r)}/`);
     const leaving = new Set(g.tracks.filter((t) => t.id !== keepId).map((t) => t.id));
+    // The kept record has no file (missing, not relocated): the others may hold the only copy.
+    const keeper = store.base.tracks.get(keepId);
+    if (!keeper || (!keeper.exists && !eff.relocated.has(keepId))) return [];
     return g.tracks.filter((t) => {
       if (!leaving.has(t.id) || (!t.exists && !eff.relocated.has(t.id))) return false;
       const k = pathKey(effectivePath(eff, t));

@@ -31,7 +31,8 @@ class PlanCases(unittest.TestCase):
         cls.template = cls.tmp / "template"
         make_library(cls.template)
         setup = CASES["setup"]
-        files = {s: write_wav(cls.tmp / "music" / f"{s}.wav") for s in setup["songs"]}
+        files = {s: write_wav(cls.tmp / "music" / f"{s}.wav") for s in setup["songs"] + setup.get("files", [])}
+        cls.files = files
         create = [
             {"type": "createCrate", "id": f"new-{path}", "name": path.split("/")[-1], "parent": f"new-{path.rsplit('/', 1)[0]}" if "/" in path else ROOT}
             for path in setup["crates"]
@@ -59,6 +60,8 @@ class PlanCases(unittest.TestCase):
                 out[field] = self.crate_ref(out[field])
         if "asset" in out:
             out["asset"] = self.songs[out["asset"]]
+        if "file" in out:
+            out["path"] = str(self.files[out.pop("file")])
         return out
 
     def result(self, lib: Path) -> tuple[dict, dict]:
@@ -93,6 +96,29 @@ class PlanCases(unittest.TestCase):
                     self.assertEqual(tree, {k: sorted(v) for k, v in case["tree"].items()})
                 for level, children in case.get("order", {}).items():
                     self.assertEqual(order[level], children, f"order of {level or 'the top level'}")
+
+
+class RelocateSpelling(unittest.TestCase):
+    """macOS finds "é" written as one code point or as e + accent as the same file; so must Apply."""
+
+    def test_another_spelling_of_a_used_file_is_refused(self):
+        import unicodedata
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        lib = tmp / "lib"
+        make_library(lib)
+        used = write_wav(tmp / "music" / unicodedata.normalize("NFC", "Café.wav"))
+        other = write_wav(tmp / "music" / "other.wav")
+        result = apply_changes(lib, [{"id": "setup", "ops": [
+            {"type": "importTrack", "id": "imp-used", "path": str(used)},
+            {"type": "importTrack", "id": "imp-other", "path": str(other)},
+        ]}], None)
+        same_file = unicodedata.normalize("NFD", str(used))
+        if not Path(same_file).is_file():
+            self.skipTest("this file system tells the two spellings apart")
+        with self.assertRaises(ApplyError):
+            apply_changes(lib, [{"id": "c", "ops": [{"type": "relocate", "asset": result["imported"]["imp-other"], "path": same_file}]}], None)
 
 
 if __name__ == "__main__":

@@ -20,6 +20,9 @@ function push(map, key, value) {
 
 const sameName = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'accent' }) === 0;
 
+/** A file on another drive than the Mac's own: Apply to Serato only writes the local drive's library. */
+export const onOtherDrive = (path) => /^\/Volumes\//.test(path || '');
+
 // Plan ops that Apply to Serato can write (see serato_crates/apply.py).
 export const APPLY_SUPPORTED = new Set(['createCrate', 'renameCrate', 'moveCrate', 'deleteCrate', 'mergeCrate', 'add', 'remove', 'relocate', 'removeTrack', 'importTrack']);
 
@@ -35,8 +38,19 @@ export function applyPlan(base, changes) {
   // Files the plan adds to Serato (importTrack): pathKey -> { id, path, crate }. They have no Serato id
   // until the plan is applied, so they are kept apart from members (crate contents of Serato songs).
   const imports = new Map();
-  let seratoPaths = null;
-  const inSerato = (k) => (seratoPaths ||= new Set([...base.tracks.values()].map((t) => pathKey(t.path)))).has(k);
+  let seratoPaths = null; // pathKey -> ids of the songs whose Serato record points at that file
+  const owners = () => {
+    if (!seratoPaths) {
+      seratoPaths = new Map();
+      for (const t of base.tracks.values()) push(seratoPaths, pathKey(t.path), t.id);
+    }
+    return seratoPaths;
+  };
+  const inSerato = (k) => owners().has(k);
+  // Whether a song other than `self` that stays in Serato points at the file (as Apply checks it, step by step).
+  const fileTaken = (k, self) =>
+    (owners().get(k) || []).some((id) => id !== self && !removedTracks.has(id) && !relocated.has(id)) ||
+    [...relocated].some(([id, p]) => id !== self && !removedTracks.has(id) && pathKey(p) === k);
   const issues = [];
   let maxOrder = Math.max(0, ...[...crates.values()].map((c) => c.order || 0));
 
@@ -137,6 +151,7 @@ export function applyPlan(base, changes) {
       }
       case 'importTrack': {
         const k = pathKey(op.path);
+        if (onOtherDrive(op.path)) return _('model.otherDriveImport');
         if (inSerato(k)) return _('common.alreadyInSerato');
         if (imports.has(k)) return _('model.alreadyPlanned');
         if (op.crate != null && !crates.has(op.crate)) return _('model.crateGone');
@@ -166,6 +181,8 @@ export function applyPlan(base, changes) {
       }
       case 'relocate': {
         if (!base.tracks.has(op.asset)) return _('model.songGone');
+        if (onOtherDrive(op.path)) return _('model.otherDriveRelocate');
+        if (fileTaken(pathKey(op.path), op.asset)) return _('model.fileTaken');
         relocated.set(op.asset, op.path);
         return null;
       }

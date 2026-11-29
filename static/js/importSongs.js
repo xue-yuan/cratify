@@ -2,7 +2,7 @@
 // Serato's own import writes (file details and title); Serato reads the other tags and analyses the
 // songs afterwards ("Analyze Files"). Used by the Folders view.
 import { createCratePicker } from './cratePicker.js';
-import { norm, pathKey } from './model.js';
+import { norm, onOtherDrive, pathKey } from './model.js';
 import { store } from './store.js';
 import { h, modal, toast } from './ui.js';
 import { _, _n } from './i18n.js';
@@ -21,7 +21,11 @@ function inboxId() {
  * folderName: offered as a new crate under Inbox, like dragging the folder into Serato.
  */
 export async function addToSerato(files, { folderName } = {}) {
-  const todo = files.filter((f) => !store.planned(f.path));
+  // Apply writes only the Mac's own drive: songs on other drives are dragged into Serato instead.
+  const otherDrive = files.filter((f) => onOtherDrive(f.path));
+  if (otherDrive.length) toast(_n(otherDrive.length, 'import.otherDriveSkipped'), { tone: otherDrive.length === files.length ? 'danger' : 'info', timeout: 8000 });
+  if (otherDrive.length === files.length) return;
+  const todo = files.filter((f) => !onOtherDrive(f.path) && !store.planned(f.path));
   if (!todo.length) {
     toast(_('import.alreadyPlanned'));
     return;

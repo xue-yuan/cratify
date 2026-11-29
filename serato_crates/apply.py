@@ -472,10 +472,14 @@ class _Writer:
             raise ApplyError(tr("applyError.relocateMissing", path=path))
         rasset, _, _ = self.asset(aid)
         pid = path[1:]
-        if self._one("SELECT id FROM db1.asset WHERE portable_id = ? COLLATE NOCASE AND id <> ?", (pid, rasset)) is not None:
+        # Another record on the same file, also when it spells the path in another Unicode form or letter case.
+        key = _path_key(pid)
+        if any(_path_key(other) == key for (other,) in self.con.execute("SELECT portable_id FROM db1.asset WHERE id <> ?", (rasset,))):
             raise ApplyError(tr("applyError.relocateTaken", path=path))
         self.con.execute("UPDATE main.asset SET portable_id = ? WHERE id = ? AND location_id = ?", (pid, aid, LOCAL))
         self.con.execute("UPDATE db1.asset SET portable_id = ?, revision = ? WHERE id = ?", (pid, self.rev, rasset))
+        if self.known_paths is not None:  # a song added later in the plan must not take this file either
+            self.known_paths.add(key)
 
     def remove_track(self, op: dict) -> None:
         aid = int(op["asset"])
@@ -713,13 +717,18 @@ def apply_changes(lib_dir: Path, changes: list[dict], expected: dict[str, list[i
             con.execute("ROLLBACK")
         else:
             con.execute("COMMIT")
-            con.execute("PRAGMA main.wal_checkpoint(TRUNCATE)")  # leave the files as a cleanly closed Serato would
+            try:
+                con.execute("PRAGMA main.wal_checkpoint(TRUNCATE)")  # leave the files as a cleanly closed Serato would
+            except sqlite3.Error:
+                pass  # committed all the same; Serato checkpoints the log itself when it opens the library
         if w.imported:
             checks.append(trn(len(w.imported), "check.imported"))
         return {"ok": True, "applied": applied, "checks": checks, "newIds": w.new_ids, "removed": w.removed, "imported": w.imported, "dryRun": dry_run}
-    except Exception:
+    except Exception as e:
         if con.in_transaction:
             con.execute("ROLLBACK")
+        if isinstance(e, sqlite3.Error):  # e.g. "database is locked" when Serato starts meanwhile: nothing was written
+            raise ApplyError(tr("applyError.database", error=e)) from e
         raise
     finally:
         con.close()
