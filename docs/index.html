@@ -73,7 +73,7 @@
 
   :root[data-lang="zh"] .en, :root:not([data-lang="zh"]) .zh { display: none !important; }
 
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   section.block { scroll-margin-top: 12px; }
 
@@ -144,6 +144,13 @@
     .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 40px; }
     .discs { right: -320px; top: 120px; }
   }
+  @media (max-width: 640px) {
+    .hero { padding-block: 28px 56px; }
+    .hero .wrap { gap: 36px; }
+    /* Discs sit behind the mock instead of behind the text. */
+    .discs { top: auto; bottom: -140px; right: -360px; }
+    .cta .btn { flex: 1 1 auto; justify-content: center; }
+  }
 
   /* Interface mock (sample data) */
   .win {
@@ -153,7 +160,12 @@
   .win-bar { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
   .lights { display: flex; gap: 6px; }
   .lights i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: block; }
-  .tabs { display: flex; gap: 2px; overflow: hidden; white-space: nowrap; min-width: 0; }
+  /* Fills the bar, so the fade only shows when the tabs run past the edge. */
+  .tabs {
+    display: flex; flex: 1 1 auto; gap: 2px; overflow: hidden; white-space: nowrap; min-width: 0;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
   .tabs span { padding: 4px 9px; border-radius: 6px; color: var(--muted); }
   .tabs .on { background: color-mix(in srgb, var(--coral) 14%, transparent); color: var(--coral-ink); font-weight: 600; }
   .tabs .badge { font: 600 10px/1 var(--f-mono); background: var(--coral); color: #fff; border-radius: 999px; padding: 2px 5px; margin-left: 4px; }
@@ -189,10 +201,23 @@
     .pane.src-pane { display: none; }
     .pane + .pane { border-left: 0; border-top: 1px solid var(--line); }
   }
+  /* Narrow two-column hero: three panes get too cramped, so drop the source list here too. */
+  @media (min-width: 901px) and (max-width: 1100px) {
+    .win-body { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+    .pane.src-pane { display: none; }
+  }
+  @media (max-width: 640px), (min-width: 901px) and (max-width: 1100px) {
+    .pane.src-pane + .pane { border: 0; }
+  }
+  @media (max-width: 420px) { .lights { display: none; } }
 
   /* Sections */
   section.block { padding-block: 72px; border-top: 1px solid var(--line); }
   .head { margin-bottom: 32px; max-width: 760px; }
+  @media (max-width: 640px) {
+    section.block { padding-block: 52px; }
+    .head { margin-bottom: 24px; }
+  }
 
   .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); overflow: hidden; }
   .steps li { padding: 24px 22px 26px; display: grid; gap: 8px; align-content: start; min-width: 0; }
@@ -214,7 +239,7 @@
   .split.flip { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
   .split.flip > :first-child { order: 2; }
   .split .copy { display: grid; gap: 16px; }
-  .split .copy p { color: var(--muted); }
+  .split .copy p { color: var(--muted); max-width: 62ch; }
   @media (max-width: 900px) {
     .split, .split.flip { grid-template-columns: minmax(0, 1fr); gap: 32px; }
     .split.flip > :first-child { order: 0; }
@@ -238,7 +263,9 @@
   .row .bar { height: 7px; }
   .row .n { font: 600 0.85rem/1 var(--f-mono); color: var(--warn); text-align: right; font-variant-numeric: tabular-nums; }
   .row .n.done { color: var(--ok); }
-  @media (max-width: 420px) { .row { grid-template-columns: minmax(0, 1fr) 90px 44px; } }
+  /* Full width below 900px: let the bars grow with the card instead of staying 140px. */
+  @media (max-width: 900px) { .row { grid-template-columns: minmax(72px, 1fr) minmax(0, 2fr) 48px; } }
+  @media (max-width: 640px) { .report { padding: 18px; } }
 
   /* Spectrum */
   .spec { background: var(--code-bg); border-radius: 16px; padding: 16px; display: grid; gap: 12px; color: var(--code-fg); }
@@ -259,17 +286,24 @@
   .thresholds div + div { border-left: 1px solid var(--line); }
   .thresholds b { display: block; font: 700 1.05rem/1.2 var(--f-mono); font-variant-numeric: tabular-nums; }
   .thresholds span { color: var(--muted); font-size: 0.82rem; }
-  @media (max-width: 520px) {
+  @media (max-width: 640px) {
+    .seg { flex: 1 1 auto; text-align: center; }
+    .spec canvas { height: 220px; }
+  }
+  /* 2×2 on phones, and in the narrow two-column layout where four cells would wrap "16.5 kHz". */
+  @media (max-width: 520px), (min-width: 901px) and (max-width: 1080px) {
     .thresholds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .thresholds div:nth-child(3) { border-left: 0; }
     .thresholds div:nth-child(n+3) { border-top: 1px solid var(--line); }
   }
 
   /* Safety */
-  .log { background: var(--code-bg); color: var(--code-fg); border-radius: 16px; padding: 20px 22px; font: 500 0.86rem/1.9 var(--f-mono); overflow-x: auto; }
-  .log .cmd { color: #8a91a0; margin-bottom: 6px; }
-  .log .ok { color: #8fe3bc; margin-right: 10px; }
-  .log div { white-space: nowrap; }
+  /* Lines wrap under their text (hanging indent) rather than running off the card. */
+  .log { background: var(--code-bg); color: var(--code-fg); border-radius: 16px; padding: 20px 22px; font: 500 0.86rem/1.6 var(--f-mono); display: grid; gap: 6px; }
+  .log div { position: relative; padding-left: 1.6em; overflow-wrap: anywhere; }
+  .log .cmd { color: #8a91a0; padding-left: 0; margin-bottom: 4px; }
+  .log .ok { color: #8fe3bc; position: absolute; left: 0; }
+  @media (max-width: 640px) { .log { padding: 18px; font-size: 0.82rem; } }
   .points { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
   .points li { position: relative; padding-left: 20px; color: var(--muted); }
   .points li::before { content: ""; position: absolute; left: 2px; top: 0.72em; width: 7px; height: 7px; border-radius: 50%; background: var(--coral); }
@@ -286,6 +320,7 @@
   }
   @media (max-width: 520px) {
     .grid6 { grid-template-columns: minmax(0, 1fr); }
+    .grid6 > div { padding: 20px 0 22px; }
     .grid6 > div:nth-child(2n) { padding-left: 0; border-left: 0; }
   }
 
@@ -305,6 +340,11 @@
   .copy-btn { font: 600 0.72rem/1 var(--f-mono); background: #262a33; color: #e9ebf0; border: 0; border-radius: 6px; padding: 7px 9px; cursor: pointer; flex: none; }
   .copy-btn:hover { background: #343944; }
   @media (max-width: 900px) { .install { grid-template-columns: minmax(0, 1fr); gap: 36px; } }
+  /* Narrow screens: commands wrap instead of hiding behind a sideways scroll. */
+  @media (max-width: 560px) {
+    .code code { white-space: normal; overflow-wrap: anywhere; }
+    .howto li { grid-template-columns: 30px minmax(0, 1fr); gap: 10px; }
+  }
 
   /* Footer */
   footer { border-top: 1px solid var(--line); padding-block: 40px 56px; color: var(--muted); font-size: 0.88rem; }
@@ -355,7 +395,7 @@
     </svg>
     <div class="wrap">
       <div>
-        <h1><span class="en">Library management for <span class="nw">Serato DJ</span></span><span class="zh"><span class="nw">Serato DJ</span> 曲庫管理工具</span></h1>
+        <h1><span class="en">Library management for <span class="nw">Serato DJ</span></span><span class="zh"><span class="nw">Serato DJ</span> <span class="nw">曲庫管理工具</span></span></h1>
         <p class="lede">
           <span class="en">Cratify screens new music, sorts songs into crates, cleans up duplicates and missing files, and checks audio quality. Changes are written to Serato only when you apply them, after a test run on a copy and a backup.</span>
           <span class="zh">Cratify 提供新歌篩選、crate 分類、重複與遺失檔案清理，以及音質檢查。所有變更須經套用才會寫入 Serato，寫入前會先在複本上測試並備份。</span>
@@ -367,7 +407,7 @@
           </a>
           <a class="btn btn-ghost" href="https://github.com/xue-yuan/cratify" target="_blank" rel="noopener"><span class="en">Source code</span><span class="zh">原始碼</span></a>
         </div>
-        <p class="meta"><span class="en"><span data-release="shown" hidden>Version <span data-release="version"></span> · </span>macOS 12 or later (Apple silicon) · Serato DJ Pro 4 · MIT License</span><span class="zh"><span data-release="shown" hidden>版本 <span data-release="version"></span>・</span>macOS 12 以上（Apple 晶片）・Serato DJ Pro 4・MIT 授權</span></p>
+        <p class="meta"><span class="en"><span data-release="shown" hidden><span class="nw">Version <span data-release="version"></span>&nbsp;·</span> </span><span class="nw">macOS 12 or later (Apple silicon)&nbsp;·</span> <span class="nw">Serato DJ Pro 4&nbsp;·</span> <span class="nw">MIT License</span></span><span class="zh"><span data-release="shown" hidden><span class="nw">版本 <span data-release="version"></span>・</span><wbr></span><span class="nw">macOS 12 以上（Apple 晶片）・</span><wbr><span class="nw">Serato DJ Pro 4・</span><wbr><span class="nw">MIT 授權</span></span></p>
       </div>
 
       <figure class="win" style="margin:0" aria-label="Cratify Sort view with sample songs">
