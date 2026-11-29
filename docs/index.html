@@ -367,7 +367,7 @@
           </a>
           <a class="btn btn-ghost" href="https://github.com/xue-yuan/cratify" target="_blank" rel="noopener"><span class="en">Source code</span><span class="zh">原始碼</span></a>
         </div>
-        <p class="meta"><span class="en">Version 0.1.1 · macOS 12 or later (Apple silicon) · Serato DJ Pro 4 · MIT License</span><span class="zh">版本 0.1.1・macOS 12 以上（Apple 晶片）・Serato DJ Pro 4・MIT 授權</span></p>
+        <p class="meta"><span class="en"><span data-release="shown" hidden>Version <span data-release="version"></span> · </span>macOS 12 or later (Apple silicon) · Serato DJ Pro 4 · MIT License</span><span class="zh"><span data-release="shown" hidden>版本 <span data-release="version"></span>・</span>macOS 12 以上（Apple 晶片）・Serato DJ Pro 4・MIT 授權</span></p>
       </div>
 
       <figure class="win" style="margin:0" aria-label="Cratify Sort view with sample songs">
@@ -570,7 +570,7 @@
         <div>
           <h3><span class="en">Steps</span><span class="zh">步驟</span></h3>
           <ol class="howto">
-            <li><div><p><span class="en">Download <strong>Cratify-0.1.1-mac-arm64.zip</strong> from <a href="https://github.com/xue-yuan/cratify/releases/latest" target="_blank" rel="noopener">GitHub Releases</a>, unzip it and move <strong>Cratify.app</strong> to Applications.</span><span class="zh">從 <a href="https://github.com/xue-yuan/cratify/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> 下載 <strong>Cratify-0.1.1-mac-arm64.zip</strong>，解壓縮後將 <strong>Cratify.app</strong> 移到「應用程式」。</span></p></div></li>
+            <li><div><p><span class="en">Download the latest <strong data-release="zip">Cratify zip</strong> from <a href="https://github.com/xue-yuan/cratify/releases/latest" target="_blank" rel="noopener">GitHub Releases</a>, unzip it and move <strong>Cratify.app</strong> to Applications.</span><span class="zh">從 <a href="https://github.com/xue-yuan/cratify/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> 下載最新的 <strong data-release="zip">Cratify zip 檔</strong>，解壓縮後將 <strong>Cratify.app</strong> 移到「應用程式」。</span></p></div></li>
             <li><div><p><span class="en">The app is not signed by Apple yet. On first launch, choose <strong>Open Anyway</strong> in System Settings → Privacy &amp; Security, or run:</span><span class="zh">本 app 尚未經 Apple 簽署。首次啟動時，請至「系統設定」→「隱私權與安全性」按<strong>「強制打開」</strong>，或執行：</span></p>
               <div class="code"><code>xattr -dr com.apple.quarantine /Applications/Cratify.app</code><button class="copy-btn" type="button"><span class="en">Copy</span><span class="zh">拷貝</span></button></div></div></li>
             <li><div><p><span class="en">Optional, for the transcode check:</span><span class="zh">選用（轉檔檢查需要）：</span></p>
@@ -643,6 +643,23 @@
         } catch (e) { select(); }
       });
     });
+
+    // Version and file name of the latest release, read from GitHub so the page never needs editing
+    // for a release. Without them (offline, rate limit) the page reads fine and just omits the version.
+    function fillRelease(rel) {
+      if (!rel || typeof rel.tag_name !== 'string') return;
+      var version = rel.tag_name.replace(/^v/, '');
+      var zip = (rel.assets || []).filter(function (a) { return /\.zip$/i.test(a.name); })[0];
+      document.querySelectorAll('[data-release="version"]').forEach(function (el) { el.textContent = version; });
+      document.querySelectorAll('[data-release="shown"]').forEach(function (el) { el.hidden = false; });
+      if (zip) document.querySelectorAll('[data-release="zip"]').forEach(function (el) { el.textContent = zip.name; });
+    }
+    if (window.fetch) {
+      fetch('https://api.github.com/repos/xue-yuan/cratify/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(fillRelease)
+        .catch(function () { /* no version shown */ });
+    }
 
     // Deterministic noise
     function rng(seed) {
