@@ -1,8 +1,16 @@
 # Changelog
 
-Each section is also used as the release notes for that version on GitHub (`tools/package_release.sh` copies it).
-
 ## 0.1.2
+
+- The plan names crates as they were at each step: a song added before a rename shows the old name, and a moved crate shows where it was.
+- Apply to Serato first checks that the plan was not changed in another window; if it was, it asks to reload the page.
+- Marks kept in the page's storage by both the Mac app and the browser version are now merged into `marks.json`; before, only the first one opened was kept.
+- Apply to Serato compares crate names as the plan preview does: Unicode-equivalent forms and full-width letters count as the same name.
+- The website moved to https://xueyuan.dev/cratify/.
+
+**Requirements**: macOS 12 or later on Apple silicon and Serato DJ Pro 4.0 (database version 202); optionally ffmpeg for the transcode check. Python is included.
+
+**Not signed by Apple yet**: macOS blocks the first launch. Open System Settings → Privacy & Security and press "Open Anyway" next to Cratify, or run `xattr -dr com.apple.quarantine /Applications/Cratify.app` in Terminal.
 
 ## 0.1.1
 
