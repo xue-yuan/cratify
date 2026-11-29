@@ -14,6 +14,7 @@ data/
 # local-only
 .claude/settings.local.json
 PLAN.md
+DEVELOPING.md
 
 # release packages (tools/package_release.sh)
 dist/
