@@ -5,6 +5,7 @@ import { player } from '../player.js';
 import { qualityBadge } from '../quality.js';
 import { noteMark, noteMenuItem } from '../notes.js';
 import { editTagsDialog, tagMenuItem } from '../tagEditor.js';
+import { colorMenuItem, colorStripe, pickColor } from '../colors.js';
 import { showSpectrum, spectrumAvailable } from '../spectrogram.js';
 import { parseId, store } from '../store.js';
 import { openUnsortedEditor, unsortedReason } from '../unsorted.js';
@@ -487,6 +488,7 @@ export function createStructureView({ navigate } = {}) {
       spectrumAvailable() ? { label: _('common.spectrum'), disabled: !t.exists, action: () => showSpectrum({ path: effectivePath(store.eff, t), title: t.title || t.fileName, quality: store.trackQuality(t) }) } : null,
       noteMenuItem({ track: t }),
       tagMenuItem([...selTracks], { hint: 'G' }),
+      colorMenuItem([...selTracks], e, { hint: 'C' }),
       'sep',
       { label: n > 1 ? _n(n, 'crates.addSongsMenu') : _('crates.addToMenu'), action: () => tracksTo('copy') },
       { label: n > 1 ? _n(n, 'crates.moveSongsMenu') : _('crates.moveToMenu'), action: () => tracksTo('move') },
@@ -576,6 +578,7 @@ export function createStructureView({ navigate } = {}) {
             h('button', { class: 'btn btn-sm', onclick: () => tracksTo('copy') }, _('crates.addToMenu')),
             h('button', { class: 'btn btn-sm', onclick: () => tracksTo('move') }, _('crates.moveToMenu')),
             h('button', { class: 'btn btn-sm', onclick: () => editTagsDialog([...selTracks]), title: 'G' }, _('crates.genreComment')),
+            h('button', { class: 'btn btn-sm btn-color', onclick: (e) => pickColor([...selTracks], { at: e.currentTarget }), title: 'C' }, _('colors.button')),
             h('button', { class: 'btn btn-sm btn-danger-ghost', onclick: removeSelected }, _('common.removeFromThisCrate')),
             h('button', { class: 'btn btn-ghost btn-sm', onclick: () => { selTracks.clear(); renderSelBar(); vlist.render(); } }, _('crates.deselect')),
           ]
@@ -591,6 +594,7 @@ export function createStructureView({ navigate } = {}) {
       'div',
       {
         class: `trow trow-crate ${selTracks.has(t.id) ? 'is-selected' : ''}`,
+        style: colorStripe(t),
         draggable: true,
         onclick: (e) => clickTrack(e, t, i),
         oncontextmenu: (e) => trackMenu(e, t, i),
@@ -710,6 +714,10 @@ export function createStructureView({ navigate } = {}) {
         }
         if (e.key === 'g' && !e.metaKey && !e.ctrlKey && !e.altKey) {
           if (selTracks.size) editTagsDialog([...selTracks]);
+          return true;
+        }
+        if (e.key === 'c' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          if (selTracks.size) pickColor([...selTracks], { at: selBar.querySelector('.btn-color') ?? undefined });
           return true;
         }
       }

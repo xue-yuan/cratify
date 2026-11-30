@@ -3,7 +3,7 @@
 // current crate names. Plans saved by older versions hold ready-made text (change.label, op.text);
 // that text is shown only where the data to rebuild it is missing.
 import { _, _n, has } from './i18n.js';
-import { cleanTag } from './model.js';
+import { cleanTag, colorLabel } from './model.js';
 
 /**
  * Context for naming things: { eff, changes, quality(assetId) → label }.
@@ -53,8 +53,11 @@ export function changeTitle(ctx, change) {
 function render(ctx, { key, n, params = {} }) {
   const p = {};
   for (const [name, value] of Object.entries(params)) {
-    // { quality: songId, label }: the song's quality label now, or the one saved with it if the song is gone
-    p[name] = value && typeof value === 'object' && 'quality' in value ? (ctx.quality(value.quality) ?? value.label ?? '') : value;
+    // { quality: songId, label }: the song's quality label now, or the one saved with it if the song is gone;
+    // { color }: a color's name in the current language
+    if (value && typeof value === 'object' && 'quality' in value) p[name] = ctx.quality(value.quality) ?? value.label ?? '';
+    else if (value && typeof value === 'object' && 'color' in value) p[name] = colorLabel(value.color);
+    else p[name] = value;
   }
   return n == null ? _(key, p) : _n(n, key, p);
 }
@@ -103,6 +106,8 @@ export function opText(ctx, op) {
       return _('op.relocate', { track: track(op.asset), path: op.path });
     case 'setTag':
       return _(op.field === 'genre' ? 'op.setGenre' : 'op.setComment', { track: track(op.asset), from: tagText(op.was), to: tagText(op.value) });
+    case 'setColor':
+      return _('op.setColor', { track: track(op.asset), from: colorLabel(op.was), to: colorLabel(op.value) });
     case 'importTrack': {
       if (op.crate == null) return _('op.import', { file: fileName(op.path) });
       return _('op.importInto', { file: fileName(op.path), crate: at.crate ?? op.crateName ?? crateName(ctx, op.crate) });

@@ -1,10 +1,11 @@
 // Sort view: pick a source (uncategorised / recent / an inbox crate / a disk folder), listen, assign crates fast.
 import { createCratePicker, pickCrateDialog } from '../cratePicker.js';
-import { addedInPlan, baseName, effectivePath, norm, suggestCrates, tagChanged, trackMatches } from '../model.js';
+import { addedInPlan, baseName, colorChanged, colorLabel, colorOf, effectivePath, norm, suggestCrates, tagChanged, trackMatches } from '../model.js';
 import { player } from '../player.js';
 import { qualityBadge } from '../quality.js';
 import { noteDialog, noteMark, noteMenuItem, noteText, when } from '../notes.js';
 import { editTagsDialog, tagMenuItem } from '../tagEditor.js';
+import { colorMenuItem, colorStripe, pickColor, swatch } from '../colors.js';
 import { showSpectrum, spectrumAvailable } from '../spectrogram.js';
 import { crateOrder, isDoneIn, nextCrate as nextCrateIn, orderCrateTree, sortSongs, sourceSongs, staleSongs, unsortedCrates, unsortedCrateTree } from '../sortSources.js';
 import { store } from '../store.js';
@@ -433,6 +434,7 @@ export function createInboxView({ navigate } = {}) {
       'div',
       {
         class: `trow trow-inbox ${t.id === selectedId ? 'is-selected' : ''} ${done ? 'is-done' : ''}`,
+        style: colorStripe(t),
         onclick: () => select(t.id),
         oncontextmenu: (e) => songMenu(e, t),
         ondblclick: () => player.play(t),
@@ -492,6 +494,7 @@ export function createInboxView({ navigate } = {}) {
         meta(_('sort.plays'), t.plays ? _n(t.plays, 'sort.times') : _('sort.neverPlayed')),
         meta(_('sort.album'), t.album || '–'),
         meta(_('common.comment'), editable(t, 'comments')),
+        meta(_('common.color'), colorButton(t)),
       ),
       h(
         'div',
@@ -595,6 +598,19 @@ export function createInboxView({ navigate } = {}) {
     return [h('dt', {}, label), h('dd', {}, value)];
   }
 
+  /** The song's color in its details: a click opens the palette (C). */
+  function colorButton(t) {
+    const c = colorOf(store.eff, t);
+    if (!store.canTag(t)) return colorLabel(c);
+    return h(
+      'button',
+      { class: `meta-edit meta-color ${colorChanged(store.eff, t) ? 'tag-changed' : ''}`, title: _('sort.colorHint'), onclick: (e) => pickColor([t.id], { at: e.currentTarget }) },
+      swatch(c),
+      ' ',
+      colorLabel(c),
+    );
+  }
+
   /** Genre or comment in the song's details: a click edits it (G). */
   function editable(t, field) {
     const v = store.tagOf(t, field);
@@ -651,6 +667,7 @@ export function createInboxView({ navigate } = {}) {
       'sep',
       noteMenuItem({ track: t, hint: 'M' }),
       tagMenuItem([t.id], { hint: 'G' }),
+      colorMenuItem([t.id], e, { hint: 'C' }),
       spectrumAvailable() ? { label: _('common.spectrum'), disabled: !t.exists, action: () => openSpectrum(t) } : null,
       { label: _('common.showInFinder'), disabled: !t.exists, action: () => revealInFinder(effectivePath(eff, t)) },
     ]);
@@ -805,6 +822,9 @@ export function createInboxView({ navigate } = {}) {
           return true;
         case 'g':
           if (t) editTagsDialog([t.id]);
+          return true;
+        case 'c':
+          if (t) pickColor([t.id], { at: infoEl.querySelector('.meta-color') ?? undefined });
           return true;
         case 'x':
         case 'Delete':

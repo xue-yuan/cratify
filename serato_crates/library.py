@@ -97,6 +97,7 @@ def load_library(snapshot: Path) -> dict:
                     "comments": r["comments"],
                     "grouping": r["grouping"],
                     "label": r["label"],
+                    "color": r["color"],
                     "year": r["year"],
                     "plays": n_plays,
                     "lastPlayed": last_play,

@@ -19,6 +19,7 @@ function rows() {
         ['N', _('shortcuts.nextCrate')],
         ['M', _('shortcuts.writeNote')],
         ['G', _('shortcuts.editTags')],
+        ['C', _('shortcuts.setColor')],
       ],
     ],
     [
@@ -44,6 +45,7 @@ function rows() {
         ['Delete', _('shortcuts.deleteCrate')],
         ['⌘A', _('shortcuts.selectAllSongs')],
         ['G', _('shortcuts.editTags')],
+        ['C', _('shortcuts.setColor')],
       ],
     ],
     [

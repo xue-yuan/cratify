@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-const { applyPlan, buildBase, tagOf } = await import('../../static/js/model.js');
+const { applyPlan, buildBase, colorOf, tagOf } = await import('../../static/js/model.js');
 const CASES = JSON.parse(readFileSync(new URL('../cases/plan_cases.json', import.meta.url), 'utf8'));
 const ROOT = 0;
 
@@ -70,5 +70,6 @@ for (const c of CASES.cases) {
       const t = lib.base.tracks.get(lib.songIds.get(song));
       assert.deepEqual({ genre: tagOf(eff, t, 'genre'), comments: tagOf(eff, t, 'comments') }, fields, `genre and comment of ${song}`);
     }
+    for (const [song, color] of Object.entries(c.colors || {})) assert.equal(colorOf(eff, lib.base.tracks.get(lib.songIds.get(song))), color, `color of ${song}`);
   });
 }

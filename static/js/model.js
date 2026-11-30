@@ -24,7 +24,62 @@ const sameName = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'accent'
 export const onOtherDrive = (path) => /^\/Volumes\//.test(path || '');
 
 // Plan ops that Apply to Serato can write (see serato_crates/apply.py).
-export const APPLY_SUPPORTED = new Set(['createCrate', 'renameCrate', 'moveCrate', 'deleteCrate', 'mergeCrate', 'add', 'remove', 'relocate', 'removeTrack', 'importTrack', 'setTag']);
+export const APPLY_SUPPORTED = new Set(['createCrate', 'renameCrate', 'moveCrate', 'deleteCrate', 'mergeCrate', 'add', 'remove', 'relocate', 'removeTrack', 'importTrack', 'setTag', 'setColor']);
+
+// ---------- Track colors (setColor) ----------
+/**
+ * Serato's track color picker, in its order: the value stored for each color and a name. Serato's library
+ * column shows each one darker (shownColor). White shows like no color there, so Cratify counts it as none.
+ */
+export const PALETTE = [
+  [0xff99ff, 'colors.magenta'],
+  [0xff99dd, 'colors.pink'],
+  [0xff99bb, 'colors.rose'],
+  [0xff9999, 'colors.red'],
+  [0xffbb99, 'colors.coral'],
+  [0xffdd99, 'colors.orange'],
+  [0xffff99, 'colors.yellow'],
+  [0xddff99, 'colors.lime'],
+  [0xbbff99, 'colors.chartreuse'],
+  [0x99ff99, 'colors.green'],
+  [0x99ffbb, 'colors.spring'],
+  [0x99ffdd, 'colors.mint'],
+  [0x99ffff, 'colors.cyan'],
+  [0x99ddff, 'colors.sky'],
+  [0x99bbff, 'colors.azure'],
+  [0x9999ff, 'colors.blue'],
+  [0xbb99ff, 'colors.violet'],
+  [0xdd99ff, 'colors.purple'],
+  [0xbbbbbb, 'colors.grey'],
+];
+const COLOR_NAMES = new Map(PALETTE);
+// What Apply accepts (apply.py SETTABLE_COLORS): the picker, and white.
+const SETTABLE_COLORS = new Set([...COLOR_NAMES.keys(), 0xffffff]);
+/** A color as Cratify compares and lists it: null for none (and for white, which Serato shows as none). */
+export const colorKey = (v) => (v == null || v === 0xffffff ? null : v);
+/** The song's color after the plan (stored value, null = none). */
+export function colorOf(eff, t) {
+  return eff.colors.has(t.id) ? eff.colors.get(t.id) : (t.color ?? null);
+}
+/** Whether the plan gives the song another color than Serato shows. */
+export function colorChanged(eff, t) {
+  return eff.colors.has(t.id) && colorKey(eff.colors.get(t.id)) !== colorKey(t.color);
+}
+/** "Red", "No color", or "#00FFFF" for a color the picker does not have. */
+export function colorLabel(v) {
+  const k = colorKey(v);
+  if (k == null) return _('colors.none');
+  return COLOR_NAMES.has(k) ? _(COLOR_NAMES.get(k)) : `#${k.toString(16).toUpperCase().padStart(6, '0')}`;
+}
+/** CSS color of a stored value as Serato's picker shows it. */
+export const cssColor = (v) => `#${v.toString(16).padStart(6, '0')}`;
+/** The place of a color in the picker (for sorting like Serato: no color last). */
+export function colorRank(v) {
+  const k = colorKey(v);
+  if (k == null) return 1000;
+  const i = PALETTE.findIndex(([c]) => c === k);
+  return i >= 0 ? i : 999;
+}
 
 // ---------- Genre and comment (setTag) ----------
 export const TAG_FIELDS = ['genre', 'comments']; // song fields the plan can change (Serato's column names)
@@ -54,6 +109,7 @@ export function applyPlan(base, changes) {
   // until the plan is applied, so they are kept apart from members (crate contents of Serato songs).
   const imports = new Map();
   const tags = new Map(); // asset -> { genre?, comments? }: the values the plan sets (last one wins)
+  const colors = new Map(); // asset -> color the plan sets (null = none; last one wins)
   let seratoPaths = null; // pathKey -> ids of the songs whose Serato record points at that file
   const owners = () => {
     if (!seratoPaths) {
@@ -209,6 +265,15 @@ export function applyPlan(base, changes) {
         tags.set(op.asset, { ...tags.get(op.asset), [op.field]: value });
         return null;
       }
+      case 'setColor': {
+        const t = base.tracks.get(op.asset);
+        if (!t || removedTracks.has(op.asset)) return _('model.songGone');
+        if (onOtherDrive(t.path)) return _('model.otherDriveTag');
+        if (op.value != null && !SETTABLE_COLORS.has(op.value)) return _('model.colorUnknown');
+        if ('was' in op && (op.was ?? null) !== (t.color ?? null)) return _('model.colorChangedInSerato', { now: colorLabel(t.color) });
+        colors.set(op.asset, op.value ?? null);
+        return null;
+      }
       case 'relocate': {
         if (!base.tracks.has(op.asset)) return _('model.songGone');
         if (onOtherDrive(op.path)) return _('model.otherDriveRelocate');
@@ -262,7 +327,7 @@ export function applyPlan(base, changes) {
     return p;
   };
 
-  return { base, crates, members, children, cratesOf, removedTracks, rejectedTracks, relocated, imports, tags, issues, pathOf, stepNames, rootId: base.rootId };
+  return { base, crates, members, children, cratesOf, removedTracks, rejectedTracks, relocated, imports, tags, colors, issues, pathOf, stepNames, rootId: base.rootId };
 }
 
 export function liveTracks(eff) {

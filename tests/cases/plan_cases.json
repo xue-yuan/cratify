@@ -1,5 +1,5 @@
 {
-  "about": "Plan cases run against both the page's model (tests/js/plan_cases.test.mjs) and Apply to Serato (tests/test_plan_cases.py), so the preview and the real write agree. Crates are referred to by path ('' is the top level), new crates by their 'new-…' id, songs by name, and a 'file' field in an op becomes the 'path' of that song's file (or of a file in 'files', which no song uses). 'tree' is every crate's songs afterwards, 'order' the child order of the listed levels, 'error' that the plan is refused. 'tags' is the genre and comment of the listed songs afterwards (songs start with none).",
+  "about": "Plan cases run against both the page's model (tests/js/plan_cases.test.mjs) and Apply to Serato (tests/test_plan_cases.py), so the preview and the real write agree. Crates are referred to by path ('' is the top level), new crates by their 'new-…' id, songs by name, and a 'file' field in an op becomes the 'path' of that song's file (or of a file in 'files', which no song uses). 'tree' is every crate's songs afterwards, 'order' the child order of the listed levels, 'error' that the plan is refused. 'tags' is the genre and comment of the listed songs afterwards (songs start with none). 'colors' is the color of the listed songs afterwards (null = none).",
   "setup": {
     "crates": [
       "House",
@@ -942,6 +942,74 @@
           "field": "comments",
           "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
           "was": ""
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "set and clear song colors",
+      "ops": [
+        {
+          "type": "setColor",
+          "asset": "s1",
+          "value": 16751001,
+          "was": null
+        },
+        {
+          "type": "setColor",
+          "asset": "s2",
+          "value": 10092543,
+          "was": null
+        },
+        {
+          "type": "setColor",
+          "asset": "s2",
+          "value": null,
+          "was": null
+        }
+      ],
+      "colors": {
+        "s1": 16751001,
+        "s2": null,
+        "s3": null
+      }
+    },
+    {
+      "name": "a color that is not in Serato's picker is refused",
+      "ops": [
+        {
+          "type": "setColor",
+          "asset": "s1",
+          "value": 1193046,
+          "was": null
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "a color edit made when Serato had another color is refused",
+      "ops": [
+        {
+          "type": "setColor",
+          "asset": "s1",
+          "value": 16751001,
+          "was": 10092543
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "a removed song cannot get a color",
+      "ops": [
+        {
+          "type": "removeTrack",
+          "asset": "s1"
+        },
+        {
+          "type": "setColor",
+          "asset": "s1",
+          "value": 16751001,
+          "was": null
         }
       ],
       "error": true

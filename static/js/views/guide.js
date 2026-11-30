@@ -31,7 +31,7 @@ function zhContent() {
             `**${_('tab.cleanup')}**：處理${q('common.missingFiles')}、${q('common.duplicates')}與${q('common.emptyCrates')}。`,
             `**${_('tab.quality')}**：檢查新歌曲是否為假 320k 或假無損（需手動執行，詳見下方「假音質」）。`,
             `**${_('tab.crates')}**：重新命名、移動、合併、刪除 crate，或調整順序（拖到兩個 crate 之間，或選取後按 ⌥↑ ⌥↓）。`,
-            `**${_('tab.songInfo')}**：編輯曲風與 Comment，可一次編輯多首歌曲，或統一同一曲風的不同寫法。`,
+            `**${_('tab.songInfo')}**：編輯曲風、Comment 與顏色，可一次編輯多首歌曲，或統一同一曲風的不同寫法。`,
             `**${_('tab.plan')}**：確認變更內容，結束 Serato DJ 後執行${q('common.applyToSeratoMenu')}。`,
           ],
         },
@@ -153,7 +153,7 @@ function zhContent() {
       id: 'tags',
       title: _('tab.songInfo'),
       blocks: [
-        `編輯歌曲的曲風與 Comment。修改會先加入${q('tab.plan')}，執行${q('common.applyToSeratoMenu')}後寫入 Serato 的曲庫；**音樂檔內的標籤不會變動**。`,
+        `編輯歌曲的曲風、Comment 與顏色。修改會先加入${q('tab.plan')}，執行${q('common.applyToSeratoMenu')}時寫入 Serato 的曲庫，**也會寫進音樂檔**：Serato 每次把歌曲載入 deck 時，都會從檔案讀取這三項並覆蓋曲庫，只改曲庫的話會被改回去。Cratify 只改這三項標籤，不動聲音；寫入前會把每個檔案複製一份到該次套用的備份（APFS 複本，不佔額外空間），寫完會讀回檢查，「還原上次套用前的備份」也會一起還原這些檔案。無法安全寫入的檔案（FLAC、沒有標籤、標籤區空間不足）會保持原樣並在套用後列出。`,
         {
           list: [
             '**逐首輸入**：選取歌曲後直接打字，即可編輯目前的欄位（左上角切換曲風或 Comment）。曲風會列出曲庫中已有的寫法，輸入開頭幾個字後按 Enter 即可選用。按 Enter 儲存並移到下一首，Tab 切換到另一個欄位，Esc 取消。',
@@ -162,6 +162,7 @@ function zhContent() {
             `**相似寫法**：${q('tags.spellingsButtonLabel')}會找出只有大小寫、空格或標點不同的曲風（例如 Hip-Hop 與 hip hop），選定一種寫法後一次統一。`,
             `**下載網站留下的 Comment**：切換到 Comment 後，${q('tags.webAddresses')}會列出內容為網址的 Comment，可一次清除。`,
             `也可以只看某個 crate 的歌曲（右上角${q('tags.onlyCrate')}）。在${q('tab.sort')}按 G，或在${q('tab.crates')}選取歌曲後按 G，也能編輯曲風與 Comment。`,
+            `**顏色**：使用 Serato 歌曲顏色選擇器的顏色（18 種顏色與灰色）。左側切換到${q('common.color')}可看到各顏色的歌曲數，也能把歌曲拖到某個顏色上。選取歌曲後在顏色欄按 Enter、點歌曲的顏色圓點，或在${q('tab.sort')}、${q('tab.crates')}按 C，都會開啟色盤（方向鍵加 Enter，或直接點選）；Delete 移除顏色。在${q('tab.sort')}和${q('tab.crates')}中，有顏色的歌曲左側會顯示該顏色的色條，和 Serato 相同。`,
           ],
         },
         'Serato 在這項編輯之後若修改了同一首歌曲的同一欄位，套用時會拒絕寫入並提示重新讀取，不會覆蓋 Serato 中的修改。',
@@ -179,7 +180,7 @@ function zhContent() {
             '套用前的備份：`~/Cratify Backups/`',
           ],
         },
-        'Cratify 不會修改音樂檔本身，只會在執行「丟到垃圾桶」或套用淘汰歌曲時，將檔案移到垃圾桶。',
+        `Cratify 只在兩種情況下動到音樂檔：執行「丟到垃圾桶」或套用淘汰歌曲時，將檔案移到垃圾桶；以及套用${q('tab.songInfo')}的修改時，寫入曲風、Comment 與顏色標籤（先備份）。`,
         `**音樂資料夾**：${q('tab.folders')}只掃描指定的資料夾，遺失的檔案也會在這些資料夾與 ~/Music 中搜尋。首次啟動時會依 Serato 曲庫中歌曲的位置建議資料夾，之後可在${q('tab.folders')}右上角的「音樂資料夾」修改。`,
       ],
     },
@@ -209,7 +210,7 @@ function enContent() {
             `**${_('tab.cleanup')}**: ${qe('common.missingFiles')}, ${qe('common.duplicates')} and ${qe('common.emptyCrates')}.`,
             `**${_('tab.quality')}**: check new songs for fake 320k and fake lossless files. The check runs only when started; see "Fake quality" below.`,
             `**${_('tab.crates')}**: rename, move, merge, delete and reorder crates (drag between two crates, or select one and press ⌥↑ ⌥↓).`,
-            `**${_('tab.songInfo')}**: edit genres and comments, for many songs at once, and unify different spellings of the same genre.`,
+            `**${_('tab.songInfo')}**: edit genres, comments and colors, for many songs at once, and unify different spellings of the same genre.`,
             `**${_('tab.plan')}**: review the changes, quit Serato DJ and press ${qe('common.applyToSeratoMenu')}.`,
           ],
         },
@@ -331,7 +332,7 @@ function enContent() {
       id: 'tags',
       title: _('tab.songInfo'),
       blocks: [
-        `Edit the genre and comment of songs. Edits go into the ${qe('tab.plan')}; ${qe('common.applyToSeratoMenu')} writes them to Serato's library. **The tags inside the music files are not changed.**`,
+        `Edit the genre, comment and color of songs. Edits go into the ${qe('tab.plan')}; ${qe('common.applyToSeratoMenu')} writes them to Serato's library **and into the music files**: whenever Serato loads a song on a deck, it reads these three from the file and replaces what its library has, so an edit kept only in the library would be undone. Cratify changes only these tags, not the audio; each file is cloned into the backup of that apply first (an APFS clone takes no extra space) and read back after writing, and restoring that backup puts the files back too. Files that cannot be written safely (FLAC, no tag, too little room in the tag area) are left as they are and listed after the apply.`,
         {
           list: [
             '**One by one**: select a song and start typing to edit the current column (switch between genre and comment at the top left). Genres already in the library are suggested; type the first letters and press Enter to use one. Enter saves and moves to the next song, Tab switches to the other column, Esc cancels.',
@@ -340,6 +341,7 @@ function enContent() {
             `**Similar spellings**: ${qe('tags.spellingsButtonLabel')} finds genres that differ only in letter case, spaces or punctuation (such as Hip-Hop and hip hop); choose one spelling and unify them in one step.`,
             `**Comments left by download sites**: with comments selected on the left, ${qe('tags.webAddresses')} lists comments that are web addresses, which can be cleared at once.`,
             `To work on one crate only, use ${qe('tags.onlyCrate')} at the top right. G in ${qe('tab.sort')}, or G on selected songs in ${qe('tab.crates')}, also edits the genre and comment.`,
+            `**Colors**: the colors of Serato's track color picker (18 colors and grey). Switch the left side to ${qe('common.color')} to see how many songs have each color, and drag songs onto one. Press Enter in the Color column on selected songs, click a song's color dot, or press C in ${qe('tab.sort')} or ${qe('tab.crates')} to open the palette (arrow keys and Enter, or a click); Delete removes the color. In ${qe('tab.sort')} and ${qe('tab.crates')}, colored songs show a stripe in their color, as in Serato.`,
           ],
         },
         'If Serato changes the same field of a song after the edit was made, Apply refuses to write it and asks to reload, so changes made in Serato are never overwritten.',
@@ -352,7 +354,7 @@ function enContent() {
       title: 'Where data is stored',
       blocks: [
         { list: ['Plan, screening marks, notes and settings: `~/Library/Application Support/Cratify/`', 'Backups made before applying: `~/Cratify Backups/`'] },
-        'Cratify never edits music files. It moves files to the Trash only on request, or when an applied plan rejects a song.',
+        `Cratify changes music files in two cases only: it moves files to the Trash on request or when an applied plan rejects a song, and it writes the genre, comment and color edited in ${qe('tab.songInfo')} into the files when the plan is applied (after backing them up).`,
         `**Music folders**: ${qe('tab.folders')} scans only the selected folders, and missing files are searched for there and in ~/Music. On first launch, Cratify suggests folders based on where the songs in the Serato library are; change them with "Music folders" at the top right of ${qe('tab.folders')}.`,
       ],
     },

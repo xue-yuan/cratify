@@ -180,6 +180,8 @@ export function modal({ title, body, actions, onKey, wide = false, className = '
         close(null);
       } else if (onKey) {
         onKey(e, close);
+        // A key the dialog used (e.g. Enter that saved and closed it) must not reach the view behind it too.
+        if (e.defaultPrevented) e.stopPropagation();
       }
     };
     const box = h(

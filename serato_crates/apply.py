@@ -42,8 +42,16 @@ How Serato 4 stores the local drive's library
   value the page saw ("was"): if Serato's value differs now (edited in Serato meanwhile), nothing is
   written. Only the database changes, not the tags inside the music file.
 
+- Setting a song's color (setColor) changes asset.color in both files (db1 row stamped). The value is one of
+  Serato's track color picker (stored as 0xRRGGBB; None = no color). No trigger watches the column, but
+  Serato keeps a cached copy of each list it shows (anonymous_table_*, described by assetlist_context), with
+  a sort key per row; for lists sorted by color the key is the color's place in the picker (0xFF99FF = 0 …
+  0xFFFFFF = 20, no color = 2147483647, read from real libraries). We update that key as Serato does while
+  it runs, so a list sorted by color shows the song in its new place. As with setTag, "was" guards against
+  changes made in Serato meanwhile, and the music file (where Serato also keeps the color) is not changed.
+
 Supported plan ops: createCrate, renameCrate, moveCrate, deleteCrate, mergeCrate, add, remove,
-relocate, removeTrack, importTrack, leaveLibrary, setTag.
+relocate, removeTrack, importTrack, leaveLibrary, setTag, setColor.
 
 Before committing we run integrity and foreign-key checks, check that master and root mirror
 each other, and check that every crate's contents equal what the app expected. If anything
@@ -70,7 +78,18 @@ LOCAL = 1  # location id of the local drive (root.sqlite)
 # 202 = Serato DJ Pro 4.0.x. A newer Serato migrates the files on launch; we refuse to write until
 # the new schema has been checked, because the triggers and tables we rely on may have changed.
 KNOWN_SCHEMAS = {202}
-SUPPORTED = {"createCrate", "renameCrate", "moveCrate", "deleteCrate", "mergeCrate", "add", "remove", "relocate", "removeTrack", "importTrack", "leaveLibrary", "setTag"}
+SUPPORTED = {"createCrate", "renameCrate", "moveCrate", "deleteCrate", "mergeCrate", "add", "remove", "relocate", "removeTrack", "importTrack", "leaveLibrary", "setTag", "setColor"}
+# Serato's track color picker, in its order: the value stored for each color -> its sort key in color-sorted
+# lists. Hues 0xFF99FF…0xDD99FF are 0…17, then light grey, grey and white (PALETTE in colors.js).
+COLOR_SORT = {
+    c: i
+    for i, c in enumerate(
+        [0xFF99FF, 0xFF99DD, 0xFF99BB, 0xFF9999, 0xFFBB99, 0xFFDD99, 0xFFFF99, 0xDDFF99, 0xBBFF99, 0x99FF99, 0x99FFBB, 0x99FFDD, 0x99FFFF, 0x99DDFF, 0x99BBFF, 0x9999FF, 0xBB99FF, 0xDD99FF, 0xBBBBBB, 0x999999, 0xFFFFFF]
+    )
+}
+NO_COLOR_SORT = 2147483647  # no color, or one the picker does not have
+SETTABLE_COLORS = set(COLOR_SORT) - {0x999999}  # Serato's library column cannot show 0x999999
+_SORT_SLOTS = (("primary_sort_column", "primary_sort"), ("secondary_sort_column", "secondary_sort"), *((f"fallback_{n}_sort_column", f"fallback_{n}_sort") for n in range(1, 7)))
 TAG_FIELDS = ("genre", "comments")  # song columns setTag may change (same names in master and root)
 TAG_MAX = 1000  # characters (the page refuses longer values too: TAG_MAX in model.js)
 # master.asset columns that after_asset_update recomputes (see setTag in the module docstring).
@@ -239,6 +258,9 @@ class _Writer:
         self.tag_was: dict[tuple[int, str], str] = {}  # setTag: (song, field) -> value before this plan
         self.tagged: dict[tuple[int, str], str] = {}  # setTag: (song, field) -> value written last
         self.derived: dict[int, dict[str, object]] = {}  # setTag: song -> columns the trigger recomputes, as Serato had them
+        self.color_was: dict[int, int | None] = {}  # setColor: song -> color before this plan
+        self.colored: dict[int, int | None] = {}  # setColor: song -> color written last
+        self._color_lists: list[tuple[str, str]] | None = None  # cached lists sorted by color: (table, sort column)
         # Serato's cached asset lists ("All...", search results): anonymous_table_N with an asset_id column.
         self.list_caches = [
             t
@@ -584,6 +606,76 @@ class _Writer:
                 problems.append(tr("check.tagSideEffect", song=self._song_label(aid)))
         return problems[:20]
 
+    def color_lists(self) -> list[tuple[str, str]]:
+        """Serato's cached lists that sort by color: (table, its sort column for the color)."""
+        if self._color_lists is None:
+            self._color_lists = []
+            ctx_cols = {r[1] for r in self.con.execute("PRAGMA main.table_info('assetlist_context')")}
+            if "source_table" in ctx_cols:
+                for row in self.con.execute(f"SELECT source_table, {', '.join(c for c, _ in _SORT_SLOTS if c in ctx_cols)} FROM main.assetlist_context"):
+                    table, columns = row[0], row[1:]
+                    if not table or not re.fullmatch(r"anonymous_table_\d+", table):
+                        continue
+                    have = {r[1] for r in self.con.execute(f"PRAGMA main.table_info('{table}')")}
+                    for (_, slot), column in zip(_SORT_SLOTS, columns):
+                        if column == "color" and slot in have and "asset_id" in have:
+                            self._color_lists.append((table, slot))
+        return self._color_lists
+
+    def set_color(self, op: dict) -> None:
+        """Set a song's color in both files and in Serato's lists sorted by color (see setColor above)."""
+        aid = int(op["asset"])
+        rasset, _, _ = self.asset(aid)
+        value = op.get("value")
+        if value is not None and (not isinstance(value, int) or isinstance(value, bool) or value not in SETTABLE_COLORS):
+            raise ApplyError(tr("applyError.colorUnknown", value=value))
+        if aid not in self.color_was:
+            self.color_was[aid] = self._one("SELECT color FROM main.asset WHERE id = ?", (aid,))
+        if "was" in op and op["was"] != self.color_was[aid]:
+            now = self.color_was[aid]
+            raise ApplyError(tr("applyError.colorChanged", song=self._song_label(aid), now="–" if now is None else f"#{now:06X}"))
+        self.con.execute("UPDATE main.asset SET color = ? WHERE id = ?", (value, aid))
+        self.con.execute("UPDATE db1.asset SET color = ?, revision = ? WHERE id = ?", (value, self.rev, rasset))
+        key = COLOR_SORT.get(value, NO_COLOR_SORT) if value is not None else NO_COLOR_SORT
+        for table, slot in self.color_lists():
+            self.con.execute(f"UPDATE main.'{table}' SET {slot} = ? WHERE asset_id = ?", (key, aid))
+        self.colored[aid] = value
+
+    def color_problems(self) -> list[str]:
+        """Every recolored song has its color in both files and the matching sort key in Serato's lists."""
+        problems = []
+        for aid, value in self.colored.items():
+            row = self.con.execute("SELECT external_id, color FROM main.asset WHERE id = ?", (aid,)).fetchone()
+            if row is None:
+                continue  # removed later in the plan
+            key = COLOR_SORT.get(value, NO_COLOR_SORT) if value is not None else NO_COLOR_SORT
+            stale = any(self._one(f"SELECT COUNT(*) FROM main.'{t}' WHERE asset_id = ? AND {slot} IS NOT ?", (aid, key)) for t, slot in self.color_lists())
+            if row[1] != value or self._one("SELECT color FROM db1.asset WHERE id = ?", (row[0],)) != value or stale:
+                problems.append(tr("check.colorDiffers", song=self._song_label(aid)))
+        return problems[:20]
+
+    def file_tags(self) -> list[dict]:
+        """What to write into the music files of the songs whose genre, comment or color the plan set:
+        {asset, path, song, genre?, comments?, color?} with the final values (color None: no color)."""
+        out: dict[int, dict] = {}
+        for (aid, field), value in self.tagged.items():
+            out.setdefault(aid, {})[field] = value
+        for aid, value in self.colored.items():
+            out.setdefault(aid, {})["color"] = value
+        items = []
+        for aid, fields in out.items():
+            pid = self._one("SELECT portable_id FROM main.asset WHERE id = ? AND location_id = ?", (aid, LOCAL))
+            if pid is not None:  # still in the library
+                items.append({"asset": aid, "path": "/" + pid, "song": self._song_label(aid), **fields})
+        return items
+
+    def set_file_sizes(self, sizes: dict) -> None:
+        """Songs whose file grew or shrank because its tag was rewritten: record the new size in both files."""
+        for aid, size in sizes.items():
+            rasset, _, _ = self.asset(int(aid))
+            self.con.execute("UPDATE main.asset SET file_size = ? WHERE id = ?", (int(size), int(aid)))
+            self.con.execute("UPDATE db1.asset SET file_size = ?, revision = ? WHERE id = ?", (int(size), self.rev, rasset))
+
     def run(self, op: dict) -> None:
         kind = op.get("type")
         if kind not in SUPPORTED:
@@ -601,6 +693,7 @@ class _Writer:
             "importTrack": self.import_track,
             "leaveLibrary": self.leave_library,
             "setTag": self.set_tag,
+            "setColor": self.set_color,
         }[kind](op)
 
     # -- verification --
@@ -708,7 +801,7 @@ class _Writer:
         return problems[:20]
 
 
-def apply_changes(lib_dir: Path, changes: list[dict], expected: dict[str, list[int]] | None, *, expected_order: dict[str, list[str]] | None = None, dry_run: bool = False) -> dict:
+def apply_changes(lib_dir: Path, changes: list[dict], expected: dict[str, list[int]] | None, *, expected_order: dict[str, list[str]] | None = None, dry_run: bool = False, file_sizes: dict | None = None) -> dict:
     master, root = lib_dir / "master.sqlite", lib_dir / "root.sqlite"
     con = sqlite3.connect(master, isolation_level=None)
     try:
@@ -738,6 +831,8 @@ def apply_changes(lib_dir: Path, changes: list[dict], expected: dict[str, list[i
                 except ApplyError as e:
                     raise ApplyError(tr("applyError.actionError", action=op.get("text") or op.get("type"), error=e)) from None
                 applied += 1
+        if file_sizes:
+            w.set_file_sizes(file_sizes)
         for t, n in before.items():  # UI notifications Serato would consume while running
             if n == 0:
                 con.execute(f"DELETE FROM main.{t}")
@@ -764,6 +859,11 @@ def apply_changes(lib_dir: Path, changes: list[dict], expected: dict[str, list[i
             if problems:
                 raise ApplyError(tr("check.tagsDiffer", problems=tr("sep.semicolon").join(problems)))
             checks.append(trn(len({aid for aid, _ in w.tagged}), "check.tagsPassed"))
+        if w.colored:
+            problems = w.color_problems()
+            if problems:
+                raise ApplyError(tr("check.colorsDiffer", problems=tr("sep.semicolon").join(problems)))
+            checks.append(trn(len(w.colored), "check.colorsPassed"))
         if expected is not None:
             actual = w.actual_tree()
             # Songs the plan added are listed by their plan id ("imp-…"): use the id they got.
@@ -804,7 +904,7 @@ def apply_changes(lib_dir: Path, changes: list[dict], expected: dict[str, list[i
                 pass  # committed all the same; Serato checkpoints the log itself when it opens the library
         if w.imported:
             checks.append(trn(len(w.imported), "check.imported"))
-        return {"ok": True, "applied": applied, "checks": checks, "newIds": w.new_ids, "removed": w.removed, "imported": w.imported, "dryRun": dry_run}
+        return {"ok": True, "applied": applied, "checks": checks, "newIds": w.new_ids, "removed": w.removed, "imported": w.imported, "fileTags": w.file_tags(), "dryRun": dry_run}
     except Exception as e:
         if con.in_transaction:
             con.execute("ROLLBACK")

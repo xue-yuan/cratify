@@ -22,6 +22,7 @@ from .spectrum import SpectrumProber
 from .folders import scan_folders
 from .library import load_library, scan_audio_files
 from .snapshot import DEFAULT_SOURCE, SnapshotError, load_meta, source_signature, take_snapshot
+from . import filetags
 from .trash import move_to_trash, restore_from_trash
 from . import i18n, musicfolders
 from .i18n import tr
@@ -128,13 +129,33 @@ class AppState:
                 for name in ("master.sqlite", "master.sqlite-wal", "master.sqlite-shm", "root.sqlite"):
                     if (SERATO_LIBRARY / name).exists():
                         shutil.copy2(SERATO_LIBRARY / name, rehearsal / name)
-                apply_changes(rehearsal, changes, expected, expected_order=expected_order)
+                rehearsed = apply_changes(rehearsal, changes, expected, expected_order=expected_order)
             finally:
                 shutil.rmtree(rehearsal, ignore_errors=True)  # a copy of the whole library: do not leave it behind
-            # 2) Back up the real databases, 3) write them (one transaction, verified before commit).
+            # Genres, comments and colors also go into the music files (Serato reads them from there when it
+            # loads a song). Work out every file's change first; a file that cannot be written is reported.
+            plans, skipped = filetags.plan_files(rehearsed.get("fileTags", []))
+            # 2) Back up the real databases and clone the files about to be written into the same backup.
             dest = backup_serato(SERATO_LIBRARY, SERATO_BACKUPS, BEFORE_APPLY)
-            result = apply_changes(SERATO_LIBRARY, changes, expected, expected_order=expected_order)
+            files_dir = dest / "files"
+            written, failed = [], []
+            if plans:
+                filetags.backup_files([plan.path for _, plan in plans], files_dir)
+                written, failed = filetags.write_files(plans, files_dir)
+            # 3) Write the databases (one transaction, verified before commit). If that fails, the files go back.
+            sizes = {item["asset"]: plan.size for item, plan in written if plan.pieces is not None}
+            try:
+                result = apply_changes(SERATO_LIBRARY, changes, expected, expected_order=expected_order, file_sizes=sizes)
+            except BaseException:
+                if written:
+                    filetags.restore_files(files_dir, [e for e in json.loads((files_dir / filetags.MANIFEST).read_text(encoding="utf-8")) if e["path"] in {p.path for _, p in written}])
+                raise
             result["backup"] = str(dest)
+            result["files"] = {
+                "written": len(written),
+                "notWritten": skipped + failed,
+                "noSeratoData": [filetags._who(item) for item, plan in written if "noSeratoData" in plan.warnings],
+            }
         except OSError as e:  # e.g. the disk is full while copying: the database was not written
             raise ApplyError(tr("applyError.fileError", error=e)) from e
         finally:
@@ -159,8 +180,10 @@ class AppState:
         if busy:
             raise ApplyError(tr("server.databaseInUse", files=", ".join(busy)))
         restore_serato(SERATO_LIBRARY, target)
+        # Music files whose tags that apply wrote go back too (their clones are in the backup's files/ folder).
+        restored, failed = filetags.restore_files(target / "files")
         self.ensure_library(refresh=True)
-        return {"ok": True, "restoredFrom": str(target)}
+        return {"ok": True, "restoredFrom": str(target), "filesRestored": len(restored), "filesFailed": failed}
 
     # ---- move rejected files to the Trash (only files Serato does not use) ----
     def trash(self, paths: list) -> dict:

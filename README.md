@@ -50,7 +50,7 @@ Until a language is chosen, the interface follows the Mac: Traditional Chinese w
 | Crates | Edits the crate tree: drag to move or reorder (⌥↑ ⌥↓ and the right-click menu also reorder), rename, merge, delete, add or move selected songs, and mark crates as unsorted |
 | Plan | All pending changes, undo, export, and Apply to Serato |
 | Notes | Notes about songs and songs to find, optionally linked to a library song, with #tags, search and Markdown export |
-| Song info | Genre and comment of every song: edit them one by one or many at once, rename or merge a genre everywhere, unify spellings of the same genre, and clear comments left by download sites |
+| Song info | Genre, comment and color of every song: edit them one by one or many at once, rename or merge a genre everywhere, unify spellings of the same genre, and clear comments left by download sites |
 | Guide | Usage instructions and the suggested workflow, in the interface language |
 
 Press `?` for the full list of keyboard shortcuts.
@@ -126,9 +126,9 @@ Notes hold comments about songs ("good opener", "mix out at the second drop") an
 
 If the notes file cannot be read, saving is disabled so it is not overwritten.
 
-### Genre and comment
+### Genre, comment and color
 
-Song info lists every song in the library with its genre and comment. On the left are all genres (or, switched over, all comments) with the number of songs that have each, plus songs with none, songs changed in the plan, and comments that are web addresses. Click one to list those songs. "One crate…" limits the list and the counts to a crate and the crates under it.
+Song info lists every song in the library with its color, genre and comment. On the left are all genres (or, switched over, all comments) with the number of songs that have each, plus songs with none, songs changed in the plan, and comments that are web addresses. Click one to list those songs. "One crate…" limits the list and the counts to a crate and the crates under it.
 
 - **Typing**: select a song and type. The text goes into the active column (genre or comment, chosen at the top left). Genres already in the library are suggested as you type; Enter takes the highlighted one. Enter saves and selects the next song, Tab moves to the other column, Esc cancels.
 - **Many songs at once**: select several songs (⇧-click, ⌘-click, ⇧↑ ⇧↓, ⌘A) and type, or press Enter: all of them get the value. Delete clears the active column of the selected songs. Dragging songs onto a genre on the left gives them that genre.
@@ -137,8 +137,11 @@ Song info lists every song in the library with its genre and comment. On the lef
 - **Similar spellings…** finds genres that differ only in letter case, spaces or punctuation ("Hip-Hop" and "hip hop", "K-Pop" and "k-pop") and unifies each group to the spelling chosen (by default the most used, preferring Title Case).
 - **Web addresses**: comments that contain a link (download sites, Spotify links) are listed together and can be cleared in one step.
 - **Other views**: press `G` in Sort, or on selected songs in Crates, to open the edit window; in Sort's song details a click on the genre or comment does the same.
+- **Colors**: the colors of Serato's track color picker (18 colors and grey), shown as in the picker. In Song info, switch the left side to Color to see how many songs have each color and to drag songs onto one. Select songs and press Enter in the Color column, click a song's color dot, or press `C` in Sort and Crates: a palette opens (arrow keys and Enter, or a click). Delete removes the color. The edit window has a color row too. In Sort and Crates, colored songs show a stripe in their color, as in Serato.
 
-Edits go into the plan and are written by Apply to Serato, into Serato's library database. The tags inside the music files are not changed. Each edit remembers the value Serato had; if Serato's value is different by the time of applying (the song was edited in Serato meanwhile), nothing is written and the plan reports it.
+Edits go into the plan and are written by Apply to Serato: into Serato's library database, and into the music files themselves. Serato reads a song's genre, comment and color from its file whenever it loads the song on a deck and replaces what its library has (checked on a real library), so an edit kept only in the database would be undone. Apply therefore writes them into the file as Serato's own edits do: genre and comment in the file's tags (ID3 for MP3, WAV and AIFF; the iTunes-style tags of M4A), and the color in Serato's own data inside the file. Only these fields change; the audio is not touched. Each file is first cloned into the backup of that apply (an APFS clone takes no extra space), written, and read back; a file that does not read back as written is put back from its clone, and if the database write fails, every written file is put back. "Restore the backup from before the last apply" restores those files too. Files that cannot be written safely (FLAC, a file without a tag, a tag area with too little room, an unknown tag layout) are left as they are and listed after the apply: Serato may change those songs back when it loads them. A file Serato has not analysed yet has no Serato data, so its color stays in the library only until it is analysed and colored again.
+
+For lists that Serato shows sorted by color, Apply also updates Serato's cached sort order, so a recolored song appears in its new place. Each edit remembers the value Serato had; if Serato's value is different by the time of applying (the song was edited in Serato meanwhile), nothing is written and the plan reports it.
 
 ## Apply to Serato
 
@@ -146,12 +149,13 @@ Edits go into the plan and are written by Apply to Serato, into Serato's library
 
 1. It checks that Serato DJ is not running (by executable name) and that no process has the databases open.
 2. It applies the whole plan to a private copy of the databases. Any error stops the process before Serato is touched.
-3. It backs up `master.sqlite` and `root.sqlite` to a timestamped folder in `~/Cratify Backups/`.
+3. It backs up `master.sqlite` and `root.sqlite` to a timestamped folder in `~/Cratify Backups/`, together with clones of the music files whose genre, comment or color it writes (see [Genre, comment and color](#genre-comment-and-color)); then it writes those files and reads them back.
 4. It writes both databases in one transaction. Before committing, it verifies:
    - integrity and foreign keys
    - that master and root mirror each other
    - that every crate holds exactly the expected songs
    - that edited genres and comments are the same in both files, and nothing else about those songs changed
+   - that recolored songs have their color in both files and in Serato's lists sorted by color
 
    If any check fails, nothing is written.
 
@@ -167,13 +171,13 @@ Supported actions:
 - point a song to a new file location
 - add songs from disk to the library, optionally into a crate (see [Adding songs to Serato](#adding-songs-to-serato))
 - remove songs from the library, as Serato's ⌘⌫ does: crate memberships are removed and play history is kept. Files of rejected songs are moved to the Trash only after the database write is committed
-- set the genre and the comment of songs (see [Genre and comment](#genre-and-comment))
+- set the genre, comment and color of songs (see [Genre, comment and color](#genre-comment-and-color))
 
 ## Safety
 
 - Serato DJ 4 keeps its library in `~/Library/Application Support/Serato/Library/`: `master.sqlite`, plus `root.sqlite` for the local drive. Serato 4 no longer reads the legacy `~/Music/_Serato_` files.
 - **Reading**: Cratify never opens Serato's live files. It copies them, checks that nothing changed during the copy, and works on that copy. This is safe while Serato is running.
-- **Writing**: Serato's database is written only by "Apply to Serato" (Serato closed; tested on a copy, backed up and verified).
+- **Writing**: Serato's database is written only by "Apply to Serato" (Serato closed; tested on a copy, backed up and verified). Music files are changed only to write the genres, comments and colors edited in Song info, by the same Apply, after cloning each file into its backup.
 - **Network**: Cratify accepts connections only from this Mac.
 - **Your data**: the plan, screening marks, notes, settings and caches are kept in `~/Library/Application Support/Cratify/`, and the backups made before each apply in `~/Cratify Backups/`.
 
@@ -187,7 +191,7 @@ Serato DJ's library database is private and undocumented. Cratify's knowledge of
 
 - Folders scans only the music folders; the search for missing files covers them and `~/Music`. Folders in `~/Downloads`, `~/Documents` or `~/Desktop` trigger a macOS permission prompt on the first scan.
 - Songs added by Cratify are not analysed. Select them in Serato and choose "Analyze Files"; loading a song on a deck also analyses it.
-- Genres and comments are written to Serato's database only, not into the music files. Other apps that read the files' tags still see the old values, and if Serato reads a file's tags again, the file's values come back.
+- Genres, comments and colors are written into MP3, WAV, AIFF and M4A files. FLAC files and files without a tag keep their old values in the file, which Serato may bring back when it loads them.
 - Only the local Serato Library is supported; streaming playlists are not shown.
 
 ## License

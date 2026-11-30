@@ -21,6 +21,7 @@ const KIND = {
   relocate: _('common.relocate'),
   'setTag:genre': _('common.genre'),
   'setTag:comments': _('common.comment'),
+  setColor: _('common.color'),
 };
 
 export function createPlanView() {

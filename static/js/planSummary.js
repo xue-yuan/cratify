@@ -2,6 +2,7 @@
 // Each group lists its items (one song, one duplicate merge, one crate edit…) so any of them can be undone alone.
 // Pure data: takes the plan's changes and the effective library, returns groups for the Plan view.
 import { _, _n } from './i18n.js';
+import { colorKey, colorLabel } from './model.js';
 import { reasonText, tagText } from './planText.js';
 
 const STRUCTURE = ['createCrate', 'renameCrate', 'moveCrate', 'deleteCrate', 'mergeCrate'];
@@ -104,6 +105,7 @@ export function summarizePlan({ changes, eff, skip, trackLabel, opText, issues =
       else if (op.type === 'relocate') addItem(groupFor('relocate', { kind: 'relocate' }), key, ch.at, [op]);
       // A song's genre (or comment) edits are one item: Serato's value → the last one.
       else if (op.type === 'setTag') addItem(groupFor(`tag:${op.field}`, { kind: op.field === 'genre' ? 'genre' : 'comment' }), `tag:${op.field}:${op.asset}`, ch.at, [op], { asset: op.asset, field: op.field });
+      else if (op.type === 'setColor') addItem(groupFor('color', { kind: 'color' }), `color:${op.asset}`, ch.at, [op], { asset: op.asset });
       else if (op.type === 'importTrack') addItem(groupFor(`import:${op.crate ?? ''}`, { kind: 'import', crate: op.crate ?? null }), key, ch.at, [op]);
       else if (STRUCTURE.includes(op.type)) {
         const kind = op.type === 'moveCrate' && op.reorder ? 'reorderCrate' : op.type;
@@ -134,8 +136,20 @@ function tagChange(eff, it) {
   return [t ? (t[it.field] ?? '') : (it.ops[0].was ?? ''), to];
 }
 
+/** For a color item: [Serato's color, the color after the plan]. */
+function colorChange(eff, it) {
+  const t = eff.base.tracks.get(it.asset);
+  const to = eff.colors.has(it.asset) ? eff.colors.get(it.asset) : (it.ops[it.ops.length - 1].value ?? null);
+  return [t ? (t.color ?? null) : (it.ops[0].was ?? null), to];
+}
+
 function itemText(g, it, trackLabel, opText, eff) {
   switch (g.kind) {
+    case 'color': {
+      const [from, to] = colorChange(eff, it);
+      if (colorKey(from) === colorKey(to)) return _('summary.tagBack', { track: trackLabel(it.asset), value: colorLabel(to) });
+      return _('summary.tagChange', { track: trackLabel(it.asset), from: colorLabel(from), to: colorLabel(to) });
+    }
     case 'genre':
     case 'comment': {
       const [from, to] = tagChange(eff, it);
@@ -201,6 +215,16 @@ function groupTitle(g, items, eff) {
       const shown = top.slice(0, 3).map(([v, k]) => `${tagText(v)} ${k}`).join(' · ');
       const meta = `→ ${shown}${top.length > 3 ? _n(top.length - 3, 'summary.moreValues') : ''}`;
       return { title: _n(n, 'summary.genresChanged'), meta };
+    }
+    case 'color': {
+      const counts = new Map();
+      for (const it of items) {
+        const to = colorLabel(colorChange(eff, it)[1]);
+        counts.set(to, (counts.get(to) || 0) + 1);
+      }
+      const top = [...counts].sort((a, b) => b[1] - a[1]);
+      const shown = top.slice(0, 3).map(([v, k]) => `${v} ${k}`).join(' · ');
+      return { title: _n(n, 'summary.colorsChanged'), meta: `→ ${shown}${top.length > 3 ? _n(top.length - 3, 'summary.moreValues') : ''}` };
     }
     case 'comment': {
       const cleared = items.filter((it) => !tagChange(eff, it)[1]).length;

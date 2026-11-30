@@ -79,15 +79,17 @@ class PlanCases(unittest.TestCase):
             con.close()
         return tree, order
 
-    def tags(self, lib: Path, aid: int) -> dict:
-        """The song's genre and comment, the same in master and root."""
+    def tags(self, lib: Path, aid: int, field: str | None = None):
+        """The song's genre and comment (or one field), the same in master and root."""
         con = connect(lib)
         try:
-            m = con.execute("SELECT genre, comments, external_id FROM main.asset WHERE id = ?", (aid,)).fetchone()
-            r = con.execute("SELECT genre, comments FROM db1.asset WHERE id = ?", (m[2],)).fetchone()
+            m = con.execute("SELECT genre, comments, color, external_id FROM main.asset WHERE id = ?", (aid,)).fetchone()
+            r = con.execute("SELECT genre, comments, color FROM db1.asset WHERE id = ?", (m[3],)).fetchone()
         finally:
             con.close()
-        self.assertEqual(tuple(m[:2]), tuple(r), "master and root differ")
+        self.assertEqual(tuple(m[:3]), tuple(r), "master and root differ")
+        if field == "color":
+            return m[2]
         return {"genre": m[0] or "", "comments": m[1] or ""}
 
     def test_cases(self):
@@ -109,6 +111,8 @@ class PlanCases(unittest.TestCase):
                     self.assertEqual(order[level], children, f"order of {level or 'the top level'}")
                 for song, fields in case.get("tags", {}).items():
                     self.assertEqual(self.tags(lib, self.songs[song]), fields, f"genre and comment of {song}")
+                for song, color in case.get("colors", {}).items():
+                    self.assertEqual(self.tags(lib, self.songs[song], "color"), color, f"color of {song}")
 
 
 class RelocateSpelling(unittest.TestCase):

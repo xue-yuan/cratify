@@ -19,6 +19,7 @@ const KIND = {
   relocate: _('common.relocate'),
   'setTag:genre': _('common.genre'),
   'setTag:comments': _('common.comment'),
+  setColor: _('common.color'),
   removeTrack: _('apply.removeSongReject'),
 };
 
@@ -54,6 +55,21 @@ function expectedTree(changes) {
     }
   }
   return { expected: out, expectedOrder: order };
+}
+
+/** After an apply that edited genres, comments or colors: how many music files were written, and which not. */
+function filesNote(files) {
+  if (!files || (!files.written && !files.notWritten?.length && !files.noSeratoData?.length)) return null;
+  const list = (rows, text) => h('ul', {}, rows.slice(0, 8).map((r) => h('li', {}, r.song, text(r))), rows.length > 8 ? h('li', { class: 'muted' }, _n(rows.length - 8, 'tags.andMore')) : null);
+  return [
+    files.written ? h('div', { class: 'fnote fnote-ok' }, h('span', {}, _n(files.written, 'apply.filesWritten'))) : null,
+    files.notWritten?.length
+      ? h('div', { class: 'fnote fnote-warn' }, h('span', {}, _n(files.notWritten.length, 'apply.filesNotWritten'), list(files.notWritten, (r) => ` – ${r.reason}`)))
+      : null,
+    files.noSeratoData?.length
+      ? h('div', { class: 'fnote fnote-warn' }, h('span', {}, _n(files.noSeratoData.length, 'apply.filesNoSeratoData'), list(files.noSeratoData, () => '')))
+      : null,
+  ];
 }
 
 function trashNote(trashed) {
@@ -101,7 +117,7 @@ export async function openApplyDialog() {
     const c = count(supported);
     const nOps = supported.reduce((n, ch) => n + ch.ops.length, 0);
     const nTrash = supported.reduce((n, ch) => n + ch.ops.filter((o) => o.type === 'removeTrack' && o.deleteFile).length, 0);
-    const nTags = supported.reduce((n, ch) => n + ch.ops.filter((o) => o.type === 'setTag').length, 0);
+    const nTags = supported.reduce((n, ch) => n + ch.ops.filter((o) => o.type === 'setTag' || o.type === 'setColor').length, 0);
     if (phase === 'running') {
       clear(bodyEl, h('div', { class: 'apply-progress' }, h('div', { class: 'mark-spin' }, '◐'), h('p', {}, _('apply.progress')), h('p', { class: 'muted small' }, _('apply.keepSeratoClosed'))));
       return;
@@ -111,6 +127,7 @@ export async function openApplyDialog() {
         bodyEl,
         h('div', { class: 'fnote fnote-ok' }, h('strong', {}, _n(result.applied, 'apply.written'))),
         h('ul', { class: 'apply-checks' }, result.checks.map((x) => h('li', {}, '✓ ', x))),
+        filesNote(result.files),
         trashNote(result.trashed),
         Object.keys(result.imported || {}).length
           ? h(
@@ -245,7 +262,8 @@ export async function restoreLastBackup(backup) {
     return false;
   }
   await store.refreshSnapshot();
-  toast(_('apply.restored'));
+  toast(res.filesRestored ? _n(res.filesRestored, 'apply.restoredWithFiles') : _('apply.restored'), { timeout: 6000 });
+  if (res.filesFailed?.length) toast(_n(res.filesFailed.length, 'apply.filesRestoreFailed'), { tone: 'danger', timeout: 15000 });
   return true;
 }
 

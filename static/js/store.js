@@ -1,5 +1,5 @@
 // App state: snapshot (base) + staged plan. Every edit is a "change" holding ops.
-import { APPLY_SUPPORTED, applyPlan, baseName, buildBase, buildProfiles, classificationRules, cleanTag, dirOf, effectivePath, liveTracks, onOtherDrive, pathKey, tagOf } from './model.js';
+import { APPLY_SUPPORTED, applyPlan, baseName, buildBase, buildProfiles, classificationRules, cleanTag, colorKey, colorOf, dirOf, effectivePath, liveTracks, onOtherDrive, pathKey, tagOf } from './model.js';
 import { describeQuality, suspicionOf } from './quality.js';
 import { prefs, toast } from './ui.js';
 import { _, _n } from './i18n.js';
@@ -705,10 +705,22 @@ class Store {
     }
     return ops;
   }
-  /** Take back the planned genre / comment edits of these songs (field: one of them, or both). */
+  /** Ops that give these songs `value` as their color (null = none); songs that already show it are left out. */
+  colorOps(ids, value) {
+    const ops = [];
+    for (const id of ids) {
+      const t = this.base.tracks.get(id);
+      if (!this.canTag(t) || colorKey(colorOf(this.eff, t)) === colorKey(value)) continue;
+      ops.push({ type: 'setColor', asset: id, value: value ?? null, was: t.color ?? null });
+    }
+    return ops;
+  }
+  /** Take back the planned genre / comment / color edits of these songs (field: 'genre', 'comments', 'color', or all). */
   revertTags(ids, field = null) {
     const set = new Set(ids);
-    return this.revertOps((op) => op.type === 'setTag' && set.has(op.asset) && (field == null || op.field === field));
+    return this.revertOps(
+      (op) => set.has(op.asset) && ((op.type === 'setTag' && (field == null || op.field === field)) || (op.type === 'setColor' && (field == null || field === 'color'))),
+    );
   }
   /**
    * Every genre or comment in the library after the plan: { values: [{ value, n }] most used first,
