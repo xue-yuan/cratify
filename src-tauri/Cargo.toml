@@ -1,6 +1,6 @@
 [package]
 name = "cratify"
-version = "0.1.2"
+version = "0.1.4"
 description = "Cratify: organise your Serato DJ library"
 edition = "2021"
 

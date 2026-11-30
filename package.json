@@ -2,7 +2,7 @@
   "name": "cratify",
   "private": true,
   "type": "module",
-  "version": "0.1.2",
+  "version": "0.1.4",
   "description": "Cratify Mac app shell (Tauri). The app itself is the Python server in app.py + static/.",
   "scripts": {
     "tauri": "tauri",

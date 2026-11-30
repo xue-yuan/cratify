@@ -564,6 +564,7 @@
           <li><span class="en">Both database files are written in one transaction. If any check fails, nothing is written.</span><span class="zh">兩個資料庫檔案在同一筆交易中寫入，任一項檢查未通過即不寫入。</span></li>
           <li><span class="en">The database is backed up before each apply and can be restored from Plan.</span><span class="zh">每次套用前自動備份，可在「變更計畫」還原。</span></li>
           <li><span class="en">Writing is supported only for database version 202 (Serato DJ Pro 4.0).</span><span class="zh">僅支援寫入資料庫版本 202（Serato DJ Pro 4.0）。</span></li>
+          <li><span class="en">Genres, comments and colors you edit are also written into the music files (only these tags, never the audio). Each file is backed up first and restored with the database.</span><span class="zh">編輯的曲風、Comment 與顏色也會寫進音樂檔（只改這些標籤，不動聲音）。每個檔案都會先備份，並可與資料庫一起還原。</span></li>
         </ul>
       </div>
       <div class="log" aria-label="Example of the checks run by Apply to Serato">
@@ -583,6 +584,9 @@
     <div class="wrap">
       <div class="head"><h2><span class="en">Other features</span><span class="zh">其他功能</span></h2></div>
       <div class="grid6">
+        <div><h3><span class="en">Genre and comment</span><span class="zh">曲風與 Comment</span></h3><p><span class="en">Edit one song or many at once, rename or merge a genre everywhere. Written to Serato and into the music files.</span><span class="zh">逐首或一次編輯多首，整批重新命名或合併曲風。寫入 Serato，也寫進音樂檔。</span></p></div>
+        <div><h3><span class="en">Song colors</span><span class="zh">歌曲顏色</span></h3><p><span class="en">Serato's track colors, from a palette or by dragging songs onto a color.</span><span class="zh">Serato 的歌曲顏色，可從色盤選擇，或把歌曲拖到顏色上。</span></p></div>
+        <div><h3><span class="en">Tidy tags</span><span class="zh">整理標籤</span></h3><p><span class="en">Unify spellings of a genre ("K-Pop" / "k-pop") and clear comments left by download sites.</span><span class="zh">統一同一曲風的不同寫法（K-Pop／k-pop），清除下載網站留下的 Comment。</span></p></div>
         <div><h3><span class="en">Crates</span><span class="zh">Crate 結構</span></h3><p><span class="en">Rename, move, merge, delete and reorder crates.</span><span class="zh">重新命名、移動、合併、刪除 crate 及調整順序。</span></p></div>
         <div><h3><span class="en">Duplicates</span><span class="zh">重複曲目</span></h3><p><span class="en">Matched by artist and title. The copy with the best quality is preselected.</span><span class="zh">依歌手與歌名比對，預設保留音質最佳的版本。</span></p></div>
         <div><h3><span class="en">Missing files</span><span class="zh">遺失的檔案</span></h3><p><span class="en">Relocate to a file with the same name, or merge into an existing record.</span><span class="zh">重新指定為同名檔案，或合併到現有記錄。</span></p></div>

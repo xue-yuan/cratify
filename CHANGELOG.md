@@ -1,13 +1,21 @@
 # Changelog
 
-## Unreleased
+## 0.1.4
 
-- **Song info**: a new view for the genre and comment of every song. Type on a selected song to edit it (genres already in the library are suggested), or select many songs and edit them all at once. The edit window (⌘I) also adds to, searches and replaces, or clears comments. Genres can be renamed or merged everywhere, spellings of the same genre unified ("K-Pop" / "k-pop"), and comments that are web addresses cleared in one step. Apply to Serato writes the edits to Serato's library database (not to the music files) and refuses an edit if the song was changed in Serato meanwhile.
-- `G` in Sort and Crates edits the genre and comment of the selected songs; Sort's song details show the comment.
-- **Genres, comments and colors are written into the music files** as well (MP3, WAV, AIFF, M4A), because Serato reads them from the file whenever it loads a song on a deck and would otherwise undo the edit. Only these tags change, never the audio. Each file is cloned into the apply's backup first and read back after writing; restoring that backup restores the files. Files that cannot be written safely are left as they are and listed.
-- **Song colors**: give songs one of Serato's track colors, one at a time or many at once: a palette in Song info (Enter in the Color column, or a click on a song's color dot), `C` in Sort and Crates, the edit window, or dragging songs onto a color. Song info lists how many songs have each color. Colored songs show a stripe in Sort and Crates. Apply writes the color to Serato's library and updates the order of lists Serato shows sorted by color.
+- **Song info**: a new view (⌘9) with every song's genre, comment and color. Type on a selected song to edit it (genres already in the library are suggested; Enter saves and goes to the next song, Tab switches column), or select many songs and edit them all at once. The edit window (⌘I) can also add to, search and replace, or clear comments. Genres can be renamed or merged everywhere, spellings of the same genre unified ("K-Pop" / "k-pop"), and comments that are web addresses (download sites, Spotify links) cleared in one step. "One crate…" limits the list to a crate.
+- **Song colors**: give songs one of Serato's track colors with a palette in Song info, `C` in Sort and Crates, the edit window, or by dragging songs onto a color. Colored songs show a stripe in Sort and Crates, as in Serato, and lists Serato shows sorted by color keep the right order.
+- **Written into the music files**: Serato reads a song's genre, comment and color from its file whenever it loads the song on a deck, so Apply to Serato writes them into the file as well (MP3, WAV, AIFF, M4A), the way Serato's own edits do. Only these tags change, never the audio. Each file is cloned into the apply's backup first (an APFS clone takes no extra space) and read back after writing; "Restore the backup from before the last apply" puts the files back too. Files that cannot be written safely (FLAC, no tag, too little room) are left as they are and listed after the apply. If a song was edited in Serato after the edit was made in Cratify, Apply refuses instead of overwriting it.
+- `G` in Sort and Crates edits the genre and comment of the selected songs, `C` their color. Sort's song details show the comment and the color.
+- Songs on other drives (/Volumes) are no longer offered for adding to Serato or relocating, which used to make the whole apply fail.
+- Missing files: when two missing records find the same file, "apply all" points the first at it and merges the others into it.
+- Duplicates: "merge and trash" no longer trashes the other copies when the kept record's file is missing.
+- Apply reports database errors (for example when Serato starts during the apply) instead of not answering.
 - A dialog closed with Enter no longer passes that Enter on to the view behind it.
-- Guide moved to ⌘0; Song info is ⌘9.
+- The Guide moved to ⌘0.
+
+**Requirements**: macOS 12 or later on Apple silicon and Serato DJ Pro 4.0 (database version 202); optionally ffmpeg for the transcode check. Python is included.
+
+**Not signed by Apple yet**: macOS blocks the first launch. Open System Settings → Privacy & Security and press "Open Anyway" next to Cratify, or run `xattr -dr com.apple.quarantine /Applications/Cratify.app` in Terminal.
 
 ## 0.1.2
 
