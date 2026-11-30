@@ -5,8 +5,8 @@ import { store } from './store.js';
 import { h, modal } from './ui.js';
 import { _ } from './i18n.js';
 
-/** False only once the server said ffmpeg is missing (the feature is then hidden). */
-export const spectrumAvailable = () => store.spectrumProgress?.available !== false;
+/** True once the server said ffmpeg is there (until then, and without it, the feature is hidden). */
+export const spectrumAvailable = () => store.spectrumProgress?.available === true;
 
 export function showSpectrum({ path, title, quality }) {
   const status = h('div', { class: 'muted small spectrum-status' }, _('spectrum.drawing'));
@@ -19,7 +19,7 @@ export function showSpectrum({ path, title, quality }) {
   const q = quality || store.qualityOf(path);
   return modal({
     title: _('spectrum.title', { title }),
-    className: 'modal-spectrum',
+    className: 'modal-spectrum modal-scroll',
     body: (close) => [
       h(
         'div',

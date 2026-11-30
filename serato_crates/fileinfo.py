@@ -39,9 +39,9 @@ def file_details(path: str) -> dict:
 
 
 def title_tag(path: str) -> str:
-    from .spectrum import find_ffmpeg  # spectrum imports audioinfo; keep this module light
+    from .ffmpegpath import current  # the ffmpeg in use (chosen in Settings or found); ffprobe is next to it
 
-    ffmpeg = find_ffmpeg()
+    ffmpeg = current()
     probe = Path(ffmpeg).with_name("ffprobe") if ffmpeg else None
     if not probe or not probe.exists():
         return ""

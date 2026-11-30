@@ -14,7 +14,7 @@ Requirements:
 
 - macOS 12 or later. Release builds are for Apple silicon.
 - Serato DJ Pro 4.0. "Apply to Serato" writes only to the database version Cratify has been verified with (version 202) and refuses other versions.
-- Optional: ffmpeg, for the transcode check in Quality (`brew install ffmpeg`).
+- Optional: ffmpeg, for the transcode check in Quality (`brew install ffmpeg`). Cratify finds Homebrew's ffmpeg on its own; one installed elsewhere can be chosen in Settings (⌘,).
 
 Steps:
 

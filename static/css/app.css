@@ -382,7 +382,11 @@ select.input-sm { flex: none; min-width: 0; }
 .modal-title { font-size: 16px; margin-bottom: 12px; }
 .modal-body p { margin: 0; color: var(--muted); }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-.mf-list { display: grid; gap: 6px; margin: 12px 0 10px; }
+/* Dialogs that can be taller than the window (shortcuts, settings, spectrum): the body scrolls, the title
+   and buttons stay. Not on every dialog: a crate picker's drop-down would be cut off by the scrolling body. */
+.modal-scroll { max-height: 76vh; display: flex; flex-direction: column; } /* the same gap below as above (12vh) */
+.modal-scroll .modal-body { overflow-y: auto; min-height: 0; }
+.mf-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 12px 0 10px; }
 .mf-row { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
 .mf-path { flex: 1; min-width: 0; font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mf-missing { color: var(--warn); font-size: 12px; white-space: nowrap; }
@@ -631,7 +635,16 @@ button.ov-card:hover { border-color: var(--muted); }
 .path-row .btn { flex: none; }
 
 /* ---------- quality check ---------- */
-.quality { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+.quality { display: flex; flex-direction: column; gap: 12px; padding: 12px; position: relative; }
+/* Without ffmpeg: the page is dimmed and can't be used; a card over it says how to get ffmpeg. */
+.quality.is-locked > .panel { opacity: .35; filter: grayscale(1); pointer-events: none; user-select: none; }
+.qc-lock { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; z-index: 5; }
+.qc-lock:empty { display: none; }
+.qc-lock-card { width: min(460px, 100%); display: grid; gap: 12px; padding: 20px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+.qc-lock-card h2 { font-size: 16px; margin: 0; }
+.qc-lock-card p { margin: 0; }
+.qc-lock-install { display: grid; gap: 6px; }
+.qc-lock-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .qc-status { padding: 14px 16px; flex: none; gap: 10px; }
 .qc-status h2 { font-size: 16px; margin: 0 0 4px; }
 .qc-status p { margin: 0; max-width: 680px; }
@@ -786,3 +799,26 @@ span.note-tag { cursor: default; }
 .palette-label { text-align: center; margin-top: 6px; min-height: 18px; }
 .palette-inline { margin: 2px 0 4px; }
 .meta-color { display: inline-flex; align-items: center; gap: 4px; }
+
+/* ---------- settings ---------- */
+.notice-warn { background: var(--warn-soft); color: var(--warn); }
+.btn-icon { display: inline-grid; place-items: center; padding: 4px 7px; }
+.icon-gear {
+  width: 15px; height: 15px; background: currentColor;
+  -webkit-mask: var(--gear) center / contain no-repeat; mask: var(--gear) center / contain no-repeat;
+  --gear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z'/%3E%3C/svg%3E");
+}
+.settings-section { padding: 14px 0; border-top: 1px solid var(--border-soft); }
+.settings-section:first-child { padding-top: 0; border-top: 0; }
+.settings-section:last-child { padding-bottom: 0; }
+.settings-section h3 { font-size: 13px; margin: 0 0 2px; }
+.modal-body .settings-section > p { margin-bottom: 10px; }
+.settings-body .notice { margin: 0 0 8px; }
+.settings-body .mf-list { margin: 0; }
+.set-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
+.set-row .tag { margin-left: 0; }
+.set-path { flex: 1; min-width: 0; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
+.set-install { display: grid; gap: 6px; margin-top: 10px; }
+.cmd-row { display: flex; align-items: center; gap: 8px; }
+.cmd { user-select: all; -webkit-user-select: all; padding: 5px 9px; font-size: 12.5px; }

@@ -174,6 +174,8 @@ export function modal({ title, body, actions, onKey, wide = false, className = '
       resolve(value);
     };
     const keyHandler = (e) => {
+      // A dialog opened from this one (Settings › Edit music folders) gets the keys while it is open.
+      if ([...document.querySelectorAll('.modal-backdrop')].at(-1) !== backdrop) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -194,7 +196,7 @@ export function modal({ title, body, actions, onKey, wide = false, className = '
     const backdrop = h('div', { class: 'modal-backdrop', onmousedown: (e) => e.target === backdrop && close(null) }, box);
     document.body.append(backdrop);
     document.addEventListener('keydown', keyHandler, true);
-    requestAnimationFrame(() => box.querySelector('input, button.btn-primary, button')?.focus());
+    requestAnimationFrame(() => (box.querySelector('[data-autofocus]') ?? box.querySelector('input, button.btn-primary, button'))?.focus());
   });
 }
 

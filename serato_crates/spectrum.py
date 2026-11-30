@@ -23,23 +23,23 @@ the sound. So each result also keeps an audio fingerprint (MD5 of the compressed
 the same keeps its result. Files checked before fingerprints existed get one in a single low-priority
 pass when the Quality data is first asked for.
 ffmpeg runs at background priority (efficiency cores), 1, 3 or 6 files at a time depending on the
-chosen speed. Without ffmpeg (Homebrew's `brew install ffmpeg`) the feature is simply off.
+chosen speed. Without ffmpeg (Homebrew's `brew install ffmpeg`, or one chosen in Settings; see
+ffmpegpath.py) the feature is simply off.
 """
 
 from __future__ import annotations
 
 import os
 import re
-import shutil
 import subprocess
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from . import ffmpegpath
 from .audioinfo import AudioInfoProber
 
-FFMPEG_PATHS = ("/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg")
 TASKPOLICY = "/usr/sbin/taskpolicy"
 REF_BAND = (8000, 12000)
 BANDS = [REF_BAND] + [(f, f + 250) for f in range(14000, 22000, 250)]  # reference + 32 bands (14.00-21.75 kHz)
@@ -50,11 +50,6 @@ DURATION_RE = re.compile(r"Duration: (\d+):(\d+):([\d.]+)")
 CONTENT_DB = -48  # a band "has content" when it is at most this far below the reference band
 WALL_DB = 18  # level difference across the cut-off that makes it a wall, not a slope
 S16_FLOOR_DB = -89.0  # cache version 1 (16-bit volumedetect) never read below about -90.5 dB
-
-
-def find_ffmpeg() -> str | None:
-    found = shutil.which("ffmpeg")
-    return found or next((p for p in FFMPEG_PATHS if os.path.isfile(p)), None)
 
 
 def _background(cmd: list[str]) -> list[str]:
@@ -149,8 +144,12 @@ class SpectrumProber(AudioInfoProber):
         self.last_run: float | None = stored.get("lastRun")
         self.compared: dict[tuple[str, int, int], bool] = {}  # (path, size, mtime) -> fingerprint still the same
         self.backfill_started = False
-        self.ffmpeg = find_ffmpeg()
         self.probe = self._probe
+
+    @property
+    def ffmpeg(self) -> str | None:
+        """Looked up on every use: it can be chosen in Settings, or installed, while the app is open."""
+        return ffmpegpath.current()
 
     def _probe(self, path: str) -> list[float] | None:
         levels = band_levels(self.ffmpeg, path)

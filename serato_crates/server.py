@@ -24,7 +24,7 @@ from .library import load_library, scan_audio_files
 from .snapshot import DEFAULT_SOURCE, SnapshotError, load_meta, source_signature, take_snapshot
 from . import filetags
 from .trash import move_to_trash, restore_from_trash
-from . import i18n, musicfolders
+from . import ffmpegpath, i18n, musicfolders
 from .i18n import tr
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
@@ -74,6 +74,7 @@ class AppState:
         self.folder_files: set[str] = set()  # audio files found by the folder scan (preview allowed)
         self.folder_dirs: set[str] = set()  # folders found by the folder scan (reveal allowed)
         self.audio_info = AudioInfoProber(data_dir / "audio_info.json")
+        ffmpegpath.load(data_dir)  # the ffmpeg chosen in Settings, if any
         self.spectrum = SpectrumProber(data_dir / "spectrum.json")
         self.apply_lock = threading.Lock()
         self.documents = documents(data_dir)  # plan, screen, notes, rules, marks (see documents.py)
@@ -312,6 +313,20 @@ class AppState:
             self.spectrum.start(self.spectrum_paths(), str(body.get("speed", "normal")))
         return self.spectrum_status()
 
+    def choose_ffmpeg(self, path: str | None) -> dict:
+        """Use this ffmpeg from now on (None: find it on its own). Not while the check runs with the current one."""
+        if self.spectrum.running:
+            raise ValueError(tr("ffmpeg.busy"))
+        ffmpegpath.choose(self.data_dir, path)
+        return ffmpegpath.status()
+
+    def ask_ffmpeg(self) -> dict:
+        """Choose ffmpeg with the macOS file dialog. "cancelled" when the dialog was closed."""
+        if self.spectrum.running:
+            raise ValueError(tr("ffmpeg.busy"))
+        picked = ffmpegpath.ask()
+        return self.choose_ffmpeg(picked) if picked else {**ffmpegpath.status(), "cancelled": True}
+
     def can_read(self, path: str) -> bool:
         """Scanned files and library songs (for spectrum pictures)."""
         with self.lock:
@@ -456,6 +471,8 @@ def make_handler(state: AppState, port: int):
                     return self._json({"lang": i18n.lang(), "langSaved": i18n.saved(), "version": VERSION})
                 if p == "/api/music-folders":
                     return self._json(state.music_folder_settings())
+                if p == "/api/ffmpeg":
+                    return self._json(ffmpegpath.status())
                 if p.startswith("/api/") and p[len("/api/"):] in state.documents:
                     return self._json(state.documents[p[len("/api/"):]].read())
                 if p == "/api/apply/status":
@@ -503,6 +520,8 @@ def make_handler(state: AppState, port: int):
                     return self._json({"lang": i18n.lang(), "langSaved": i18n.saved(), "version": VERSION})
                 if self.path == "/api/music-folders/choose":
                     return self._json({"path": musicfolders.choose_folder()})
+                if self.path == "/api/ffmpeg/choose":
+                    return self._json(state.ask_ffmpeg())
                 if self.path == "/api/audio-info":
                     return self._json(state.start_audio_info())
                 if self.path == "/api/spectrum":
@@ -547,6 +566,11 @@ def make_handler(state: AppState, port: int):
                     return self._json({"rev": state.documents[name].write(body)})
                 if self.path == "/api/music-folders":
                     return self._json(state.save_music_folders(body.get("folders") if isinstance(body, dict) else None))
+                if self.path == "/api/ffmpeg":
+                    path = body.get("path") if isinstance(body, dict) else None
+                    if path is not None and not isinstance(path, str):
+                        raise ValueError(tr("ffmpeg.notFullPath", path=path))
+                    return self._json(state.choose_ffmpeg(path))
                 return self._error(HTTPStatus.NOT_FOUND, "not found")
             except Conflict as e:
                 return self._json({"error": str(e), "rev": e.rev}, HTTPStatus.CONFLICT)

@@ -6,7 +6,7 @@
 // the app ever dies, via --exit-with-parent). The port is fixed so the page's saved settings
 // (localStorage is per origin) survive restarts.
 //
-// Also: a menu bar whose View menu runs page commands (⌘R reload, ⌘1–9 tabs), the window's size and
+// Also: a menu bar that runs page commands (Cratify › Settings… ⌘,; View: ⌘R reload, ⌘1–9 and ⌘⇧[ ⌘⇧] tabs), the window's size and
 // position remembered between launches, and the Dock icon badged with the number of unapplied changes.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -263,6 +263,8 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         &[
             &PredefinedMenuItem::about(app, Some(&t("menu.about")), None)?,
             &sep()?,
+            &MenuItem::with_id(app, "settings", t("menu.settings"), true, Some("CmdOrCtrl+,"))?,
+            &sep()?,
             &PredefinedMenuItem::services(app, Some(&t("menu.services")))?,
             &sep()?,
             &PredefinedMenuItem::hide(app, Some(&t("menu.hide")))?,
@@ -293,6 +295,8 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     for (i, (id, label)) in VIEWS.iter().enumerate() {
         view.append(&MenuItem::with_id(app, format!("view:{id}"), t(label), true, Some(format!("CmdOrCtrl+{}", (i + 1) % 10)))?)?;
     }
+    view.append(&MenuItem::with_id(app, "tab:prev", t("menu.previousTab"), true, Some("CmdOrCtrl+Shift+["))?)?;
+    view.append(&MenuItem::with_id(app, "tab:next", t("menu.nextTab"), true, Some("CmdOrCtrl+Shift+]"))?)?;
     view.append(&sep()?)?;
     view.append(&PredefinedMenuItem::fullscreen(app, Some(&t("menu.fullScreen")))?)?;
     let window = Submenu::with_items(
@@ -310,7 +314,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 }
 
 fn run_page_command(app: &AppHandle, id: &str) {
-    if id != "reload" && !id.starts_with("view:") {
+    if !matches!(id, "reload" | "settings" | "tab:next" | "tab:prev") && !id.starts_with("view:") {
         return;
     }
     if let Some(window) = app.get_webview_window("main") {

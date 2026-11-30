@@ -30,6 +30,12 @@ export const api = {
   startAudioInfo: () => request('POST', '/api/audio-info', {}),
   spectrum: (items = false) => request('GET', `/api/spectrum${items ? '?items=1' : ''}`),
   spectrumAction: (body) => request('POST', '/api/spectrum', body),
+  /** Which ffmpeg is used: { path, version, source: 'chosen' | 'found' | null, chosen, chosenMissing }. */
+  ffmpeg: () => request('GET', '/api/ffmpeg'),
+  /** The macOS file dialog; the answer has `cancelled` when it was closed. */
+  chooseFfmpeg: () => request('POST', '/api/ffmpeg/choose', {}),
+  /** path: an ffmpeg to use, or null to find it on its own again. */
+  setFfmpeg: (path) => request('PUT', '/api/ffmpeg', { path }),
   trash: (paths) => request('POST', '/api/trash', { paths }),
   untrash: (paths) => request('POST', '/api/untrash', { paths }),
 };
@@ -300,7 +306,8 @@ class Store {
     this.spectrumProgress = rest.running
       ? { ...rest, startedAt: prev?.startedAt ?? Date.now(), startDone: prev ? (prev.startDone ?? 0) : rest.done }
       : { ...rest, startedAt: null, startDone: 0 };
-    if (items) this.spectrum = new Map(Object.entries(items).map(([path, v]) => [pathKey(path), [...v, path]])); // [cutoff, kind, path]
+    if (rest.available === false) this.spectrum = new Map(); // without ffmpeg, results of earlier checks are not shown either
+    else if (items) this.spectrum = new Map(Object.entries(items).map(([path, v]) => [pathKey(path), [...v, path]])); // [cutoff, kind, path]
   }
 
   /** Whether the values that `deps` lists are the same objects as on the last call for `name` (memo helper). */

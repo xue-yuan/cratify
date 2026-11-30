@@ -4,6 +4,7 @@ import { trackMatches } from '../model.js';
 import { player } from '../player.js';
 import { qualityBadge } from '../quality.js';
 import { noteMark, noteMenuItem } from '../notes.js';
+import { chooseFfmpeg, installCommand } from '../settings.js';
 import { showSpectrum } from '../spectrogram.js';
 import { store } from '../store.js';
 import { clear, contextMenu, fmt, h, prefs, revealInFinder, toast, VirtualList } from '../ui.js';
@@ -104,20 +105,52 @@ export function createQualityView({ navigate } = {}) {
     ),
     vlist.el,
   );
-  const el = h('div', { class: 'view quality' }, statusEl, listEl);
+  const lockEl = h('div', { class: 'qc-lock' });
+  const el = h('div', { class: 'view quality' }, statusEl, listEl, lockEl);
   const offPlayer = player.onChange(() => vlist.render());
+
+  // ---------- without ffmpeg: the page is dimmed under a card that says how to get it ----------
+  let locked = false;
+  function setLocked(on) {
+    if (on === locked) return;
+    locked = on;
+    el.classList.toggle('is-locked', on);
+    statusEl.inert = listEl.inert = on;
+    if (!on) {
+      clear(lockEl);
+      return;
+    }
+    const recheck = h(
+      'button',
+      {
+        class: 'btn',
+        onclick: async () => {
+          recheck.disabled = true;
+          await store.refreshSpectrum(); // the server looks for ffmpeg again on every request
+          recheck.disabled = false;
+          if (store.spectrumProgress?.available === false) toast(_('quality.stillMissing'), { tone: 'warn' });
+        },
+      },
+      _('quality.lockedRecheck'),
+    );
+    clear(
+      lockEl,
+      h(
+        'div',
+        { class: 'qc-lock-card', role: 'region', 'aria-label': _('quality.lockedTitle') },
+        h('h2', {}, _('quality.lockedTitle')),
+        h('p', { class: 'muted' }, _('quality.lockedText')),
+        h('div', { class: 'qc-lock-install' }, h('div', { class: 'muted small' }, _('settings.installInTerminal')), installCommand()),
+        h('div', { class: 'qc-lock-actions' }, recheck, h('button', { class: 'btn btn-primary', onclick: () => chooseFfmpeg() }, _('quality.lockedChoose'))),
+        h('p', { class: 'muted small' }, _('quality.lockedElsewhere')),
+      ),
+    );
+  }
 
   // ---------- status / run ----------
   function renderStatus(suspects) {
     const s = store.spectrumProgress;
-    if (s && s.available === false) {
-      clear(
-        statusEl,
-        h('h2', {}, _('quality.title')),
-        h('div', { class: 'notice notice-warn' }, _('quality.needsFfmpeg')),
-      );
-      return;
-    }
+    setLocked(s?.available === false);
     const running = !!s?.running;
     const pending = s?.pending ?? null;
     const checked = s?.checked ?? 0;
@@ -160,7 +193,9 @@ export function createQualityView({ navigate } = {}) {
           stat(suspects.toLocaleString(), _('quality.suspect'), suspects ? 'is-warn' : ''),
         ),
       ),
-      running
+      !s
+        ? null // not known yet: no "Check" button and no "All checked"
+        : running
         ? h(
             'div',
             { class: 'qc-run' },
@@ -336,6 +371,7 @@ export function createQualityView({ navigate } = {}) {
     title: _('tab.quality'),
     update: renderList,
     onKey(e) {
+      if (locked) return false;
       const r = items.find((x) => x.key === selectedKey);
       switch (e.key) {
         case 'ArrowDown':

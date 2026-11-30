@@ -76,6 +76,23 @@ class Server(unittest.TestCase):
     def test_unknown_route(self):
         self.assertEqual(self.call("GET", "/api/nothing")[0], 404)
 
+    def test_ffmpeg_setting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = Path(tmp) / "ffmpeg"
+            fake.write_text("#!/bin/sh\necho 'ffmpeg version 9.9-test Copyright (c) 2000-2026'\n")
+            fake.chmod(0o755)
+            try:
+                status, body = self.call("PUT", "/api/ffmpeg", {"path": str(fake)})
+                self.assertEqual((status, body["path"], body["source"], body["version"]), (200, str(fake), "chosen", "9.9-test"))
+                self.assertEqual(self.call("GET", "/api/ffmpeg")[1]["path"], str(fake))
+                status, body = self.call("PUT", "/api/ffmpeg", {"path": str(Path(tmp) / "nothing")})
+                self.assertEqual(status, 400)
+                self.assertIn("nothing", body["error"])
+                self.assertEqual(self.call("GET", "/api/ffmpeg")[1]["path"], str(fake))  # a refused path changes nothing
+            finally:
+                status, body = self.call("PUT", "/api/ffmpeg", {"path": None})
+            self.assertEqual((status, body["chosen"]), (200, None))
+
     def test_library(self):
         if not (SERATO_LIBRARY / "master.sqlite").exists():
             self.skipTest("Serato DJ 4 is not installed on this Mac")

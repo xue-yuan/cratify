@@ -15,6 +15,7 @@ import { shortcutTable } from './shortcuts.js';
 import { startWatch } from './watch.js';
 import { _, _n, adoptServerLanguage, lang, setLang, switchTo, syncServerLang } from './i18n.js';
 import { askMusicFoldersOnce } from './musicFolders.js';
+import { openSettings } from './settings.js';
 
 // Tab order = ⌘1–9, then ⌘0 (the Mac app's View menu lists the same ids in src-tauri/src/main.rs).
 const VIEWS = {
@@ -76,6 +77,7 @@ function renderHeader() {
     h('button', { class: 'btn btn-ghost btn-sm', onclick: refreshSnapshot, title: `${_('app.reloadTooltip')} ⌘R` }, _('app.reload')),
     h('button', { class: 'btn btn-ghost btn-sm', onclick: showHelp, title: _('app.shortcutsButton') }, '?'),
     h('button', { class: 'btn btn-ghost btn-sm', onclick: () => setLang(switchTo.lang), title: switchTo.title }, switchTo.label),
+    h('button', { class: 'btn btn-ghost btn-sm btn-icon', onclick: () => command('settings'), title: _('settings.button'), 'aria-label': _('settings.title') }, h('span', { class: 'icon-gear' })),
   );
 }
 
@@ -95,6 +97,7 @@ function showHelp() {
   modal({
     title: _('common.keyboardShortcuts'),
     wide: true,
+    className: 'modal-scroll',
     body: (close) => [
       shortcutTable(),
       h('p', { class: 'muted small' }, h('a', { href: '#guide', onclick: () => close(null) }, _('app.seeGuide'))),
@@ -102,7 +105,7 @@ function showHelp() {
   });
 }
 
-// App commands, from the keyboard (⌘R, ⌘1–9) and from the Mac app's menu bar. In the Mac app a key
+// App commands, from the keyboard (⌘R, ⌘1–9, ⌘⇧] ⌘⇧[, ⌘,) and from the Mac app's menu bar. In the Mac app a key
 // can reach both the page and the menu, so the same command twice in a row within a moment runs once.
 const VIEW_KEYS = Object.keys(VIEWS);
 let lastCommand = { name: null, at: 0 };
@@ -112,6 +115,11 @@ function command(name) {
   if (lastCommand.name === name && now - lastCommand.at < 400) return true;
   lastCommand = { name, at: now };
   if (name === 'reload') refreshSnapshot();
+  else if (name === 'settings') openSettings();
+  else if (name === 'tab:next' || name === 'tab:prev') {
+    const step = name === 'tab:next' ? 1 : VIEW_KEYS.length - 1; // past the last tab comes the first, and back
+    navigate(VIEW_KEYS[(VIEW_KEYS.indexOf(currentName) + step) % VIEW_KEYS.length]);
+  }
   else if (name.startsWith('view:') && VIEWS[name.slice(5)]) navigate(name.slice(5));
   else return false;
   return true;
@@ -122,12 +130,18 @@ document.addEventListener('keydown', (e) => {
   if (e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
     const digit = /^Digit([0-9])$/.exec(e.code);
     const index = digit ? (Number(digit[1]) + 9) % 10 : -1; // ⌘1 → first tab … ⌘0 → tenth
-    const name = e.code === 'KeyR' ? 'reload' : digit && VIEW_KEYS[index] ? `view:${VIEW_KEYS[index]}` : null;
+    const name = e.code === 'KeyR' ? 'reload' : e.code === 'Comma' ? 'settings' : digit && VIEW_KEYS[index] ? `view:${VIEW_KEYS[index]}` : null;
     if (name) {
       command(name);
       e.preventDefault();
       return;
     }
+  }
+  // ⌘⇧] / ⌘⇧[: next / previous tab, as in Safari (e.code: with Shift, e.key is } or {).
+  if (e.metaKey && e.shiftKey && !e.ctrlKey && !e.altKey && (e.code === 'BracketRight' || e.code === 'BracketLeft')) {
+    command(e.code === 'BracketRight' ? 'tab:next' : 'tab:prev');
+    e.preventDefault();
+    return;
   }
   if (isTyping(e)) return;
   if ((e.metaKey || e.ctrlKey) && e.key === 'z' && !e.shiftKey) {
