@@ -16,8 +16,6 @@ Requirements:
 - Serato DJ Pro 4.0. "Apply to Serato" writes only to the database version Cratify has been verified with (version 202) and refuses other versions.
 - Optional: ffmpeg, for the transcode check in Quality (`brew install ffmpeg`).
 
-The app includes the Python it runs on; nothing else needs to be installed.
-
 Steps:
 
 1. Download `Cratify-<version>-mac-arm64.zip` from GitHub Releases, unzip it and move `Cratify.app` to Applications.
