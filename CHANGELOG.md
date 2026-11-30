@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.5
+
+- **Settings** (⌘, or the gear at the top right; Cratify › Settings… in the menu bar): which ffmpeg is used, the music folders and the language in one place. An ffmpeg that Cratify does not find on its own can be chosen there. An ffmpeg chosen or installed while Cratify is open is used at once, without reopening the app.
+- **Quality without ffmpeg**: the view is dimmed and says how to install ffmpeg or where to choose it. Results of earlier checks are no longer shown as Suspect marks while ffmpeg is missing.
+- ⌘⇧] and ⌘⇧[ switch to the next and previous tab (also in the View menu).
+- The keyboard shortcuts, Settings and spectrum dialogs scroll when they are taller than the window instead of being cut off.
+- Spectrum buttons no longer appear for a moment before Cratify knows whether ffmpeg is installed.
+
+**Requirements**: macOS 12 or later on Apple silicon and Serato DJ Pro 4.0 (database version 202); optionally ffmpeg for the transcode check. Python is included.
+
+**Not signed by Apple yet**: macOS blocks the first launch. Open System Settings → Privacy & Security and press "Open Anyway" next to Cratify, or run `xattr -dr com.apple.quarantine /Applications/Cratify.app` in Terminal.
+
 ## 0.1.4
 
 - **Song info**: a new view (⌘9) with every song's genre, comment and color. Type on a selected song to edit it (genres already in the library are suggested; Enter saves and goes to the next song, Tab switches column), or select many songs and edit them all at once. The edit window (⌘I) can also add to, search and replace, or clear comments. Genres can be renamed or merged everywhere, spellings of the same genre unified ("K-Pop" / "k-pop"), and comments that are web addresses (download sites, Spotify links) cleared in one step. "One crate…" limits the list to a crate.
