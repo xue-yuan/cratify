@@ -10,12 +10,13 @@ import { createQualityView } from './views/quality.js';
 import { createStructureView } from './views/structure.js';
 import { createGuideView } from './views/guide.js';
 import { createNotesView } from './views/notes.js';
+import { createTagsView } from './views/tags.js';
 import { shortcutTable } from './shortcuts.js';
 import { startWatch } from './watch.js';
 import { _, _n, adoptServerLanguage, lang, setLang, switchTo, syncServerLang } from './i18n.js';
 import { askMusicFoldersOnce } from './musicFolders.js';
 
-// Tab order = ⌘1–9 (the Mac app's View menu lists the same ids in src-tauri/src/main.rs).
+// Tab order = ⌘1–9, then ⌘0 (the Mac app's View menu lists the same ids in src-tauri/src/main.rs).
 const VIEWS = {
   home: { label: _('tab.overview'), create: createOverviewView },
   folders: { label: _('tab.folders'), create: createFoldersView },
@@ -25,6 +26,7 @@ const VIEWS = {
   structure: { label: _('tab.crates'), create: createStructureView },
   plan: { label: _('tab.plan'), create: createPlanView },
   notes: { label: _('tab.notes'), create: createNotesView },
+  tags: { label: _('tab.songInfo'), create: createTagsView },
   guide: { label: _('tab.guide'), create: createGuideView },
 };
 
@@ -54,7 +56,7 @@ function renderHeader() {
     Object.entries(VIEWS).map(([key, v], i) =>
       h(
         'button',
-        { class: `tab ${key === currentName ? 'is-active' : ''}`, title: `⌘${i + 1}`, onclick: () => navigate(key) },
+        { class: `tab ${key === currentName ? 'is-active' : ''}`, title: `⌘${(i + 1) % 10}`, onclick: () => navigate(key) },
         v.label,
         key === 'plan' && n ? h('span', { class: 'count count-accent' }, n) : null,
       ),
@@ -118,8 +120,9 @@ function command(name) {
 document.addEventListener('keydown', (e) => {
   if (document.querySelector('.modal-backdrop')) return;
   if (e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
-    const digit = /^Digit([1-9])$/.exec(e.code);
-    const name = e.code === 'KeyR' ? 'reload' : digit && VIEW_KEYS[digit[1] - 1] ? `view:${VIEW_KEYS[digit[1] - 1]}` : null;
+    const digit = /^Digit([0-9])$/.exec(e.code);
+    const index = digit ? (Number(digit[1]) + 9) % 10 : -1; // ⌘1 → first tab … ⌘0 → tenth
+    const name = e.code === 'KeyR' ? 'reload' : digit && VIEW_KEYS[index] ? `view:${VIEW_KEYS[index]}` : null;
     if (name) {
       command(name);
       e.preventDefault();

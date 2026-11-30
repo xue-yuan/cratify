@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-const { applyPlan, buildBase } = await import('../../static/js/model.js');
+const { applyPlan, buildBase, tagOf } = await import('../../static/js/model.js');
 const CASES = JSON.parse(readFileSync(new URL('../cases/plan_cases.json', import.meta.url), 'utf8'));
 const ROOT = 0;
 
@@ -66,5 +66,9 @@ for (const c of CASES.cases) {
     const { tree, order } = result(eff, lib.songIds);
     if (c.tree) assert.deepEqual(tree, Object.fromEntries(Object.entries(c.tree).map(([k, v]) => [k, [...v].sort()])));
     for (const [level, children] of Object.entries(c.order || {})) assert.deepEqual(order[level], children, `order of ${level || 'the top level'}`);
+    for (const [song, fields] of Object.entries(c.tags || {})) {
+      const t = lib.base.tracks.get(lib.songIds.get(song));
+      assert.deepEqual({ genre: tagOf(eff, t, 'genre'), comments: tagOf(eff, t, 'comments') }, fields, `genre and comment of ${song}`);
+    }
   });
 }

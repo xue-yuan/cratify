@@ -66,7 +66,7 @@ export function pickSong({ title = _('common.linkSong'), query = '' } = {}) {
   function render() {
     const q = input.value.trim();
     if (q) {
-      results = live().filter((t) => trackMatches(t, q)).slice(0, 60);
+      results = live().filter((t) => trackMatches(t, q, store.eff)).slice(0, 60);
     } else {
       const playing = playingSong()?.track;
       const newest = live().sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)).slice(0, 30);

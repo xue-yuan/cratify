@@ -19,6 +19,8 @@ const KIND = {
   mergeCrate: _('common.mergeCrate'),
   removeTrack: _('plan.removeSong'),
   relocate: _('common.relocate'),
+  'setTag:genre': _('common.genre'),
+  'setTag:comments': _('common.comment'),
 };
 
 export function createPlanView() {
@@ -38,7 +40,7 @@ export function createPlanView() {
   function counts() {
     const c = {};
     for (const ch of store.plan.changes) for (const op of ch.ops) {
-      const k = op.type === 'moveCrate' && op.reorder ? 'reorderCrate' : op.type;
+      const k = op.type === 'moveCrate' && op.reorder ? 'reorderCrate' : op.type === 'setTag' ? `setTag:${op.field}` : op.type;
       c[k] = (c[k] || 0) + 1;
     }
     return c;

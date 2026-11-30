@@ -24,7 +24,22 @@ const sameName = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'accent'
 export const onOtherDrive = (path) => /^\/Volumes\//.test(path || '');
 
 // Plan ops that Apply to Serato can write (see serato_crates/apply.py).
-export const APPLY_SUPPORTED = new Set(['createCrate', 'renameCrate', 'moveCrate', 'deleteCrate', 'mergeCrate', 'add', 'remove', 'relocate', 'removeTrack', 'importTrack']);
+export const APPLY_SUPPORTED = new Set(['createCrate', 'renameCrate', 'moveCrate', 'deleteCrate', 'mergeCrate', 'add', 'remove', 'relocate', 'removeTrack', 'importTrack', 'setTag']);
+
+// ---------- Genre and comment (setTag) ----------
+export const TAG_FIELDS = ['genre', 'comments']; // song fields the plan can change (Serato's column names)
+export const TAG_MAX = 1000; // characters; Apply refuses longer values too (apply.py)
+/** A genre or comment as it is written to Serato: one line, without spaces around it (clean_tag in apply.py). */
+export const cleanTag = (value) => String(value ?? '').replace(/[\r\n\t\v\f]+/g, ' ').trim();
+/** The song's genre or comment after the plan (Serato's value when the plan does not change it). */
+export function tagOf(eff, t, field) {
+  return eff.tags.get(t.id)?.[field] ?? t[field] ?? '';
+}
+/** Whether the plan changes this field of the song to something else than Serato has. */
+export function tagChanged(eff, t, field) {
+  const v = eff.tags.get(t.id)?.[field];
+  return v != null && v !== (t[field] ?? '');
+}
 
 // ---------- Effective state ----------
 export function applyPlan(base, changes) {
@@ -38,6 +53,7 @@ export function applyPlan(base, changes) {
   // Files the plan adds to Serato (importTrack): pathKey -> { id, path, crate }. They have no Serato id
   // until the plan is applied, so they are kept apart from members (crate contents of Serato songs).
   const imports = new Map();
+  const tags = new Map(); // asset -> { genre?, comments? }: the values the plan sets (last one wins)
   let seratoPaths = null; // pathKey -> ids of the songs whose Serato record points at that file
   const owners = () => {
     if (!seratoPaths) {
@@ -179,6 +195,20 @@ export function applyPlan(base, changes) {
         }
         return null;
       }
+      case 'setTag': {
+        if (!TAG_FIELDS.includes(op.field)) return _('model.unknownTagField', { field: op.field });
+        const t = base.tracks.get(op.asset);
+        if (!t || removedTracks.has(op.asset)) return _('model.songGone');
+        if (onOtherDrive(t.path)) return _('model.otherDriveTag');
+        const value = cleanTag(op.value);
+        if (value.length > TAG_MAX) return _('model.tagTooLong', { n: TAG_MAX });
+        // "was": Serato's value when the edit was made. Changed in Serato since: Apply would refuse it too.
+        if ('was' in op && (op.was ?? '') !== (t[op.field] ?? '')) {
+          return _(op.field === 'genre' ? 'model.genreChangedInSerato' : 'model.commentChangedInSerato', { now: t[op.field] || '–' });
+        }
+        tags.set(op.asset, { ...tags.get(op.asset), [op.field]: value });
+        return null;
+      }
       case 'relocate': {
         if (!base.tracks.has(op.asset)) return _('model.songGone');
         if (onOtherDrive(op.path)) return _('model.otherDriveRelocate');
@@ -232,7 +262,7 @@ export function applyPlan(base, changes) {
     return p;
   };
 
-  return { base, crates, members, children, cratesOf, removedTracks, rejectedTracks, relocated, imports, issues, pathOf, stepNames, rootId: base.rootId };
+  return { base, crates, members, children, cratesOf, removedTracks, rejectedTracks, relocated, imports, tags, issues, pathOf, stepNames, rootId: base.rootId };
 }
 
 export function liveTracks(eff) {
@@ -261,9 +291,10 @@ export function norm(s) {
     .trim();
 }
 
-export function trackMatches(t, q) {
+/** eff (optional): match the genre the plan gives the song. */
+export function trackMatches(t, q, eff) {
   if (!q) return true;
-  const hay = norm(`${t.title} ${t.artist} ${t.remixer} ${t.genre} ${t.fileName}`);
+  const hay = norm(`${t.title} ${t.artist} ${t.remixer} ${eff ? tagOf(eff, t, 'genre') : t.genre} ${t.fileName}`);
   return norm(q).split(' ').every((w) => hay.includes(w));
 }
 
@@ -296,8 +327,8 @@ function words(s, out = new Set()) {
   return out;
 }
 
-function contentWords(t, out = new Set()) {
-  words(t.genre, out);
+function contentWords(eff, t, out = new Set()) {
+  words(tagOf(eff, t, 'genre'), out);
   const dirs = t.path.split('/').slice(0, -1);
   const musicIdx = dirs.lastIndexOf('Music');
   return words(dirs.slice(musicIdx >= 0 ? musicIdx + 1 : -2).slice(-2).join(' '), out);
@@ -313,7 +344,7 @@ export function buildProfiles(eff) {
     const artists = new Map();
     const bpms = [];
     for (const t of live) {
-      for (const w of contentWords(t)) freq.set(w, (freq.get(w) || 0) + 1);
+      for (const w of contentWords(eff, t)) freq.set(w, (freq.get(w) || 0) + 1);
       for (const a of splitArtists(t.artist)) artists.set(a, (artists.get(a) || 0) + 1);
       if (t.bpm) bpms.push(t.bpm);
     }
@@ -352,7 +383,7 @@ function bpmRangeOf(eff, id) {
 
 export function suggestCrates(eff, model, track, { limit = 5, exclude } = {}) {
   const have = new Set(eff.cratesOf.get(track.id) || []);
-  const toks = contentWords(track);
+  const toks = contentWords(eff, track);
   for (const c of have) words(eff.pathOf(c), toks);
   const artists = splitArtists(track.artist);
   const scored = [];

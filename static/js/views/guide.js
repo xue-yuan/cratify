@@ -31,6 +31,7 @@ function zhContent() {
             `**${_('tab.cleanup')}**：處理${q('common.missingFiles')}、${q('common.duplicates')}與${q('common.emptyCrates')}。`,
             `**${_('tab.quality')}**：檢查新歌曲是否為假 320k 或假無損（需手動執行，詳見下方「假音質」）。`,
             `**${_('tab.crates')}**：重新命名、移動、合併、刪除 crate，或調整順序（拖到兩個 crate 之間，或選取後按 ⌥↑ ⌥↓）。`,
+            `**${_('tab.songInfo')}**：編輯曲風與 Comment，可一次編輯多首歌曲，或統一同一曲風的不同寫法。`,
             `**${_('tab.plan')}**：確認變更內容，結束 Serato DJ 後執行${q('common.applyToSeratoMenu')}。`,
           ],
         },
@@ -148,6 +149,25 @@ function zhContent() {
         { go: 'notes' },
       ],
     },
+    {
+      id: 'tags',
+      title: _('tab.songInfo'),
+      blocks: [
+        `編輯歌曲的曲風與 Comment。修改會先加入${q('tab.plan')}，執行${q('common.applyToSeratoMenu')}後寫入 Serato 的曲庫；**音樂檔內的標籤不會變動**。`,
+        {
+          list: [
+            '**逐首輸入**：選取歌曲後直接打字，即可編輯目前的欄位（左上角切換曲風或 Comment）。曲風會列出曲庫中已有的寫法，輸入開頭幾個字後按 Enter 即可選用。按 Enter 儲存並移到下一首，Tab 切換到另一個欄位，Esc 取消。',
+            '**一次編輯多首**：以 ⇧ 或 ⌘ 點選多首歌曲（⌘A 全選），再打字或按 Enter，所有選取的歌曲會一起變更。⌘I 開啟完整的編輯視窗：Comment 可整段取代、加在前面或後面、尋找並取代，或清除。',
+            '**依曲風整理**：左側列出所有曲風與歌曲數，點選即可只顯示這些歌曲。將歌曲拖到某個曲風上即可套用；在曲風上按兩下可替所有歌曲重新命名，輸入已有的曲風即合併。',
+            `**相似寫法**：${q('tags.spellingsButtonLabel')}會找出只有大小寫、空格或標點不同的曲風（例如 Hip-Hop 與 hip hop），選定一種寫法後一次統一。`,
+            `**下載網站留下的 Comment**：切換到 Comment 後，${q('tags.webAddresses')}會列出內容為網址的 Comment，可一次清除。`,
+            `也可以只看某個 crate 的歌曲（右上角${q('tags.onlyCrate')}）。在${q('tab.sort')}按 G，或在${q('tab.crates')}選取歌曲後按 G，也能編輯曲風與 Comment。`,
+          ],
+        },
+        'Serato 在這項編輯之後若修改了同一首歌曲的同一欄位，套用時會拒絕寫入並提示重新讀取，不會覆蓋 Serato 中的修改。',
+        { go: 'tags' },
+      ],
+    },
     { id: 'keys', title: _('common.keyboardShortcuts'), blocks: ['**右鍵選單**：在歌曲、crate 或資料夾上按右鍵（或 Control 加點按），即可使用常用動作，例如加入 crate、在 Finder 中顯示、展開所有子項目。', { shortcuts: true }] },
     {
       id: 'data',
@@ -189,6 +209,7 @@ function enContent() {
             `**${_('tab.cleanup')}**: ${qe('common.missingFiles')}, ${qe('common.duplicates')} and ${qe('common.emptyCrates')}.`,
             `**${_('tab.quality')}**: check new songs for fake 320k and fake lossless files. The check runs only when started; see "Fake quality" below.`,
             `**${_('tab.crates')}**: rename, move, merge, delete and reorder crates (drag between two crates, or select one and press ⌥↑ ⌥↓).`,
+            `**${_('tab.songInfo')}**: edit genres and comments, for many songs at once, and unify different spellings of the same genre.`,
             `**${_('tab.plan')}**: review the changes, quit Serato DJ and press ${qe('common.applyToSeratoMenu')}.`,
           ],
         },
@@ -306,6 +327,25 @@ function enContent() {
         { go: 'notes' },
       ],
     },
+    {
+      id: 'tags',
+      title: _('tab.songInfo'),
+      blocks: [
+        `Edit the genre and comment of songs. Edits go into the ${qe('tab.plan')}; ${qe('common.applyToSeratoMenu')} writes them to Serato's library. **The tags inside the music files are not changed.**`,
+        {
+          list: [
+            '**One by one**: select a song and start typing to edit the current column (switch between genre and comment at the top left). Genres already in the library are suggested; type the first letters and press Enter to use one. Enter saves and moves to the next song, Tab switches to the other column, Esc cancels.',
+            '**Many at once**: select several songs with ⇧ or ⌘ (⌘A selects all), then type or press Enter: every selected song gets the new value. ⌘I opens the full editor, where comments can be replaced, added to at the start or end, searched and replaced, or cleared.',
+            '**By genre**: the left side lists every genre with its number of songs; click one to show those songs. Drag songs onto a genre to give it to them. Double-click a genre to rename it for all its songs; typing an existing genre merges the two.',
+            `**Similar spellings**: ${qe('tags.spellingsButtonLabel')} finds genres that differ only in letter case, spaces or punctuation (such as Hip-Hop and hip hop); choose one spelling and unify them in one step.`,
+            `**Comments left by download sites**: with comments selected on the left, ${qe('tags.webAddresses')} lists comments that are web addresses, which can be cleared at once.`,
+            `To work on one crate only, use ${qe('tags.onlyCrate')} at the top right. G in ${qe('tab.sort')}, or G on selected songs in ${qe('tab.crates')}, also edits the genre and comment.`,
+          ],
+        },
+        'If Serato changes the same field of a song after the edit was made, Apply refuses to write it and asks to reload, so changes made in Serato are never overwritten.',
+        { go: 'tags' },
+      ],
+    },
     { id: 'keys', title: _('common.keyboardShortcuts'), blocks: ['**Right-click menus**: right-click (or Control-click) a song, crate or folder for common actions, such as adding to a crate, showing in Finder or expanding everything below.', { shortcuts: true }] },
     {
       id: 'data',
@@ -328,7 +368,7 @@ function rich(text) {
   });
 }
 
-const VIEW_LABELS = { home: 'tab.overview', folders: 'tab.folders', inbox: 'tab.sort', quality: 'tab.quality', plan: 'tab.plan', notes: 'tab.notes' };
+const VIEW_LABELS = { home: 'tab.overview', folders: 'tab.folders', inbox: 'tab.sort', quality: 'tab.quality', plan: 'tab.plan', notes: 'tab.notes', tags: 'tab.songInfo' };
 
 export function createGuideView({ navigate } = {}) {
   const sections = lang === 'zh' ? zhContent() : enContent();

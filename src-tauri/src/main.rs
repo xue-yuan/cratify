@@ -26,8 +26,8 @@ use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, Webvie
 
 
 const PORT: u16 = 47615;
-// The page's tabs in order (ids as in static/js/main.js); the View menu binds them to ⌘1–9.
-const VIEWS: [(&str, &str); 9] = [
+// The page's tabs in order (ids as in static/js/main.js); the View menu binds them to ⌘1–9 and ⌘0.
+const VIEWS: [(&str, &str); 10] = [
     ("home", "tab.overview"),
     ("folders", "tab.folders"),
     ("inbox", "tab.sort"),
@@ -36,6 +36,7 @@ const VIEWS: [(&str, &str); 9] = [
     ("structure", "tab.crates"),
     ("plan", "tab.plan"),
     ("notes", "tab.notes"),
+    ("tags", "tab.songInfo"),
     ("guide", "tab.guide"),
 ];
 const DEFAULT_SIZE: (f64, f64) = (1440.0, 900.0);
@@ -290,7 +291,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     view.append(&MenuItem::with_id(app, "reload", t("menu.reload"), true, Some("CmdOrCtrl+R"))?)?;
     view.append(&sep()?)?;
     for (i, (id, label)) in VIEWS.iter().enumerate() {
-        view.append(&MenuItem::with_id(app, format!("view:{id}"), t(label), true, Some(format!("CmdOrCtrl+{}", i + 1)))?)?;
+        view.append(&MenuItem::with_id(app, format!("view:{id}"), t(label), true, Some(format!("CmdOrCtrl+{}", (i + 1) % 10)))?)?;
     }
     view.append(&sep()?)?;
     view.append(&PredefinedMenuItem::fullscreen(app, Some(&t("menu.fullScreen")))?)?;

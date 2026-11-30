@@ -35,8 +35,15 @@ How Serato 4 stores the local drive's library
   inside Serato, so apply_changes() registers equivalents (serato_str_norm, serato_key_type).
   Both files have a unique index on the path, so a song can never be added twice.
 
+- Editing a song's genre or comment (setTag) changes that column of the song in both files (db1 row
+  stamped with the revision). master's after_asset_update trigger then recomputes every search column
+  and the key number with our stand-ins for Serato's functions; we put back Serato's own values for
+  all of them except the edited field's, so nothing else about the song changes. Each op carries the
+  value the page saw ("was"): if Serato's value differs now (edited in Serato meanwhile), nothing is
+  written. Only the database changes, not the tags inside the music file.
+
 Supported plan ops: createCrate, renameCrate, moveCrate, deleteCrate, mergeCrate, add, remove,
-relocate, removeTrack, importTrack.
+relocate, removeTrack, importTrack, leaveLibrary, setTag.
 
 Before committing we run integrity and foreign-key checks, check that master and root mirror
 each other, and check that every crate's contents equal what the app expected. If anything
@@ -63,7 +70,16 @@ LOCAL = 1  # location id of the local drive (root.sqlite)
 # 202 = Serato DJ Pro 4.0.x. A newer Serato migrates the files on launch; we refuse to write until
 # the new schema has been checked, because the triggers and tables we rely on may have changed.
 KNOWN_SCHEMAS = {202}
-SUPPORTED = {"createCrate", "renameCrate", "moveCrate", "deleteCrate", "mergeCrate", "add", "remove", "relocate", "removeTrack", "importTrack", "leaveLibrary"}
+SUPPORTED = {"createCrate", "renameCrate", "moveCrate", "deleteCrate", "mergeCrate", "add", "remove", "relocate", "removeTrack", "importTrack", "leaveLibrary", "setTag"}
+TAG_FIELDS = ("genre", "comments")  # song columns setTag may change (same names in master and root)
+TAG_MAX = 1000  # characters (the page refuses longer values too: TAG_MAX in model.js)
+# master.asset columns that after_asset_update recomputes (see setTag in the module docstring).
+_DERIVED = ("file_name_norm", "name_norm", "artist_norm", "album_norm", "genre_norm", "comments_norm", "label_norm", "remixer_norm", "grouping_norm", "composer_norm", "year_norm", "key_norm", "key_value")
+
+
+def clean_tag(value) -> str:
+    """A genre or comment as it is written: one line, without spaces around it (cleanTag in model.js)."""
+    return re.sub(r"[\r\n\t\v\f]+", " ", str(value or "")).strip()
 
 # Serato fills some master.asset columns with functions that exist only inside Serato DJ (called by the
 # after_asset_insert / after_asset_update triggers). To insert songs we register equivalents by the same name.
@@ -220,6 +236,9 @@ class _Writer:
         self.removed: list[dict] = []  # songs removed by removeTrack: {asset, path, deleteFile}
         self.imported: dict[str, int] = {}  # importTrack: plan id (or path) -> new master asset id
         self.known_paths: set[str] | None = None  # normalised paths of every local song, read on the first importTrack
+        self.tag_was: dict[tuple[int, str], str] = {}  # setTag: (song, field) -> value before this plan
+        self.tagged: dict[tuple[int, str], str] = {}  # setTag: (song, field) -> value written last
+        self.derived: dict[int, dict[str, object]] = {}  # setTag: song -> columns the trigger recomputes, as Serato had them
         # Serato's cached asset lists ("All...", search results): anonymous_table_N with an asset_id column.
         self.list_caches = [
             t
@@ -509,6 +528,62 @@ class _Writer:
         if not self._one("SELECT COUNT(*) FROM main.asset WHERE id = ?", (aid,)) or not self._one("SELECT COUNT(*) FROM db1.asset WHERE id = ?", (rasset,)):
             raise ApplyError(tr("applyError.wouldDelete", id=aid))
 
+    def _song_label(self, aid: int) -> str:
+        row = self.con.execute("SELECT artist, name, file_name FROM main.asset WHERE id = ?", (aid,)).fetchone()
+        if not row:
+            return f"#{aid}"
+        title = row[1] or row[2] or f"#{aid}"
+        return f"{row[0]} – {title}" if row[0] else title
+
+    def set_tag(self, op: dict) -> None:
+        """Set a song's genre or comment in both files (see setTag in the module docstring)."""
+        field = op.get("field")
+        if field not in TAG_FIELDS:
+            raise ApplyError(tr("applyError.tagField", field=field))
+        aid = int(op["asset"])
+        rasset, _, _ = self.asset(aid)  # must be a song of the local Serato Library
+        value = clean_tag(op.get("value"))
+        if len(value) > TAG_MAX:
+            raise ApplyError(tr("applyError.tagTooLong", n=TAG_MAX))
+        key = (aid, field)
+        if key not in self.tag_was:
+            self.tag_was[key] = self._one(f"SELECT {field} FROM main.asset WHERE id = ?", (aid,)) or ""
+        if "was" in op and (op["was"] or "") != self.tag_was[key]:
+            song, now = self._song_label(aid), self.tag_was[key]
+            if field == "genre":
+                raise ApplyError(tr("applyError.tagChanged", song=song, now=now))
+            raise ApplyError(tr("applyError.commentChanged", song=song, now=now))
+        if aid not in self.derived:  # Serato's own values, read before this plan touched the song
+            row = self.con.execute(f"SELECT {', '.join(_DERIVED)} FROM main.asset WHERE id = ?", (aid,)).fetchone()
+            self.derived[aid] = dict(zip(_DERIVED, row))
+        self.con.execute(f"UPDATE main.asset SET {field} = ? WHERE id = ?", (value, aid))
+        self.tagged[key] = value
+        # The trigger recomputed all of them; put Serato's back, except the search text of the edited fields.
+        keep = self.kept_columns(aid)
+        self.con.execute(f"UPDATE main.asset SET {', '.join(f'{c} = ?' for c in keep)} WHERE id = ?", (*(self.derived[aid][c] for c in keep), aid))
+        self.con.execute(f"UPDATE db1.asset SET {field} = ?, revision = ? WHERE id = ?", (value, self.rev, rasset))
+
+    def kept_columns(self, aid: int) -> list[str]:
+        edited = {f"{f}_norm" for (a, f) in self.tagged if a == aid}
+        return [c for c in _DERIVED if c not in edited]
+
+    def tag_problems(self) -> list[str]:
+        """Every edited song has the new value in both files, its search text for it, and nothing else changed."""
+        problems = []
+        for (aid, field), value in self.tagged.items():
+            row = self.con.execute(f"SELECT external_id, {field}, {field}_norm FROM main.asset WHERE id = ?", (aid,)).fetchone()
+            if row is None:
+                continue  # removed later in the plan
+            rvalue = self._one(f"SELECT {field} FROM db1.asset WHERE id = ?", (row[0],))
+            if row[1] != value or rvalue != value or row[2] != serato_str_norm(value):
+                problems.append(tr("check.tagDiffers", song=self._song_label(aid)))
+        for aid, before in self.derived.items():
+            keep = self.kept_columns(aid)
+            row = self.con.execute(f"SELECT {', '.join(keep)} FROM main.asset WHERE id = ?", (aid,)).fetchone()
+            if row is not None and list(row) != [before[c] for c in keep]:
+                problems.append(tr("check.tagSideEffect", song=self._song_label(aid)))
+        return problems[:20]
+
     def run(self, op: dict) -> None:
         kind = op.get("type")
         if kind not in SUPPORTED:
@@ -525,6 +600,7 @@ class _Writer:
             "removeTrack": self.remove_track,
             "importTrack": self.import_track,
             "leaveLibrary": self.leave_library,
+            "setTag": self.set_tag,
         }[kind](op)
 
     # -- verification --
@@ -683,6 +759,11 @@ def apply_changes(lib_dir: Path, changes: list[dict], expected: dict[str, list[i
         if problems:
             raise ApplyError(tr("check.mirrorDiffers", problems=tr("sep.semicolon").join(problems)))
         checks.append(tr("check.mirrorPassed"))
+        if w.tagged:
+            problems = w.tag_problems()
+            if problems:
+                raise ApplyError(tr("check.tagsDiffer", problems=tr("sep.semicolon").join(problems)))
+            checks.append(trn(len({aid for aid, _ in w.tagged}), "check.tagsPassed"))
         if expected is not None:
             actual = w.actual_tree()
             # Songs the plan added are listed by their plan id ("imp-…"): use the id they got.

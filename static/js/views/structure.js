@@ -1,9 +1,10 @@
 // Crates view: tree editing (rename / move / merge / delete / create) + per-crate track management.
 import { createCratePicker, pickCrateDialog } from '../cratePicker.js';
-import { effectivePath, norm, subtreeIds } from '../model.js';
+import { effectivePath, norm, subtreeIds, tagChanged } from '../model.js';
 import { player } from '../player.js';
 import { qualityBadge } from '../quality.js';
 import { noteMark, noteMenuItem } from '../notes.js';
+import { editTagsDialog, tagMenuItem } from '../tagEditor.js';
 import { showSpectrum, spectrumAvailable } from '../spectrogram.js';
 import { parseId, store } from '../store.js';
 import { openUnsortedEditor, unsortedReason } from '../unsorted.js';
@@ -485,6 +486,7 @@ export function createStructureView({ navigate } = {}) {
       { label: _('common.showInFinder'), disabled: !t.exists, action: () => revealInFinder(effectivePath(store.eff, t)) },
       spectrumAvailable() ? { label: _('common.spectrum'), disabled: !t.exists, action: () => showSpectrum({ path: effectivePath(store.eff, t), title: t.title || t.fileName, quality: store.trackQuality(t) }) } : null,
       noteMenuItem({ track: t }),
+      tagMenuItem([...selTracks], { hint: 'G' }),
       'sep',
       { label: n > 1 ? _n(n, 'crates.addSongsMenu') : _('crates.addToMenu'), action: () => tracksTo('copy') },
       { label: n > 1 ? _n(n, 'crates.moveSongsMenu') : _('crates.moveToMenu'), action: () => tracksTo('move') },
@@ -573,6 +575,7 @@ export function createStructureView({ navigate } = {}) {
             h('span', { class: 'muted' }, _n(n, 'crates.songsSelected')),
             h('button', { class: 'btn btn-sm', onclick: () => tracksTo('copy') }, _('crates.addToMenu')),
             h('button', { class: 'btn btn-sm', onclick: () => tracksTo('move') }, _('crates.moveToMenu')),
+            h('button', { class: 'btn btn-sm', onclick: () => editTagsDialog([...selTracks]), title: 'G' }, _('crates.genreComment')),
             h('button', { class: 'btn btn-sm btn-danger-ghost', onclick: removeSelected }, _('common.removeFromThisCrate')),
             h('button', { class: 'btn btn-ghost btn-sm', onclick: () => { selTracks.clear(); renderSelBar(); vlist.render(); } }, _('crates.deselect')),
           ]
@@ -610,7 +613,7 @@ export function createStructureView({ navigate } = {}) {
       h('span', { class: 'num' }, fmt.bpm(t.bpm)),
       h('span', {}, t.key || '–'),
       h('span', { class: 'ellipsis' }, qualityBadge(store.trackQuality(t), { compact: true })),
-      h('span', { class: 'ellipsis muted' }, t.genre || ''),
+      h('span', { class: `ellipsis muted ${tagChanged(eff, t, 'genre') ? 'tag-changed' : ''}` }, store.tagOf(t, 'genre')),
       h('span', { class: 'num muted', title: (eff.cratesOf.get(t.id) || []).filter((c) => c !== selected).map((c) => eff.pathOf(c)).join('\n') }, others || ''),
     );
   }
@@ -703,6 +706,10 @@ export function createStructureView({ navigate } = {}) {
         }
         if (e.key === 'Escape') {
           focusArea = 'tree';
+          return true;
+        }
+        if (e.key === 'g' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          if (selTracks.size) editTagsDialog([...selTracks]);
           return true;
         }
       }

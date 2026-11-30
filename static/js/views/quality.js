@@ -206,7 +206,7 @@ export function createQualityView({ navigate } = {}) {
         if (kind === 'lossless' && !r.s.lossless) return false;
         if (folder && r.dir !== folder) return false;
         if (inSeratoOnly && !r.track) return false;
-        if (filter && !(r.track ? trackMatches(r.track, filter) : r.path.toLowerCase().includes(filter.toLowerCase()))) return false;
+        if (filter && !(r.track ? trackMatches(r.track, filter, store.eff) : r.path.toLowerCase().includes(filter.toLowerCase()))) return false;
         return true;
       })
       .sort((a, b) => a.dir.localeCompare(b.dir) || a.path.localeCompare(b.path));

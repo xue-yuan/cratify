@@ -1,5 +1,5 @@
 // App state: snapshot (base) + staged plan. Every edit is a "change" holding ops.
-import { APPLY_SUPPORTED, applyPlan, baseName, buildBase, buildProfiles, classificationRules, dirOf, effectivePath, pathKey } from './model.js';
+import { APPLY_SUPPORTED, applyPlan, baseName, buildBase, buildProfiles, classificationRules, cleanTag, dirOf, effectivePath, liveTracks, onOtherDrive, pathKey, tagOf } from './model.js';
 import { describeQuality, suspicionOf } from './quality.js';
 import { prefs, toast } from './ui.js';
 import { _, _n } from './i18n.js';
@@ -678,6 +678,54 @@ class Store {
   }
   opRelocate(asset, path) {
     return { type: 'relocate', asset, path };
+  }
+
+  // ---- genre and comment (setTag ops; Apply writes them to Serato's library, not to the files) ----
+  /** The song's genre or comment after the plan. */
+  tagOf(t, field) {
+    return tagOf(this.eff, t, field);
+  }
+  /** Whether the song's genre and comment can be edited (a Serato song on this Mac's drive that stays). */
+  canTag(t) {
+    return !!t && this.base.tracks.has(t.id) && !this.eff.removedTracks.has(t.id) && !onOtherDrive(t.path);
+  }
+  /**
+   * Ops that set `field` of these songs to `value`: a string, or a function (current value, track) → new
+   * value. Songs it would not change are left out. Each op keeps Serato's value ("was"), so Apply can
+   * refuse an edit that Serato's own changes overtook.
+   */
+  tagOps(ids, field, value) {
+    const ops = [];
+    for (const id of ids) {
+      const t = this.base.tracks.get(id);
+      if (!this.canTag(t)) continue;
+      const now = tagOf(this.eff, t, field);
+      const next = cleanTag(typeof value === 'function' ? value(now, t) : value);
+      if (next !== now) ops.push({ type: 'setTag', asset: id, field, value: next, was: t[field] ?? '' });
+    }
+    return ops;
+  }
+  /** Take back the planned genre / comment edits of these songs (field: one of them, or both). */
+  revertTags(ids, field = null) {
+    const set = new Set(ids);
+    return this.revertOps((op) => op.type === 'setTag' && set.has(op.asset) && (field == null || op.field === field));
+  }
+  /**
+   * Every genre or comment in the library after the plan: { values: [{ value, n }] most used first,
+   * empty: songs without one, byKey: value → n }. Recomputed when the plan changes.
+   */
+  tagValues(field) {
+    const name = `tagValues:${field}`;
+    if (this.unchanged(name, [this.eff])) return this[`_${name}`];
+    const byKey = new Map();
+    let empty = 0;
+    for (const t of liveTracks(this.eff)) {
+      const v = tagOf(this.eff, t, field);
+      if (!v) empty++;
+      else byKey.set(v, (byKey.get(v) || 0) + 1);
+    }
+    const values = [...byKey].map(([value, n]) => ({ value, n })).sort((a, b) => b.n - a.n || a.value.localeCompare(b.value));
+    return (this[`_${name}`] = { values, empty, byKey });
   }
 }
 

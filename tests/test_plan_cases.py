@@ -79,6 +79,17 @@ class PlanCases(unittest.TestCase):
             con.close()
         return tree, order
 
+    def tags(self, lib: Path, aid: int) -> dict:
+        """The song's genre and comment, the same in master and root."""
+        con = connect(lib)
+        try:
+            m = con.execute("SELECT genre, comments, external_id FROM main.asset WHERE id = ?", (aid,)).fetchone()
+            r = con.execute("SELECT genre, comments FROM db1.asset WHERE id = ?", (m[2],)).fetchone()
+        finally:
+            con.close()
+        self.assertEqual(tuple(m[:2]), tuple(r), "master and root differ")
+        return {"genre": m[0] or "", "comments": m[1] or ""}
+
     def test_cases(self):
         for case in CASES["cases"]:
             with self.subTest(case["name"]):
@@ -96,6 +107,8 @@ class PlanCases(unittest.TestCase):
                     self.assertEqual(tree, {k: sorted(v) for k, v in case["tree"].items()})
                 for level, children in case.get("order", {}).items():
                     self.assertEqual(order[level], children, f"order of {level or 'the top level'}")
+                for song, fields in case.get("tags", {}).items():
+                    self.assertEqual(self.tags(lib, self.songs[song]), fields, f"genre and comment of {song}")
 
 
 class RelocateSpelling(unittest.TestCase):

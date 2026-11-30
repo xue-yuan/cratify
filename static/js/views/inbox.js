@@ -1,9 +1,10 @@
 // Sort view: pick a source (uncategorised / recent / an inbox crate / a disk folder), listen, assign crates fast.
 import { createCratePicker, pickCrateDialog } from '../cratePicker.js';
-import { addedInPlan, baseName, effectivePath, norm, suggestCrates, trackMatches } from '../model.js';
+import { addedInPlan, baseName, effectivePath, norm, suggestCrates, tagChanged, trackMatches } from '../model.js';
 import { player } from '../player.js';
 import { qualityBadge } from '../quality.js';
 import { noteDialog, noteMark, noteMenuItem, noteText, when } from '../notes.js';
+import { editTagsDialog, tagMenuItem } from '../tagEditor.js';
 import { showSpectrum, spectrumAvailable } from '../spectrogram.js';
 import { crateOrder, isDoneIn, nextCrate as nextCrateIn, orderCrateTree, sortSongs, sourceSongs, staleSongs, unsortedCrates, unsortedCrateTree } from '../sortSources.js';
 import { store } from '../store.js';
@@ -378,7 +379,7 @@ export function createInboxView({ navigate } = {}) {
     const doneCount = all.filter(isDone).length;
     // The selected song stays listed until you move on, so it does not vanish right after you sort it.
     const shown = (t) => show === 'all' || t.id === selectedId || (show === 'done') === isDone(t);
-    items = sorted(all).filter((t) => trackMatches(t, filter) && shown(t));
+    items = sorted(all).filter((t) => trackMatches(t, filter, store.eff) && shown(t));
     if (selectedId == null || !items.some((t) => t.id === selectedId)) selectedId = items.find((t) => !isDone(t))?.id ?? items[0]?.id ?? null;
 
     const title =
@@ -446,7 +447,7 @@ export function createInboxView({ navigate } = {}) {
       h('span', { class: 'num' }, fmt.bpm(t.bpm)),
       h('span', {}, t.key || '–'),
       h('span', { class: 'ellipsis' }, qualityBadge(store.trackQuality(t), { compact: true })),
-      h('span', { class: 'ellipsis muted' }, t.genre || ''),
+      h('span', { class: `ellipsis muted ${tagChanged(store.eff, t, 'genre') ? 'tag-changed' : ''}` }, store.tagOf(t, 'genre')),
       h('span', { class: 'num' }, n ? h('span', { class: 'pill' }, n) : h('span', { class: 'muted' }, '0')),
     );
   }
@@ -486,10 +487,11 @@ export function createInboxView({ navigate } = {}) {
         meta('Key', t.key || '–'),
         meta(_('sort.length'), fmt.duration(t.lengthMs)),
         meta(_('common.format'), qualityBadge(store.trackQuality(t))),
-        meta(_('common.genre'), t.genre || '–'),
+        meta(_('common.genre'), editable(t, 'genre')),
         meta(_('sort.added'), fmt.date(t.addedAt)),
         meta(_('sort.plays'), t.plays ? _n(t.plays, 'sort.times') : _('sort.neverPlayed')),
         meta(_('sort.album'), t.album || '–'),
+        meta(_('common.comment'), editable(t, 'comments')),
       ),
       h(
         'div',
@@ -593,6 +595,17 @@ export function createInboxView({ navigate } = {}) {
     return [h('dt', {}, label), h('dd', {}, value)];
   }
 
+  /** Genre or comment in the song's details: a click edits it (G). */
+  function editable(t, field) {
+    const v = store.tagOf(t, field);
+    if (!store.canTag(t)) return v || '–';
+    return h(
+      'button',
+      { class: `meta-edit ${tagChanged(store.eff, t, field) ? 'tag-changed' : ''}`, title: `${v ? `${v}\n` : ''}${_('sort.editTagsHint')}`, onclick: () => editTagsDialog([t.id], { focus: field }) },
+      v || h('span', { class: 'muted' }, _('sort.addTag')),
+    );
+  }
+
   async function addPin() {
     const id = await pickCrateDialog({ title: _('sort.pinCrate'), exclude: new Set(store.pinnedCrates) });
     if (id == null) return;
@@ -637,6 +650,7 @@ export function createInboxView({ navigate } = {}) {
       { label: _('common.removeKeepFile'), hint: '⇧X', action: () => rejectSelected({ keepFile: true }) },
       'sep',
       noteMenuItem({ track: t, hint: 'M' }),
+      tagMenuItem([t.id], { hint: 'G' }),
       spectrumAvailable() ? { label: _('common.spectrum'), disabled: !t.exists, action: () => openSpectrum(t) } : null,
       { label: _('common.showInFinder'), disabled: !t.exists, action: () => revealInFinder(effectivePath(eff, t)) },
     ]);
@@ -788,6 +802,9 @@ export function createInboxView({ navigate } = {}) {
           return true;
         case 'm':
           if (t) noteDialog({ track: t });
+          return true;
+        case 'g':
+          if (t) editTagsDialog([t.id]);
           return true;
         case 'x':
         case 'Delete':

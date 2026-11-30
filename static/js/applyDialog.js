@@ -17,6 +17,8 @@ const KIND = {
   deleteCrate: _('common.deleteCrate'),
   mergeCrate: _('common.mergeCrate'),
   relocate: _('common.relocate'),
+  'setTag:genre': _('common.genre'),
+  'setTag:comments': _('common.comment'),
   removeTrack: _('apply.removeSongReject'),
 };
 
@@ -75,7 +77,7 @@ function trashNote(trashed) {
 const count = (changes) => {
   const c = {};
   for (const ch of changes) for (const op of ch.ops) {
-      const k = op.type === 'moveCrate' && op.reorder ? 'reorderCrate' : op.type;
+      const k = op.type === 'moveCrate' && op.reorder ? 'reorderCrate' : op.type === 'setTag' ? `setTag:${op.field}` : op.type;
       c[k] = (c[k] || 0) + 1;
     }
   return c;
@@ -99,6 +101,7 @@ export async function openApplyDialog() {
     const c = count(supported);
     const nOps = supported.reduce((n, ch) => n + ch.ops.length, 0);
     const nTrash = supported.reduce((n, ch) => n + ch.ops.filter((o) => o.type === 'removeTrack' && o.deleteFile).length, 0);
+    const nTags = supported.reduce((n, ch) => n + ch.ops.filter((o) => o.type === 'setTag').length, 0);
     if (phase === 'running') {
       clear(bodyEl, h('div', { class: 'apply-progress' }, h('div', { class: 'mark-spin' }, '◐'), h('p', {}, _('apply.progress')), h('p', { class: 'muted small' }, _('apply.keepSeratoClosed'))));
       return;
@@ -136,6 +139,7 @@ export async function openApplyDialog() {
         ? h('p', { class: 'muted small' }, _('apply.unsupported', { list: Object.entries(count([{ ops: later }])).map(([k, n]) => `${KIND[k] || k} ${n}`).join(_('sep.comma')) }))
         : null,
       nTrash ? h('p', { class: 'muted small' }, _n(nTrash, 'apply.trashNote')) : null,
+      nTags ? h('p', { class: 'muted small' }, _('apply.tagsNote')) : null,
       h(
         'div',
         { class: `fnote ${!status ? '' : blocked ? 'fnote-danger' : 'fnote-ok'}` },

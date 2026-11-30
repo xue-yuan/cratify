@@ -708,3 +708,58 @@ span.note-tag { cursor: default; }
 .modal-import .import-skip { margin: 4px 0 2px; }
 .modal-import .section-label { margin-top: 12px; }
 .import-pending { color: var(--ok); margin-top: 2px; }
+
+/* ---------- song info: genre and comment ---------- */
+.tags { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 12px; padding: 12px; }
+.tags-values .panel-head { gap: 10px; padding-bottom: 8px; }
+.tags-field { align-self: flex-start; }
+.tags-values-list { flex: 1; overflow: auto; padding: 0 10px 8px; }
+.tags-values-list .section-label { margin: 12px 10px 4px; }
+.tags-values-foot { padding: 8px 12px 12px; border-top: 1px solid var(--border-soft); display: flex; flex-direction: column; gap: 6px; }
+.tags-values-foot .btn-block { margin-top: 0; }
+.tags-value.is-warn .count { color: var(--warn); border-color: transparent; background: var(--warn-soft); }
+.tags-value.is-changed .count { color: var(--accent); border-color: transparent; background: var(--accent-soft); }
+.tags-value.is-drop { box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+.tags-drop-hint { text-align: center; }
+.tags-scope { display: flex; align-items: center; gap: 6px; }
+.tags-scope-name { max-width: 160px; }
+.tags-songs .crate-head .toolbar { flex-wrap: nowrap; }
+.tags-songs .crate-head .toolbar .input-sm { min-width: 220px; }
+.trow-tags { grid-template-columns: 22px minmax(0, 1.3fr) 44px 40px minmax(0, 0.8fr) minmax(0, 1fr) 78px; }
+.trow-head .th { border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; padding: 0; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trow-head .th.num { text-align: right; }
+.trow-head .th:hover, .trow-head .th.is-sorted { color: var(--text); }
+.trow-head .th.is-active-col { color: var(--accent); }
+.tag-cell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; padding: 3px 6px; margin: 0 -6px; border-radius: 6px; cursor: text; }
+.trow:hover .tag-cell.is-active-col { box-shadow: inset 0 0 0 1px var(--border); }
+.tag-cell.is-changed, .tag-changed { color: var(--accent); font-weight: 500; }
+.dot-edit { background: var(--accent); }
+.cell-editor { position: absolute; z-index: 5; display: flex; align-items: center; gap: 6px; }
+.cell-editor .picker { flex: 1; min-width: 0; }
+.cell-editor .input-sm { width: 100%; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow); }
+.cell-editor-count { flex: none; }
+.cell-editor.opens-up .picker-results { top: auto; bottom: calc(100% + 4px); }
+.suggest .picker-item { justify-content: space-between; }
+.meta-edit { border: 0; border-bottom: 1px dashed var(--border); background: transparent; color: inherit; font: inherit; padding: 0; cursor: pointer; text-align: left; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta-edit:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.tag-dialog .tag-section { margin-bottom: 14px; }
+.tag-dialog .section-label { margin: 0; }
+.tag-dialog .row-between { margin-bottom: 6px; }
+.tag-fields { display: flex; flex-direction: column; gap: 6px; }
+.tag-now { margin-top: 6px; }
+.tag-preview { border-top: 1px solid var(--border-soft); padding-top: 10px; margin-bottom: 10px; }
+.tag-preview ul { list-style: none; padding: 0; margin: 6px 0; display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow: auto; }
+.tag-preview li { font-size: 12px; min-width: 0; }
+.tag-diff { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag-diff s { color: var(--muted); }
+.modal-actions > .muted { margin-right: auto; align-self: center; }
+.spelling-groups { display: flex; flex-direction: column; gap: 8px; max-height: 55vh; overflow: auto; margin-top: 10px; }
+.spelling-group { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
+.spelling-options { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.spelling-option { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.spelling-option input { accent-color: var(--accent); margin: 0; }
+@media (max-width: 1280px) {
+  .tags { grid-template-columns: 240px minmax(0, 1fr); }
+  .trow-tags { grid-template-columns: 22px minmax(0, 1.2fr) 40px 36px minmax(0, 0.8fr) minmax(0, 1fr); gap: 8px; }
+  .trow-tags > :nth-child(7) { display: none; }
+}

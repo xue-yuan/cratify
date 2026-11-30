@@ -3,6 +3,7 @@
 // current crate names. Plans saved by older versions hold ready-made text (change.label, op.text);
 // that text is shown only where the data to rebuild it is missing.
 import { _, _n, has } from './i18n.js';
+import { cleanTag } from './model.js';
 
 /**
  * Context for naming things: { eff, changes, quality(assetId) → label }.
@@ -100,6 +101,8 @@ export function opText(ctx, op) {
     }
     case 'relocate':
       return _('op.relocate', { track: track(op.asset), path: op.path });
+    case 'setTag':
+      return _(op.field === 'genre' ? 'op.setGenre' : 'op.setComment', { track: track(op.asset), from: tagText(op.was), to: tagText(op.value) });
     case 'importTrack': {
       if (op.crate == null) return _('op.import', { file: fileName(op.path) });
       return _('op.importInto', { file: fileName(op.path), crate: at.crate ?? op.crateName ?? crateName(ctx, op.crate) });
@@ -107,6 +110,12 @@ export function opText(ctx, op) {
     default:
       return op.text || op.type;
   }
+}
+
+/** A genre or comment in quotes, or "(none)" for an empty one. */
+export function tagText(value) {
+  const v = cleanTag(value);
+  return v ? _('tags.quoted', { value: v }) : _('tags.none');
 }
 
 function findOp(ctx, pred) {

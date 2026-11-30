@@ -18,6 +18,7 @@ function rows() {
         ['⇧X', _('common.removeKeepFile')],
         ['N', _('shortcuts.nextCrate')],
         ['M', _('shortcuts.writeNote')],
+        ['G', _('shortcuts.editTags')],
       ],
     ],
     [
@@ -42,6 +43,21 @@ function rows() {
         ['⌥↑ ⌥↓', _('shortcuts.reorderCrate')],
         ['Delete', _('shortcuts.deleteCrate')],
         ['⌘A', _('shortcuts.selectAllSongs')],
+        ['G', _('shortcuts.editTags')],
+      ],
+    ],
+    [
+      _('tab.songInfo'),
+      [
+        ['↑ ↓', _('shortcuts.selectSong')],
+        ['⇧↑ ⇧↓ / ⌘A', _('shortcuts.selectMore')],
+        [_('shortcuts.typing'), _('shortcuts.typeToEdit')],
+        ['Enter', _('shortcuts.editSaveNext')],
+        ['Tab', _('shortcuts.switchColumn')],
+        ['Delete', _('shortcuts.clearValue')],
+        ['⌘I', _('shortcuts.editDialog')],
+        ['⌘F', _('shortcuts.searchSongs')],
+        [_('common.space'), _('shortcuts.playPause')],
       ],
     ],
     [
@@ -68,7 +84,7 @@ function rows() {
       [
         ['⌘Z', _('shortcuts.undoLastChange')],
         ['⌘R', _('shortcuts.reload')],
-        ['⌘1–9', _('shortcuts.switchTabs')],
+        ['⌘1–9, ⌘0', _('shortcuts.switchTabs')],
         ['?', _('shortcuts.showHelp')],
       ],
     ],

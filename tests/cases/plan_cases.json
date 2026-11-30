@@ -1,5 +1,5 @@
 {
-  "about": "Plan cases run against both the page's model (tests/js/plan_cases.test.mjs) and Apply to Serato (tests/test_plan_cases.py), so the preview and the real write agree. Crates are referred to by path ('' is the top level), new crates by their 'new-…' id, songs by name, and a 'file' field in an op becomes the 'path' of that song's file (or of a file in 'files', which no song uses). 'tree' is every crate's songs afterwards, 'order' the child order of the listed levels, 'error' that the plan is refused.",
+  "about": "Plan cases run against both the page's model (tests/js/plan_cases.test.mjs) and Apply to Serato (tests/test_plan_cases.py), so the preview and the real write agree. Crates are referred to by path ('' is the top level), new crates by their 'new-…' id, songs by name, and a 'file' field in an op becomes the 'path' of that song's file (or of a file in 'files', which no song uses). 'tree' is every crate's songs afterwards, 'order' the child order of the listed levels, 'error' that the plan is refused. 'tags' is the genre and comment of the listed songs afterwards (songs start with none).",
   "setup": {
     "crates": [
       "House",
@@ -783,6 +783,165 @@
           "id": "imp-x",
           "path": "/Volumes/Music/new.wav",
           "crate": null
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "set the genre and the comment of a song",
+      "ops": [
+        {
+          "type": "setTag",
+          "asset": "s1",
+          "field": "genre",
+          "value": "Tech House",
+          "was": ""
+        },
+        {
+          "type": "setTag",
+          "asset": "s1",
+          "field": "comments",
+          "value": "Great opener",
+          "was": ""
+        }
+      ],
+      "tags": {
+        "s1": {
+          "genre": "Tech House",
+          "comments": "Great opener"
+        },
+        "s2": {
+          "genre": "",
+          "comments": ""
+        }
+      }
+    },
+    {
+      "name": "the last edit of a field wins; each edit names Serato's value",
+      "ops": [
+        {
+          "type": "setTag",
+          "asset": "s2",
+          "field": "genre",
+          "value": "House",
+          "was": ""
+        },
+        {
+          "type": "setTag",
+          "asset": "s2",
+          "field": "genre",
+          "value": "Deep House",
+          "was": ""
+        }
+      ],
+      "tags": {
+        "s2": {
+          "genre": "Deep House",
+          "comments": ""
+        }
+      }
+    },
+    {
+      "name": "a genre is written as one line without spaces around it",
+      "ops": [
+        {
+          "type": "setTag",
+          "asset": "s3",
+          "field": "genre",
+          "value": "  Bass\nHouse \t",
+          "was": ""
+        }
+      ],
+      "tags": {
+        "s3": {
+          "genre": "Bass House",
+          "comments": ""
+        }
+      }
+    },
+    {
+      "name": "an edit made when Serato had another value is refused",
+      "ops": [
+        {
+          "type": "setTag",
+          "asset": "s1",
+          "field": "genre",
+          "value": "House",
+          "was": "Techno"
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "only genre and comment can be edited",
+      "ops": [
+        {
+          "type": "setTag",
+          "asset": "s1",
+          "field": "artist",
+          "value": "Someone",
+          "was": ""
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "a song removed from the library cannot be edited",
+      "ops": [
+        {
+          "type": "removeTrack",
+          "asset": "s4"
+        },
+        {
+          "type": "setTag",
+          "asset": "s4",
+          "field": "genre",
+          "value": "House",
+          "was": ""
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "a song can be edited and then removed",
+      "ops": [
+        {
+          "type": "setTag",
+          "asset": "s4",
+          "field": "genre",
+          "value": "House",
+          "was": ""
+        },
+        {
+          "type": "removeTrack",
+          "asset": "s4"
+        }
+      ],
+      "tree": {
+        "House": [],
+        "House/Opening": [
+          "s1",
+          "s2"
+        ],
+        "House/Peak": [
+          "s3"
+        ],
+        "Techno": [],
+        "Inbox": [],
+        "Inbox/New": [
+          "s3"
+        ]
+      }
+    },
+    {
+      "name": "a value longer than 1000 characters is refused",
+      "ops": [
+        {
+          "type": "setTag",
+          "asset": "s1",
+          "field": "comments",
+          "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "was": ""
         }
       ],
       "error": true

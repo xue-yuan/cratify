@@ -2,7 +2,7 @@
 // Each group lists its items (one song, one duplicate merge, one crate edit…) so any of them can be undone alone.
 // Pure data: takes the plan's changes and the effective library, returns groups for the Plan view.
 import { _, _n } from './i18n.js';
-import { reasonText } from './planText.js';
+import { reasonText, tagText } from './planText.js';
 
 const STRUCTURE = ['createCrate', 'renameCrate', 'moveCrate', 'deleteCrate', 'mergeCrate'];
 
@@ -102,6 +102,8 @@ export function summarizePlan({ changes, eff, skip, trackLabel, opText, issues =
       if (op.type === 'remove') addItem(groupFor(`remove:${op.crate}`, { kind: 'remove', crate: op.crate }), key, ch.at, [op], { asset: op.asset });
       else if (op.type === 'removeTrack') addItem(groupFor(op.deleteFile ? 'reject' : 'removeTrack', { kind: op.deleteFile ? 'reject' : 'removeTrack' }), key, ch.at, [op], { asset: op.asset, reason: op.reason });
       else if (op.type === 'relocate') addItem(groupFor('relocate', { kind: 'relocate' }), key, ch.at, [op]);
+      // A song's genre (or comment) edits are one item: Serato's value → the last one.
+      else if (op.type === 'setTag') addItem(groupFor(`tag:${op.field}`, { kind: op.field === 'genre' ? 'genre' : 'comment' }), `tag:${op.field}:${op.asset}`, ch.at, [op], { asset: op.asset, field: op.field });
       else if (op.type === 'importTrack') addItem(groupFor(`import:${op.crate ?? ''}`, { kind: 'import', crate: op.crate ?? null }), key, ch.at, [op]);
       else if (STRUCTURE.includes(op.type)) {
         const kind = op.type === 'moveCrate' && op.reorder ? 'reorderCrate' : op.type;
@@ -115,7 +117,7 @@ export function summarizePlan({ changes, eff, skip, trackLabel, opText, issues =
   for (const g of groups.values()) {
     const items = [...g.items.values()].sort((a, b) => b.at - a.at);
     for (const it of items) {
-      it.text = itemText(g, it, trackLabel, opText);
+      it.text = itemText(g, it, trackLabel, opText, eff);
       it.issue = it.ops.map((o) => issueOf.get(o)).find(Boolean) || null;
     }
     const { title, meta } = groupTitle(g, items, eff);
@@ -124,8 +126,22 @@ export function summarizePlan({ changes, eff, skip, trackLabel, opText, issues =
   return out.sort((a, b) => b.at - a.at);
 }
 
-function itemText(g, it, trackLabel, opText) {
+/** For a genre / comment item: [Serato's value, the value after the plan]. */
+function tagChange(eff, it) {
+  const last = it.ops[it.ops.length - 1]; // ops are collected in the order of the plan
+  const t = eff.base.tracks.get(it.asset);
+  const to = eff.tags.get(it.asset)?.[it.field] ?? last.value ?? '';
+  return [t ? (t[it.field] ?? '') : (it.ops[0].was ?? ''), to];
+}
+
+function itemText(g, it, trackLabel, opText, eff) {
   switch (g.kind) {
+    case 'genre':
+    case 'comment': {
+      const [from, to] = tagChange(eff, it);
+      if (from === to) return _('summary.tagBack', { track: trackLabel(it.asset), value: tagText(to) });
+      return _('summary.tagChange', { track: trackLabel(it.asset), from: tagText(from), to: tagText(to) });
+    }
     case 'add':
     case 'remove':
       return trackLabel(it.asset);
@@ -174,6 +190,22 @@ function groupTitle(g, items, eff) {
       return { title: _n(n, 'summary.missingFixed') };
     case 'relocate':
       return { title: _n(n, 'summary.relocatedFiles') };
+    case 'genre': {
+      // The most common new genres, e.g. "→ Hip-Hop/Rap 54 · House 3"
+      const counts = new Map();
+      for (const it of items) {
+        const to = tagChange(eff, it)[1];
+        counts.set(to, (counts.get(to) || 0) + 1);
+      }
+      const top = [...counts].sort((a, b) => b[1] - a[1]);
+      const shown = top.slice(0, 3).map(([v, k]) => `${tagText(v)} ${k}`).join(' · ');
+      const meta = `→ ${shown}${top.length > 3 ? _n(top.length - 3, 'summary.moreValues') : ''}`;
+      return { title: _n(n, 'summary.genresChanged'), meta };
+    }
+    case 'comment': {
+      const cleared = items.filter((it) => !tagChange(eff, it)[1]).length;
+      return { title: _n(n, 'summary.commentsChanged'), meta: cleared ? _n(cleared, 'summary.commentsCleared') : '' };
+    }
     case 'import':
       return {
         title: g.crate != null && eff.crates.has(g.crate)

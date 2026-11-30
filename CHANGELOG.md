@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Song info**: a new view for the genre and comment of every song. Type on a selected song to edit it (genres already in the library are suggested), or select many songs and edit them all at once. The edit window (⌘I) also adds to, searches and replaces, or clears comments. Genres can be renamed or merged everywhere, spellings of the same genre unified ("K-Pop" / "k-pop"), and comments that are web addresses cleared in one step. Apply to Serato writes the edits to Serato's library database (not to the music files) and refuses an edit if the song was changed in Serato meanwhile.
+- `G` in Sort and Crates edits the genre and comment of the selected songs; Sort's song details show the comment.
+- Guide moved to ⌘0; Song info is ⌘9.
+
 ## 0.1.2
 
 - The plan names crates as they were at each step: a song added before a rename shows the old name, and a moved crate shows where it was.

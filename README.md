@@ -50,6 +50,7 @@ Until a language is chosen, the interface follows the Mac: Traditional Chinese w
 | Crates | Edits the crate tree: drag to move or reorder (⌥↑ ⌥↓ and the right-click menu also reorder), rename, merge, delete, add or move selected songs, and mark crates as unsorted |
 | Plan | All pending changes, undo, export, and Apply to Serato |
 | Notes | Notes about songs and songs to find, optionally linked to a library song, with #tags, search and Markdown export |
+| Song info | Genre and comment of every song: edit them one by one or many at once, rename or merge a genre everywhere, unify spellings of the same genre, and clear comments left by download sites |
 | Guide | Usage instructions and the suggested workflow, in the interface language |
 
 Press `?` for the full list of keyboard shortcuts.
@@ -125,9 +126,23 @@ Notes hold comments about songs ("good opener", "mix out at the second drop") an
 
 If the notes file cannot be read, saving is disabled so it is not overwritten.
 
+### Genre and comment
+
+Song info lists every song in the library with its genre and comment. On the left are all genres (or, switched over, all comments) with the number of songs that have each, plus songs with none, songs changed in the plan, and comments that are web addresses. Click one to list those songs. "One crate…" limits the list and the counts to a crate and the crates under it.
+
+- **Typing**: select a song and type. The text goes into the active column (genre or comment, chosen at the top left). Genres already in the library are suggested as you type; Enter takes the highlighted one. Enter saves and selects the next song, Tab moves to the other column, Esc cancels.
+- **Many songs at once**: select several songs (⇧-click, ⌘-click, ⇧↑ ⇧↓, ⌘A) and type, or press Enter: all of them get the value. Delete clears the active column of the selected songs. Dragging songs onto a genre on the left gives them that genre.
+- **Edit window** (⌘I, or "More…"): genre and comment together. The comment can be set, added at the start or end, searched and replaced (letter case ignored unless "Match case" is on), or cleared. A preview lists the songs that change. With several songs, a field left alone keeps each song's own value.
+- **Renaming a genre everywhere**: double-click a genre on the left (or right-click → Rename). Typing an existing genre merges the two.
+- **Similar spellings…** finds genres that differ only in letter case, spaces or punctuation ("Hip-Hop" and "hip hop", "K-Pop" and "k-pop") and unifies each group to the spelling chosen (by default the most used, preferring Title Case).
+- **Web addresses**: comments that contain a link (download sites, Spotify links) are listed together and can be cleared in one step.
+- **Other views**: press `G` in Sort, or on selected songs in Crates, to open the edit window; in Sort's song details a click on the genre or comment does the same.
+
+Edits go into the plan and are written by Apply to Serato, into Serato's library database. The tags inside the music files are not changed. Each edit remembers the value Serato had; if Serato's value is different by the time of applying (the song was edited in Serato meanwhile), nothing is written and the plan reports it.
+
 ## Apply to Serato
 
-"Apply to Serato" in Plan writes the pending crate changes into Serato DJ 4's database:
+"Apply to Serato" in Plan writes the pending changes into Serato DJ 4's database:
 
 1. It checks that Serato DJ is not running (by executable name) and that no process has the databases open.
 2. It applies the whole plan to a private copy of the databases. Any error stops the process before Serato is touched.
@@ -136,6 +151,7 @@ If the notes file cannot be read, saving is disabled so it is not overwritten.
    - integrity and foreign keys
    - that master and root mirror each other
    - that every crate holds exactly the expected songs
+   - that edited genres and comments are the same in both files, and nothing else about those songs changed
 
    If any check fails, nothing is written.
 
@@ -151,6 +167,7 @@ Supported actions:
 - point a song to a new file location
 - add songs from disk to the library, optionally into a crate (see [Adding songs to Serato](#adding-songs-to-serato))
 - remove songs from the library, as Serato's ⌘⌫ does: crate memberships are removed and play history is kept. Files of rejected songs are moved to the Trash only after the database write is committed
+- set the genre and the comment of songs (see [Genre and comment](#genre-and-comment))
 
 ## Safety
 
@@ -170,6 +187,7 @@ Serato DJ's library database is private and undocumented. Cratify's knowledge of
 
 - Folders scans only the music folders; the search for missing files covers them and `~/Music`. Folders in `~/Downloads`, `~/Documents` or `~/Desktop` trigger a macOS permission prompt on the first scan.
 - Songs added by Cratify are not analysed. Select them in Serato and choose "Analyze Files"; loading a song on a deck also analyses it.
+- Genres and comments are written to Serato's database only, not into the music files. Other apps that read the files' tags still see the old values, and if Serato reads a file's tags again, the file's values come back.
 - Only the local Serato Library is supported; streaming playlists are not shown.
 
 ## License
