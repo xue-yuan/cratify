@@ -102,28 +102,35 @@ COLOR_SORT = {
 NO_COLOR_SORT = 2147483647  # no color, or one the picker does not have
 SETTABLE_COLORS = set(COLOR_SORT) - {0x999999}  # Serato's library column cannot show 0x999999
 _SORT_SLOTS = (("primary_sort_column", "primary_sort"), ("secondary_sort_column", "secondary_sort"), *((f"fallback_{n}_sort_column", f"fallback_{n}_sort") for n in range(1, 7)))
-# Serato's hot cue colors (its cue color picker: 18 hues, stored as 0xRRGGBB); CUE_COLORS in model.js.
-CUE_COLORS = {0xCC0000, 0xCC4400, 0xCC8800, 0xCCCC00, 0x88CC00, 0x44CC00, 0x00CC00, 0x00CC44, 0x00CC88, 0x00CCCC, 0x0088CC, 0x0044CC, 0x0000CC, 0x4400CC, 0x8800CC, 0xCC00CC, 0xCC0088, 0xCC0044}
 TAG_FIELDS = ("genre", "comments")  # song columns setTag may change (same names in master and root)
 TAG_MAX = 1000  # characters (the page refuses longer values too: TAG_MAX in model.js)
 # master.asset columns that after_asset_update recomputes (see setTag in the module docstring).
 _DERIVED = ("file_name_norm", "name_norm", "artist_norm", "album_norm", "genre_norm", "comments_norm", "label_norm", "remixer_norm", "grouping_norm", "composer_norm", "year_norm", "key_norm", "key_value")
 
 
-def clean_cue(value, *, strict: bool = True) -> dict | None:
-    """A hot cue as written: {ms, color, name}, or None when it is not one Apply writes. strict: also require a
-    color from Serato's cue picker (a "was" read from a file may hold any color another program wrote)."""
+def file_cue(value) -> dict | None:
+    """A hot cue as the page read it from the file ({ms, color, name}, a setCue's "was"), kept exactly as it is so
+    it compares equal to the file's own (any color, a name of any length or with spaces around it); None when it
+    is not a cue (the slot was empty)."""
     if not isinstance(value, dict):
         return None
     ms, color, name = value.get("ms"), value.get("color"), value.get("name") or ""
     if not all(isinstance(v, int) and not isinstance(v, bool) for v in (ms, color)) or not isinstance(name, str):
         return None
-    name = re.sub(r"[\x00-\x1f\x7f]+", " ", name).strip()
-    if not 0 <= ms <= filetags.CUE_MS_MAX or not 0 <= color <= 0xFFFFFF or len(name) > filetags.CUE_NAME_MAX:
-        return None
-    if strict and color not in CUE_COLORS:
-        return None
     return {"ms": ms, "color": color, "name": name}
+
+
+def clean_cue(value) -> dict | None:
+    """A hot cue as written: {ms, color, name}, or None when it is not one Apply writes (cleanCue in model.js).
+    Any 0xRRGGBB color: the page offers Serato's 18 picker colors, and a cue moved or renamed keeps the color it
+    had, which another program may have chosen."""
+    cue = file_cue(value)
+    if cue is None:
+        return None
+    name = re.sub(r"[\x00-\x1f\x7f]+", " ", cue["name"]).strip()
+    if not 0 <= cue["ms"] <= filetags.CUE_MS_MAX or not 0 <= cue["color"] <= 0xFFFFFF or len(name) > filetags.CUE_NAME_MAX:
+        return None
+    return {**cue, "name": name}
 
 
 GRID_MARKERS_MAX = filetags.GRID_MARKERS_MAX
@@ -730,7 +737,7 @@ class _Writer:
             raise ApplyError(tr("applyError.cueInvalid", slot=slot + 1))
         key = (aid, slot)
         if key not in self.cue_was and "was" in op:
-            self.cue_was[key] = clean_cue(op["was"], strict=False)
+            self.cue_was[key] = file_cue(op["was"])
         self.cued[key] = cue
 
     def set_grid(self, op: dict) -> None:

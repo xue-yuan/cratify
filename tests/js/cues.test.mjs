@@ -3,11 +3,35 @@ import './setup.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { applyPlan, buildBase, cuesOf, cueTime, nearestBeat } = await import('../../static/js/model.js');
+const { applyPlan, buildBase, changesAfterApply, cleanCue, cuesOf, cueTime, nearestBeat } = await import('../../static/js/model.js');
 const { opText } = await import('../../static/js/planText.js');
 const { summarizePlan } = await import('../../static/js/planSummary.js');
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≈ ${b}`);
+
+test('after an apply, cue and grid edits of songs whose file was not written stay in the plan', () => {
+  const changes = [
+    { id: 'a', ops: [{ type: 'setTag', asset: 1, field: 'genre', value: 'House', was: '' }, { type: 'setCue', asset: 1, slot: 0, value: null, was: null }] },
+    { id: 'b', ops: [{ type: 'setCue', asset: 2, slot: 1, value: null, was: null }] },
+    { id: 'c', ops: [{ type: 'setGrid', asset: 1, value: [], was: [] }, { type: 'later', asset: 2 }] },
+  ];
+  const kept = changesAfterApply(changes, [{ asset: 1, reason: '…' }]);
+  assert.deepEqual(
+    kept.map((ch) => [ch.id, ch.ops.map((o) => o.type)]),
+    [
+      ['a', ['setCue']],
+      ['c', ['setGrid', 'later']],
+    ],
+  );
+  assert.deepEqual(changesAfterApply(changes).map((ch) => ch.id), ['c']); // all written: only what Apply does not do
+});
+
+test('a cue keeps any color it has, and its name is cleaned', () => {
+  assert.deepEqual(cleanCue({ ms: 5, color: 0x000000, name: ' Drop ' }), { ms: 5, color: 0, name: 'Drop' });
+  assert.deepEqual(cleanCue({ ms: 5, color: 0xc02626, name: '' }), { ms: 5, color: 0xc02626, name: '' });
+  assert.equal(cleanCue({ ms: 5, color: 0x1000000, name: '' }), null);
+  assert.equal(cleanCue({ ms: -1, color: 0xcc0000, name: '' }), null);
+});
 
 test('a cue snaps to the nearest beat of a one-marker grid, before and after the marker', () => {
   const grid = [{ pos: 0.5, bpm: 120 }]; // a beat every 0.5 s from 0.5 s, and on back to 0

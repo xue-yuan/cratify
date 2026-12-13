@@ -59,6 +59,12 @@ function expectedTree(changes) {
   return { expected: out, expectedOrder: order };
 }
 
+/** Whether the plan still has hot cue or beatgrid edits of these songs (their file was not written). */
+const keptEdits = (rows) => {
+  const ids = new Set(rows.map((r) => String(r.asset)));
+  return store.plan.changes.some((ch) => ch.ops.some((o) => (o.type === 'setCue' || o.type === 'setGrid') && ids.has(String(o.asset))));
+};
+
 /** After an apply that edited genres, comments or colors: how many music files were written, and which not. */
 function filesNote(files) {
   if (!files || (!files.written && !files.notWritten?.length && !files.noSeratoData?.length)) return null;
@@ -66,7 +72,11 @@ function filesNote(files) {
   return [
     files.written ? h('div', { class: 'fnote fnote-ok' }, h('span', {}, _n(files.written, 'apply.filesWritten'))) : null,
     files.notWritten?.length
-      ? h('div', { class: 'fnote fnote-warn' }, h('span', {}, _n(files.notWritten.length, 'apply.filesNotWritten'), list(files.notWritten, (r) => ` – ${r.reason}`)))
+      ? h(
+          'div',
+          { class: 'fnote fnote-warn' },
+          h('span', {}, _n(files.notWritten.length, 'apply.filesNotWritten'), list(files.notWritten, (r) => ` – ${r.reason}`), keptEdits(files.notWritten) ? h('div', {}, _('apply.fileEditsKept')) : null),
+        )
       : null,
     files.noSeratoData?.length
       ? h('div', { class: 'fnote fnote-warn' }, h('span', {}, _n(files.noSeratoData.length, 'apply.filesNoSeratoData'), list(files.noSeratoData, () => '')))
@@ -234,7 +244,7 @@ export async function openApplyDialog() {
       return;
     }
     phase = 'done';
-    await store.afterApply(result.newIds || {});
+    await store.afterApply(result.newIds || {}, result.files?.notWritten);
     render();
   }
 

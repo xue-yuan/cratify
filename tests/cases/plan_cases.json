@@ -1098,7 +1098,7 @@
       "error": true
     },
     {
-      "name": "a hot cue color that is not in Serato's cue picker is refused",
+      "name": "a hot cue color that is not an RGB value is refused",
       "ops": [
         {
           "type": "setCue",
@@ -1106,7 +1106,7 @@
           "slot": 0,
           "value": {
             "ms": 1,
-            "color": 1193046,
+            "color": 16777216,
             "name": ""
           },
           "was": null

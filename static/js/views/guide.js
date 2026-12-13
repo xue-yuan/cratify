@@ -84,7 +84,7 @@ function zhContent() {
           ],
         },
         'Serato 播放大部分 MP3（檔頭有 LAME／Lavc 無縫播放資訊的）時，比 Mac 的播放器晚約 38 毫秒。Cratify 會自動換算，所以波形上的拍子、cue 的位置，以及憑耳朵設的 cue，在 Serato 裡都會落在同一個地方。',
-        `修改會先加入${q('tab.plan')}（虛線框＝還沒寫進 Serato），執行${q('common.applyToSeratoMenu')}時**寫進音樂檔**：Serato 的 Hot Cue 只存在音樂檔裡，載入歌曲時從檔案讀取。寫入前會先備份每個檔案，寫完會讀回檢查。如果套用前已在 Serato 中改過同一個 cue，該檔案不會寫入，以免覆蓋。`,
+        `修改會先加入${q('tab.plan')}（虛線框＝還沒寫進 Serato），執行${q('common.applyToSeratoMenu')}時**寫進音樂檔**：Serato 的 Hot Cue 只存在音樂檔裡，載入歌曲時從檔案讀取。寫入前會先備份每個檔案，寫完會讀回檢查。如果套用前已在 Serato 中改過同一個 cue，這首歌的 Hot Cue 不會寫入，以免覆蓋（檔案的其他修改照常寫入），修改會留在計畫中。`,
       ],
     },
     {
@@ -102,7 +102,7 @@ function zhContent() {
             '**怎樣算對齊**：拍線應該落在大鼓**剛開始變大**的地方，而不是最亮、最粗的地方（那是大鼓最響的時候，晚 10–20 毫秒）。Serato 自己的拍線也是這樣放，所以大部分的歌不需要調整。',
           ],
         },
-        `移動過的拍線會畫成橘色，表示還沒寫進 Serato。修改會先加入${q('tab.plan')}，執行${q('common.applyToSeratoMenu')}時寫進音樂檔：Serato 的拍線只存在檔案裡，資料庫只記 BPM。資料庫的 BPM 不會改：整條移動時速度不變，加了標記的拍線 Serato 自己也不改資料庫的 BPM。已設好的 Hot Cue 不會跟著拍線移動；之後開著「對拍」設的 cue 會對齊新的拍線。在 Serato 中鎖定（BPM lock）的拍線不能調整；套用前在 Serato 改過拍線的檔案不會寫入。`,
+        `移動過的拍線會畫成橘色，表示還沒寫進 Serato。修改會先加入${q('tab.plan')}，執行${q('common.applyToSeratoMenu')}時寫進音樂檔：Serato 的拍線只存在檔案裡，資料庫只記 BPM。資料庫的 BPM 不會改：整條移動時速度不變，加了標記的拍線 Serato 自己也不改資料庫的 BPM。已設好的 Hot Cue 不會跟著拍線移動；之後開著「對拍」設的 cue 會對齊新的拍線。在 Serato 中鎖定（BPM lock）的拍線不能調整；套用前在 Serato 改過的拍線不會寫入，修改會留在計畫中。`,
       ],
     },
     {
@@ -299,7 +299,7 @@ function enContent() {
           ],
         },
         'Serato plays most MP3s (those with a LAME or Lavc gapless header) about 38 ms later than the Mac’s player does. Cratify converts between the two, so the beats on the waveform, the cue positions and a cue set by ear all land in the same place in Serato.',
-        `Edits go into the ${qe('tab.plan')} first (a dashed outline: not in Serato yet). ${qe('common.applyToSeratoMenu')} **writes them into the music files**: Serato keeps hot cues only in the file and reads them when it loads the song. Each file is backed up first and read back after writing. If the same cue was changed in Serato before applying, that file is left alone instead of being overwritten.`,
+        `Edits go into the ${qe('tab.plan')} first (a dashed outline: not in Serato yet). ${qe('common.applyToSeratoMenu')} **writes them into the music files**: Serato keeps hot cues only in the file and reads them when it loads the song. Each file is backed up first and read back after writing. If the same cue was changed in Serato before applying, the song’s cues are not written, so nothing is overwritten (other edits to the file still are), and the edits stay in the plan.`,
       ],
     },
     {
@@ -317,7 +317,7 @@ function enContent() {
             '**What lined up means**: a beat line belongs where the kick **starts to rise**, not on the brightest, widest part (that is the kick at its loudest, 10–20 ms later). Serato places its own grid that way, so most songs need no change.',
           ],
         },
-        `A grid moved in Cratify is drawn amber: it is not in Serato yet. Edits go into the ${qe('tab.plan')}; ${qe('common.applyToSeratoMenu')} writes them into the music files, the only place Serato keeps a beatgrid. Its database has the BPM, which stays as it is: moving the whole grid keeps the tempo, and Serato does not change it for a grid with markers either. Hot cues already set do not move with the grid; cues set with SNAP afterwards go on the new grid. A grid locked in Serato (BPM lock) cannot be moved, and a file whose grid was changed in Serato before applying is left alone.`,
+        `A grid moved in Cratify is drawn amber: it is not in Serato yet. Edits go into the ${qe('tab.plan')}; ${qe('common.applyToSeratoMenu')} writes them into the music files, the only place Serato keeps a beatgrid. Its database has the BPM, which stays as it is: moving the whole grid keeps the tempo, and Serato does not change it for a grid with markers either. Hot cues already set do not move with the grid; cues set with SNAP afterwards go on the new grid. A grid locked in Serato (BPM lock) cannot be moved, and a grid changed in Serato before applying is not written; the edit stays in the plan.`,
       ],
     },
     {

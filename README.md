@@ -149,7 +149,7 @@ With **SNAP** on (the default), a new cue goes on the nearest beat of the song's
 
 Serato plays an MP3 that starts with a gapless (Xing / Info) header, as LAME and ffmpeg write, about 38 ms later than macOS's decoder does: measured on a real library, Serato's beatgrid sits that much behind the first sound of such songs and not of others, and DJs moving cues out of Serato report the same. Cratify converts between the two timelines, so the waveform's beats, the cue marks and a cue set by ear line up with Serato. M4A files measured the same in both.
 
-Serato keeps hot cues only in the music file (its database has no place for them) and reads them whenever it loads the song, so Apply writes cue edits into the file, in Serato's own data there (and in the older copy of the first five cues that some files carry, which Serato keeps in step). A file Serato has never written cues into gets the same data Serato starts with. Files are backed up and read back as described above. Each edit remembers what the file had in that cue; if the cue was changed in Serato before applying, that file is left alone and listed after the apply. Edits not yet applied show with a dashed outline.
+Serato keeps hot cues only in the music file (its database has no place for them) and reads them whenever it loads the song, so Apply writes cue edits into the file, in Serato's own data there (and in the older copy of the first five cues that some files carry, which Serato keeps in step). A file Serato has never written cues into gets the same data Serato starts with. Files are backed up and read back as described above. Each edit remembers what the file had in that cue; if the cue was changed in Serato before applying, the file's cues are left alone (its other edits are still written), the song is listed after the apply, and the cue edits stay in the plan. Edits not yet applied show with a dashed outline.
 
 ### Beatgrid
 
@@ -159,7 +159,7 @@ For songs whose tempo drifts or changes, a grid can have several **bar markers**
 
 A beat line belongs where the kick starts to rise, not on the brightest part of the waveform (the kick at its loudest, 10 to 20 ms later); Serato places its own grids that way, so most songs need no change.
 
-Like hot cues, the beatgrid lives only in the music file (Serato's database keeps the BPM and whether the grid is locked), so Apply writes it there, backed up and read back the same way. A grid moved in Cratify is drawn amber until it is applied. Hot cues already set do not move with the grid. A grid locked in Serato cannot be moved, and a file whose grid was changed in Serato before applying is left alone.
+Like hot cues, the beatgrid lives only in the music file (Serato's database keeps the BPM and whether the grid is locked), so Apply writes it there, backed up and read back the same way. A grid moved in Cratify is drawn amber until it is applied. Hot cues already set do not move with the grid. A grid locked in Serato cannot be moved, and a grid changed in Serato before applying is left alone in the same way as a cue.
 
 ## Apply to Serato
 

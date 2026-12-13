@@ -1157,17 +1157,21 @@ def read_cues(path: str) -> dict:
     grid: [{pos, beats} …, {pos, bpm}] or None, block: whether Serato has written cue data into the file,
     gridLocked: whether Serato has the BPM (and so the beatgrid) locked, gridEditable: whether Apply can move the
     grid, shiftMs: how much later Serato's timeline runs than the player's (see serato_shift_ms)}.
+    error: why the cues cannot be edited, when the file's cue data cannot be read (the grid is still given).
     Raises TagError when the file cannot be read (or is a kind Cratify cannot write cues into)."""
     try:
         tag = _read_tag(path)
     except OSError as e:
         raise TagError(f"cannot read the file: {e.strerror}", "cannotRead", error=e.strerror) from None
-    cues = tag.cues()
+    try:
+        cues, cues_error = tag.cues(), None
+    except TagError as e:  # cue data in a layout Cratify cannot read: no cue editing, the beatgrid still shows
+        cues, cues_error = None, e
     try:
         grid = tag.beatgrid()
     except TagError:
         grid = None
-    return {
+    out = {
         "cues": [{"slot": s, **c} for s, c in sorted((cues or {}).items())],
         "grid": grid,
         "block": cues is not None,
@@ -1175,6 +1179,9 @@ def read_cues(path: str) -> dict:
         "gridEditable": grid is not None and _grid_editable(tag, grid),
         "shiftMs": serato_shift_ms(path),
     }
+    if cues_error is not None:
+        out["error"] = reason(cues_error)
+    return out
 
 
 def _locked(tag) -> bool:
@@ -1228,6 +1235,7 @@ def serato_shift_ms(path: str) -> float:
         return 0.0
     mono = (data[i + 3] >> 6) & 3 == 3
     side = (17 if mono else 32) if version == 3 else (9 if mono else 17)
+    side += 0 if data[i + 1] & 1 else 2  # protection bit 0: a 16-bit CRC follows the header
     if data[i + 4 + side : i + 8 + side] not in (b"Xing", b"Info"):
         return 0.0
     frame = 1152 if version == 3 else 576
@@ -1309,15 +1317,31 @@ def _expected(item: dict) -> dict:
     return kw
 
 
+_CUE_FIELDS = ("cues", "cuesWas", "trackColor", "grid", "gridWas")
+
+
 def plan_files(items: list[dict]) -> tuple[list[tuple[dict, Plan]], list[dict]]:
-    """Plan writing each song's fields into its file. items: {asset, path, song, genre?, comments?, color?}.
-    Returns the plans and the songs whose file cannot be written ({asset, path, song, reason})."""
+    """Plan writing each song's fields into its file. items: {asset, path, song, genre?, comments?, color?,
+    cues?, grid?…} (see file_tags in apply.py). Returns the plans and the songs whose file cannot be written as
+    planned ({asset, path, song, reason}). When only the hot cues or the beatgrid cannot be written (changed in
+    Serato meanwhile, say), the genre, comment and color still are, since the database gets them too: such a song
+    is planned without its cue and grid edits and also listed."""
     plans, skipped = [], []
     for item in items:
         try:
             plans.append((item, plan_edit(item["path"], **_expected(item))))
+            continue
         except TagError as e:
-            skipped.append({**_who(item), "reason": reason(e)})
+            error = e
+        rest = {k: v for k, v in item.items() if k not in _CUE_FIELDS}
+        if len(rest) < len(item) and any(k in rest for k in ("genre", "comments", "color")):
+            try:
+                plans.append((rest, plan_edit(rest["path"], **_expected(rest))))
+                skipped.append({**_who(item), "reason": tr("fileTags.othersWritten", reason=reason(error))})
+                continue
+            except TagError:
+                pass
+        skipped.append({**_who(item), "reason": reason(error)})
     return plans, skipped
 
 

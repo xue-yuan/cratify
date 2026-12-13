@@ -25,6 +25,16 @@ export const onOtherDrive = (path) => /^\/Volumes\//.test(path || '');
 
 // Plan ops that Apply to Serato can write (see serato_crates/apply.py).
 export const APPLY_SUPPORTED = new Set(['createCrate', 'renameCrate', 'moveCrate', 'deleteCrate', 'mergeCrate', 'add', 'remove', 'relocate', 'removeTrack', 'importTrack', 'setTag', 'setColor', 'setCue', 'setGrid']);
+/**
+ * The plan's changes after an apply: what Apply does not support stays. So do the hot cue and beatgrid edits of
+ * songs whose file was not written (notWritten: [{ asset }]), since they live only in the file: the database
+ * has nothing of them, unlike genres, comments and colors.
+ */
+export function changesAfterApply(changes, notWritten = []) {
+  const unwritten = new Set(notWritten.map((r) => String(r.asset)));
+  const keep = (o) => !APPLY_SUPPORTED.has(o.type) || ((o.type === 'setCue' || o.type === 'setGrid') && unwritten.has(String(o.asset)));
+  return changes.map((ch) => ({ ...ch, ops: ch.ops.filter(keep) })).filter((ch) => ch.ops.length);
+}
 
 // ---------- Track colors (setColor) ----------
 /**
@@ -130,7 +140,8 @@ export const CUE_DEFAULT_COLORS = [0xcc0000, 0xcc8800, 0x0000cc, 0xcccc00, 0x00c
 export const cueColorLabel = (v) => (CUE_COLOR_NAMES.has(v) ? _(CUE_COLOR_NAMES.get(v)) : `#${v.toString(16).toUpperCase().padStart(6, '0')}`);
 /** A cue as Apply writes it ({ ms, color, name }), or null when it is not one (clean_cue in apply.py). */
 export function cleanCue(c) {
-  if (!c || !Number.isInteger(c.ms) || !Number.isInteger(c.color) || c.ms < 0 || c.ms > CUE_MS_MAX || !CUE_COLOR_NAMES.has(c.color)) return null;
+  // any 0xRRGGBB: the palette offers Serato's 18 colors, and a cue moved or renamed keeps the one it had
+  if (!c || !Number.isInteger(c.ms) || !Number.isInteger(c.color) || c.ms < 0 || c.ms > CUE_MS_MAX || c.color < 0 || c.color > 0xffffff) return null;
   const name = String(c.name ?? '').replace(/[\x00-\x1f\x7f]+/g, ' ').trim();
   return name.length > CUE_NAME_MAX ? null : { ms: c.ms, color: c.color, name };
 }

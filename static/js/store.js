@@ -1,5 +1,5 @@
 // App state: snapshot (base) + staged plan. Every edit is a "change" holding ops.
-import { APPLY_SUPPORTED, applyPlan, baseName, buildBase, buildProfiles, classificationRules, cleanCue, cleanGrid, cleanTag, colorKey, colorOf, addGridMarker, cuesOf, dirOf, downbeatGrid, effectivePath, gridOf, gridShiftMs, liveTracks, moveGridMarker, removeGridMarker, onOtherDrive, pathKey, sameCue, sameGrid, shiftGrid, tagOf } from './model.js';
+import { applyPlan, changesAfterApply, baseName, buildBase, buildProfiles, classificationRules, cleanCue, cleanGrid, cleanTag, colorKey, colorOf, addGridMarker, cuesOf, dirOf, downbeatGrid, effectivePath, gridOf, gridShiftMs, liveTracks, moveGridMarker, removeGridMarker, onOtherDrive, pathKey, sameCue, sameGrid, shiftGrid, tagOf } from './model.js';
 import { describeQuality, suspicionOf } from './quality.js';
 import { prefs, toast } from './ui.js';
 import { _, _n } from './i18n.js';
@@ -427,11 +427,9 @@ class Store {
   }
 
   // ---- after Apply to Serato: drop the written ops, carry settings over to the real crate ids ----
-  async afterApply(newIds) {
+  async afterApply(newIds, notWritten = []) {
     this.fileCues.clear(); // Apply may have written cues into the files
-    this.plan.changes = this.plan.changes
-      .map((ch) => ({ ...ch, ops: ch.ops.filter((o) => !APPLY_SUPPORTED.has(o.type)) }))
-      .filter((ch) => ch.ops.length);
+    this.plan.changes = changesAfterApply(this.plan.changes, notWritten);
     const overrides = { ...this.ruleOverrides };
     let moved = false;
     for (const [tmp, real] of Object.entries(newIds)) {

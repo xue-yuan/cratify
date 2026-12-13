@@ -157,6 +157,7 @@ class Cues(unittest.TestCase):
         self.assertAlmostEqual(shift(stereo_44k + b"Info"), 1681 / 44.1, places=2)  # 38.1 ms
         self.assertAlmostEqual(shift(stereo_44k + b"Xing", gap=bytes(7)), 1681 / 44.1, places=2)  # zeros before the frame
         self.assertAlmostEqual(shift(b"\xff\xfb\x94\xc0" + bytes(17) + b"Info"), 1681 / 48, places=2)  # mono, 48 kHz
+        self.assertAlmostEqual(shift(b"\xff\xfa\x90\x00" + bytes(2 + 32) + b"Info"), 1681 / 44.1, places=2)  # with a CRC after the header
         self.assertEqual(shift(stereo_44k + b"\x00\x00\x00\x00"), 0)  # a plain audio frame first
         self.assertEqual(shift(b""), 0)  # no frame found
         m4a_path = self.file("s.m4a", m4a(b""))
@@ -295,6 +296,13 @@ class Cues(unittest.TestCase):
         path = self.file("a.m4a", m4a(freeform(b"beatgrid", grid)))
         self.assertEqual(ft.read_cues(path)["grid"][0]["bpm"], 128.0)
 
+    def test_cue_data_cratify_cannot_read_still_gives_the_beatgrid(self):
+        path = self.file("a.mp3", mp3(blob(payload(entry(b"CUE", b"\x00\x01"))), grid=grid_data(0.029, 126.0)))
+        got = ft.read_cues(path)
+        self.assertEqual(got["cues"], [])
+        self.assertIn("error", got)  # no cue editing
+        self.assertEqual(got["grid"][0]["bpm"], 126.0)
+
     def test_unusable_cues_are_refused(self):
         path = self.file("a.mp3", mp3(blob(payload())))
         for edits in ({8: {"ms": 1, "color": RED, "name": ""}}, {0: {"ms": -1, "color": RED, "name": ""}}, {0: {"ms": 1, "color": RED, "name": "x" * 65}}):
@@ -353,12 +361,38 @@ class ApplyWritesCues(unittest.TestCase):
         self.assertEqual(len(result["files"]["notWritten"]), 1)
         self.assertEqual(self.song.read_bytes(), self.original)
 
+    def test_a_cue_keeps_a_color_from_outside_serato_s_picker(self):
+        fixture_cue = {"ms": 0, "color": 0, "name": ""}  # black, which Serato's picker does not have
+        result = self.state.apply([{"id": "c", "ops": [self.op(0, {**fixture_cue, "ms": 500}, fixture_cue)]}], None)
+        self.assertEqual(result["files"]["written"], 1)
+        self.assertEqual(self.state.cues(self.a)["cues"], [{"slot": 0, "ms": 500, "color": 0, "name": ""}])
+
+    def test_a_cue_named_with_spaces_around_it_can_be_edited(self):
+        # "was" is compared with the file as it is, not trimmed like a new name
+        ft.write(ft.plan_edit(str(self.song), cues={"edits": {0: {"ms": 0, "color": RED, "name": " Drop "}}, "was": {}}))
+        was = {"ms": 0, "color": RED, "name": " Drop "}
+        result = self.state.apply([{"id": "c", "ops": [self.op(0, {"ms": 900, "color": RED, "name": "Drop"}, was)]}], None)
+        self.assertEqual(result["files"]["written"], 1)
+        self.assertEqual(self.state.cues(self.a)["cues"], [{"slot": 0, "ms": 900, "color": RED, "name": "Drop"}])
+
+    def test_a_cue_conflict_still_writes_the_files_genre(self):
+        ops = [
+            {"type": "setTag", "asset": self.a, "field": "genre", "value": "Tech House", "was": ""},
+            self.op(0, {"ms": 5000, "color": RED, "name": ""}, {"ms": 7, "color": RED, "name": ""}),  # Serato changed it
+        ]
+        result = self.state.apply([{"id": "c", "ops": ops}], None)
+        self.assertEqual(result["files"]["written"], 1)
+        [skipped] = result["files"]["notWritten"]
+        self.assertEqual(skipped["asset"], self.a)
+        self.assertEqual(ft.read_tags(str(self.song))["genre"], "Tech House")
+        self.assertEqual(self.state.cues(self.a)["cues"], [{"slot": 0, "ms": 0, "color": 0, "name": ""}])  # left alone
+
     def test_back_to_what_the_file_has_writes_nothing(self):
         result = apply_changes(self.lib, [{"id": "c", "ops": [self.op(2, {"ms": 1, "color": RED, "name": ""}), self.op(2, None)]}], None)
         self.assertEqual(result["fileTags"], [])
 
     def test_unusable_ops_are_refused(self):
-        for op in (self.op(8, None), self.op(0, {"ms": 1, "color": 0x123456, "name": ""}), self.op(0, {"ms": 1.5, "color": RED, "name": ""}), {**self.op(0, None), "asset": 999999}):
+        for op in (self.op(8, None), self.op(0, {"ms": 1, "color": 0x1000000, "name": ""}), self.op(0, {"ms": 1.5, "color": RED, "name": ""}), {**self.op(0, None), "asset": 999999}):
             with self.subTest(op=op), self.assertRaises(ApplyError):
                 apply_changes(self.lib, [{"id": "c", "ops": [op]}], None)
 
