@@ -32,6 +32,9 @@ let zoom = Math.min(ZOOMS.length - 1, Math.max(0, prefs.get('wave.zoom', 2)));
 const cache = new Map(); // src -> { wave } | { error } | { loading: true }
 let raf = 0;
 let drag = null; // { x, t, moved, wasPlaying } while the zoomed view is dragged
+let scrub = null; // { t, x, moved, wasPlaying } while the overview is pressed: where the song goes when let go
+let wheelResume = null; // { key, timer } while sideways scrolling has paused a playing song (see pauseForWheel)
+const WHEEL_RESUME_MS = 250;
 let flags = []; // the cue flags drawn on the zoomed view: { slot, x0, x1, y1 } (CSS px)
 let handles = []; // the bar markers' handles drawn on it while GRID is on: { i, x0, x1, y0 } (CSS px)
 let picked = null; // the bar marker GRID's tools move: { song, i, n (markers then) }, or null = the whole grid
@@ -207,6 +210,7 @@ function load(src) {
 // ---------- time ----------
 /** The song's position for drawing: between the player's updates it runs on with the clock, so scrolling is smooth. */
 function nowTime() {
+  if (scrub) return scrub.t; // the overview is pressed: draw the spot chosen, the song goes there when let go
   const t = player.time;
   const at = performance.now();
   if (!player.playing || drag) {
@@ -458,22 +462,65 @@ function drawOverview(wave, t, cues, key) {
 }
 
 // ---------- mouse ----------
-function bindOverview() {
-  const seek = (e) => {
-    const wave = cache.get(player.current?.src)?.wave;
-    const d = duration(wave);
-    const r = overview.getBoundingClientRect();
-    if (d) player.setTime(((e.clientX - r.left) / r.width) * d);
+/**
+ * Sideways scrolling on the zoomed view moves the song like a drag: a playing song pauses (seeking it while it
+ * played, on every wheel event, made it stutter) and plays on WHEEL_RESUME_MS after the last event, unless
+ * something else has played or changed the song meanwhile (a hot cue, another song).
+ */
+function pauseForWheel() {
+  if (!wheelResume && !player.playing) return;
+  if (!wheelResume) {
+    wheelResume = { key: player.current?.key, timer: 0 };
+    player.pause();
+  }
+  clearTimeout(wheelResume.timer);
+  wheelResume.timer = setTimeout(() => {
+    const { key } = wheelResume;
+    wheelResume = null;
+    if (player.current?.key === key && !player.playing) player.toggle();
     redraw();
+  }, WHEEL_RESUME_MS);
+}
+
+/**
+ * The overview: press or drag to choose a spot, and the song goes there once, when let go. Seeking on every move
+ * made playback stutter and jump around; while dragging, the song is paused (as when the zoomed view is dragged)
+ * and only the picture moves, and it plays on from the new spot if it was playing.
+ */
+function bindOverview() {
+  const timeOf = (e) => {
+    const d = duration(cache.get(player.current?.src)?.wave);
+    const r = overview.getBoundingClientRect();
+    return d ? Math.min(d, Math.max(0, ((e.clientX - r.left) / r.width) * d)) : null;
   };
   overview.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || !player.current) return;
+    const t = timeOf(e);
+    if (t == null) return;
     overview.setPointerCapture(e.pointerId);
-    seek(e);
+    scrub = { t, x: e.clientX, moved: false, wasPlaying: player.playing };
+    redraw();
   });
   overview.addEventListener('pointermove', (e) => {
-    if (overview.hasPointerCapture(e.pointerId)) seek(e);
+    if (!scrub || !overview.hasPointerCapture(e.pointerId)) return;
+    if (!scrub.moved && Math.abs(e.clientX - scrub.x) < 3) return; // a click, not a drag
+    if (!scrub.moved) {
+      scrub.moved = true;
+      if (scrub.wasPlaying) player.pause();
+    }
+    scrub.t = timeOf(e) ?? scrub.t;
+    redraw();
   });
+  const end = () => {
+    if (!scrub) return;
+    const s = scrub;
+    scrub = null;
+    player.setTime(s.t);
+    if (s.moved && s.wasPlaying && !player.playing) player.toggle();
+    redraw();
+  };
+  overview.addEventListener('pointerup', end);
+  overview.addEventListener('pointercancel', end);
 }
 
 function flagAt(x, y) {
@@ -585,6 +632,7 @@ function bindMain() {
       const dx = (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * unit;
       const dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY * unit;
       if (!e.ctrlKey && Math.abs(dx) > Math.abs(dy)) {
+        pauseForWheel();
         player.setTime(player.time + dx * secPerPx());
       } else {
         zoomAcc += dy * (e.ctrlKey ? 4 : 1);
