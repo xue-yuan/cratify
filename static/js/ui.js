@@ -217,12 +217,12 @@ export function confirmDialog({ title, message, okText = _('common.ok'), danger 
   }).then((v) => v === true);
 }
 
-export function promptDialog({ title, value = '', placeholder = '', okText = _('common.ok'), validate }) {
+export function promptDialog({ title, value = '', placeholder = '', okText = _('common.ok'), validate, allowEmpty = false }) {
   const input = h('input', { class: 'input', value, placeholder });
   const err = h('div', { class: 'field-error' });
   const submit = (close) => {
     const v = input.value.trim();
-    const problem = !v ? _('common.enterName') : validate?.(v);
+    const problem = !v && !allowEmpty ? _('common.enterName') : validate?.(v);
     if (problem) {
       err.textContent = problem;
       return;

@@ -1013,6 +1013,337 @@
         }
       ],
       "error": true
+    },
+    {
+      "name": "set, move and remove hot cues",
+      "ops": [
+        {
+          "type": "setCue",
+          "asset": "s1",
+          "slot": 0,
+          "value": {
+            "ms": 1000,
+            "color": 13369344,
+            "name": ""
+          },
+          "was": null
+        },
+        {
+          "type": "setCue",
+          "asset": "s1",
+          "slot": 0,
+          "value": {
+            "ms": 2000,
+            "color": 13404160,
+            "name": "Drop"
+          },
+          "was": null
+        },
+        {
+          "type": "setCue",
+          "asset": "s1",
+          "slot": 2,
+          "value": null,
+          "was": {
+            "ms": 5000,
+            "color": 204,
+            "name": ""
+          }
+        },
+        {
+          "type": "setCue",
+          "asset": "s2",
+          "slot": 7,
+          "value": {
+            "ms": 0,
+            "color": 8913100,
+            "name": ""
+          },
+          "was": null
+        }
+      ],
+      "cues": {
+        "s1": {
+          "0": {
+            "ms": 2000,
+            "color": 13404160,
+            "name": "Drop"
+          },
+          "2": null
+        },
+        "s2": {
+          "7": {
+            "ms": 0,
+            "color": 8913100,
+            "name": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "there is no hot cue 9",
+      "ops": [
+        {
+          "type": "setCue",
+          "asset": "s1",
+          "slot": 8,
+          "value": {
+            "ms": 1,
+            "color": 13369344,
+            "name": ""
+          },
+          "was": null
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "a hot cue color that is not in Serato's cue picker is refused",
+      "ops": [
+        {
+          "type": "setCue",
+          "asset": "s1",
+          "slot": 0,
+          "value": {
+            "ms": 1,
+            "color": 1193046,
+            "name": ""
+          },
+          "was": null
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "a hot cue name longer than 64 characters is refused",
+      "ops": [
+        {
+          "type": "setCue",
+          "asset": "s1",
+          "slot": 0,
+          "value": {
+            "ms": 1,
+            "color": 13369344,
+            "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "was": null
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "a removed song cannot get hot cues",
+      "ops": [
+        {
+          "type": "removeTrack",
+          "asset": "s1"
+        },
+        {
+          "type": "setCue",
+          "asset": "s1",
+          "slot": 0,
+          "value": {
+            "ms": 1,
+            "color": 13369344,
+            "name": ""
+          },
+          "was": null
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "move a beatgrid (the last move counts)",
+      "ops": [
+        {
+          "type": "setGrid",
+          "asset": "s1",
+          "value": [
+            {
+              "pos": 0.05,
+              "bpm": 126.0
+            }
+          ],
+          "was": [
+            {
+              "pos": 0.029,
+              "bpm": 126.0
+            }
+          ]
+        },
+        {
+          "type": "setGrid",
+          "asset": "s1",
+          "value": [
+            {
+              "pos": 1.934,
+              "bpm": 126.0
+            }
+          ],
+          "was": [
+            {
+              "pos": 0.029,
+              "bpm": 126.0
+            }
+          ]
+        },
+        {
+          "type": "setGrid",
+          "asset": "s2",
+          "value": [
+            {
+              "pos": 0.5,
+              "beats": 64
+            },
+            {
+              "pos": 30.6,
+              "bpm": 127.5
+            }
+          ],
+          "was": [
+            {
+              "pos": 0.48,
+              "beats": 64
+            },
+            {
+              "pos": 30.58,
+              "bpm": 127.5
+            }
+          ]
+        }
+      ],
+      "grids": {
+        "s1": [
+          {
+            "pos": 1.934,
+            "bpm": 126.0
+          }
+        ],
+        "s2": [
+          {
+            "pos": 0.5,
+            "beats": 64
+          },
+          {
+            "pos": 30.6,
+            "bpm": 127.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "bar markers added to a beatgrid (a tempo change)",
+      "ops": [
+        {
+          "type": "setGrid",
+          "asset": "s1",
+          "value": [
+            {
+              "pos": 0.029,
+              "beats": 32
+            },
+            {
+              "pos": 15.267,
+              "bpm": 128.0
+            }
+          ],
+          "was": [
+            {
+              "pos": 0.029,
+              "bpm": 126.0
+            }
+          ]
+        }
+      ],
+      "grids": {
+        "s1": [
+          {
+            "pos": 0.029,
+            "beats": 32
+          },
+          {
+            "pos": 15.267,
+            "bpm": 128.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "a beatgrid has beats between its markers",
+      "ops": [
+        {
+          "type": "setGrid",
+          "asset": "s1",
+          "value": [
+            {
+              "pos": 0.5,
+              "beats": 0
+            },
+            {
+              "pos": 30.6,
+              "bpm": 127.5
+            }
+          ],
+          "was": [
+            {
+              "pos": 0.48,
+              "beats": 64
+            },
+            {
+              "pos": 30.58,
+              "bpm": 127.5
+            }
+          ]
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "a beatgrid's markers rise",
+      "ops": [
+        {
+          "type": "setGrid",
+          "asset": "s1",
+          "value": [
+            {
+              "pos": 31.0,
+              "beats": 64
+            },
+            {
+              "pos": 30.6,
+              "bpm": 127.5
+            }
+          ],
+          "was": [
+            {
+              "pos": 0.48,
+              "beats": 64
+            },
+            {
+              "pos": 30.58,
+              "bpm": 127.5
+            }
+          ]
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "a beatgrid needs what the file had",
+      "ops": [
+        {
+          "type": "setGrid",
+          "asset": "s1",
+          "value": [
+            {
+              "pos": 0.05,
+              "bpm": 126.0
+            }
+          ],
+          "was": null
+        }
+      ],
+      "error": true
     }
   ]
 }

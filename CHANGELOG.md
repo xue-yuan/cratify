@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Hot cues**: while a Serato song previews, the player bar shows its eight hot cues as pads and marks them on the progress bar. Press an empty pad (or ⌥1–⌥8) to set a cue where the song is, a set pad to play from it, ⇧-click (or ⌥⇧1–8) to remove it; right-click for its name, color and "Move here". With SNAP on, new cues go on the nearest beat of Serato's beatgrid. Apply to Serato writes them into the music files, where Serato keeps them, with the same backup and read-back as tags; a cue changed in Serato meanwhile is not overwritten.
+- **Waveform**: above the player bar, the song in the player as a waveform like Serato's: the whole song (click or drag to jump) and a zoomed view that scrolls past the playhead, bass red, mids green, highs blue, with Serato's beatgrid (beats, bars, bar numbers) and the hot cues. Drag or scroll sideways to move, scroll up and down or pinch to zoom, click a cue flag to play from it, right-click to set a cue on the spot. The WAVE button hides it. Decoded in the page, so no ffmpeg is needed.
+- **Beatgrid**: GRID above the waveform moves a song's beatgrid, 1 ms at a time (10 ms with ⇧, or ⌥← ⌥→), or so that a bar starts at the playhead (with SNAP, on the nearest beat: only the bar count changes). The tempo stays the same. For songs whose tempo changes, **bar markers** as in Serato's beatgrid editor: + Marker adds one at the nearest bar start, and dragging its handle at the bottom of the waveform (or ◀ ▶, or "Marker to playhead") moves it, making the stretches on either side faster or slower; markers can be removed again. Apply writes it into the music file, where Serato keeps it, with the same backup and read-back as cues; a grid locked or changed in Serato meanwhile is not touched.
+- Hot cues and the beatgrid now line up with what Serato plays on MP3s with a gapless header, which Serato plays about 38 ms later than macOS does (without this, a cue set by ear without SNAP landed that much early in Serato).
+- M4A files whose tag area is too small for an edit are now written again with more room (as Serato does) instead of being skipped; the audio is moved, not changed.
+
 ## 0.1.5
 
 - **Settings** (⌘, or the gear at the top right; Cratify › Settings… in the menu bar): which ffmpeg is used, the music folders and the language in one place. An ffmpeg that Cratify does not find on its own can be chosen there. An ffmpeg chosen or installed while Cratify is open is used at once, without reopening the app.

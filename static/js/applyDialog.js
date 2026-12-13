@@ -20,6 +20,8 @@ const KIND = {
   'setTag:genre': _('common.genre'),
   'setTag:comments': _('common.comment'),
   setColor: _('common.color'),
+  setCue: _('common.hotCues'),
+  setGrid: _('common.beatgrid'),
   removeTrack: _('apply.removeSongReject'),
 };
 
@@ -117,7 +119,7 @@ export async function openApplyDialog() {
     const c = count(supported);
     const nOps = supported.reduce((n, ch) => n + ch.ops.length, 0);
     const nTrash = supported.reduce((n, ch) => n + ch.ops.filter((o) => o.type === 'removeTrack' && o.deleteFile).length, 0);
-    const nTags = supported.reduce((n, ch) => n + ch.ops.filter((o) => o.type === 'setTag' || o.type === 'setColor').length, 0);
+    const nTags = supported.reduce((n, ch) => n + ch.ops.filter((o) => o.type === 'setTag' || o.type === 'setColor' || o.type === 'setCue' || o.type === 'setGrid').length, 0);
     if (phase === 'running') {
       clear(bodyEl, h('div', { class: 'apply-progress' }, h('div', { class: 'mark-spin' }, '◐'), h('p', {}, _('apply.progress')), h('p', { class: 'muted small' }, _('apply.keepSeratoClosed'))));
       return;

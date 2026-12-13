@@ -50,8 +50,19 @@ How Serato 4 stores the local drive's library
   it runs, so a list sorted by color shows the song in its new place. As with setTag, "was" guards against
   changes made in Serato meanwhile, and the music file (where Serato also keeps the color) is not changed.
 
+- Hot cues (setCue) live only in the music file: Serato 4's databases have no table for them, and Serato reads
+  them from the file whenever it loads the song. So nothing changes here: the op is checked (the song is in the
+  library, the slot and cue are ones Serato can show) and handed on in fileTags, and the server writes the file
+  (filetags.py). Its "was" is what the page read from the file; the file must still have it when written.
+
+- The beatgrid (setGrid) is also kept only in the file; the databases have the BPM and whether the grid is
+  locked (asset.is_beatgrid_locked). setGrid writes a whole grid: moved, or with bar markers added, moved or
+  removed (tempo changes). Only the file is written: Serato's own grids with tempo changes leave the database's
+  BPM alone too. A grid locked in Serato is refused, as Serato refuses to edit one. "was" is the grid the page
+  read from the file, as for cues.
+
 Supported plan ops: createCrate, renameCrate, moveCrate, deleteCrate, mergeCrate, add, remove,
-relocate, removeTrack, importTrack, leaveLibrary, setTag, setColor.
+relocate, removeTrack, importTrack, leaveLibrary, setTag, setColor, setCue, setGrid.
 
 Before committing we run integrity and foreign-key checks, check that master and root mirror
 each other, and check that every crate's contents equal what the app expected. If anything
@@ -69,6 +80,7 @@ import time
 import unicodedata
 from datetime import datetime
 from pathlib import Path
+from . import filetags
 from .fileinfo import file_details
 from .i18n import tr, trn
 
@@ -78,7 +90,7 @@ LOCAL = 1  # location id of the local drive (root.sqlite)
 # 202 = Serato DJ Pro 4.0.x. A newer Serato migrates the files on launch; we refuse to write until
 # the new schema has been checked, because the triggers and tables we rely on may have changed.
 KNOWN_SCHEMAS = {202}
-SUPPORTED = {"createCrate", "renameCrate", "moveCrate", "deleteCrate", "mergeCrate", "add", "remove", "relocate", "removeTrack", "importTrack", "leaveLibrary", "setTag", "setColor"}
+SUPPORTED = {"createCrate", "renameCrate", "moveCrate", "deleteCrate", "mergeCrate", "add", "remove", "relocate", "removeTrack", "importTrack", "leaveLibrary", "setTag", "setColor", "setCue", "setGrid"}
 # Serato's track color picker, in its order: the value stored for each color -> its sort key in color-sorted
 # lists. Hues 0xFF99FF…0xDD99FF are 0…17, then light grey, grey and white (PALETTE in colors.js).
 COLOR_SORT = {
@@ -90,10 +102,58 @@ COLOR_SORT = {
 NO_COLOR_SORT = 2147483647  # no color, or one the picker does not have
 SETTABLE_COLORS = set(COLOR_SORT) - {0x999999}  # Serato's library column cannot show 0x999999
 _SORT_SLOTS = (("primary_sort_column", "primary_sort"), ("secondary_sort_column", "secondary_sort"), *((f"fallback_{n}_sort_column", f"fallback_{n}_sort") for n in range(1, 7)))
+# Serato's hot cue colors (its cue color picker: 18 hues, stored as 0xRRGGBB); CUE_COLORS in model.js.
+CUE_COLORS = {0xCC0000, 0xCC4400, 0xCC8800, 0xCCCC00, 0x88CC00, 0x44CC00, 0x00CC00, 0x00CC44, 0x00CC88, 0x00CCCC, 0x0088CC, 0x0044CC, 0x0000CC, 0x4400CC, 0x8800CC, 0xCC00CC, 0xCC0088, 0xCC0044}
 TAG_FIELDS = ("genre", "comments")  # song columns setTag may change (same names in master and root)
 TAG_MAX = 1000  # characters (the page refuses longer values too: TAG_MAX in model.js)
 # master.asset columns that after_asset_update recomputes (see setTag in the module docstring).
 _DERIVED = ("file_name_norm", "name_norm", "artist_norm", "album_norm", "genre_norm", "comments_norm", "label_norm", "remixer_norm", "grouping_norm", "composer_norm", "year_norm", "key_norm", "key_value")
+
+
+def clean_cue(value, *, strict: bool = True) -> dict | None:
+    """A hot cue as written: {ms, color, name}, or None when it is not one Apply writes. strict: also require a
+    color from Serato's cue picker (a "was" read from a file may hold any color another program wrote)."""
+    if not isinstance(value, dict):
+        return None
+    ms, color, name = value.get("ms"), value.get("color"), value.get("name") or ""
+    if not all(isinstance(v, int) and not isinstance(v, bool) for v in (ms, color)) or not isinstance(name, str):
+        return None
+    name = re.sub(r"[\x00-\x1f\x7f]+", " ", name).strip()
+    if not 0 <= ms <= filetags.CUE_MS_MAX or not 0 <= color <= 0xFFFFFF or len(name) > filetags.CUE_NAME_MAX:
+        return None
+    if strict and color not in CUE_COLORS:
+        return None
+    return {"ms": ms, "color": color, "name": name}
+
+
+GRID_MARKERS_MAX = filetags.GRID_MARKERS_MAX
+
+
+def clean_grid(value) -> list[dict] | None:
+    """A beatgrid as written: markers {pos, beats} and a last one {pos, bpm}, positions in seconds and rising;
+    None when it is not one Serato can use."""
+    if not isinstance(value, list) or not 1 <= len(value) <= GRID_MARKERS_MAX:
+        return None
+    out = []
+    for i, m in enumerate(value):
+        if not isinstance(m, dict):
+            return None
+        pos = m.get("pos")
+        if not isinstance(pos, (int, float)) or isinstance(pos, bool) or not -60 <= pos <= filetags.CUE_MS_MAX / 1000:
+            return None
+        if out and pos <= out[-1]["pos"]:
+            return None
+        if i < len(value) - 1:
+            beats = m.get("beats")
+            if not isinstance(beats, int) or isinstance(beats, bool) or beats < 1:
+                return None
+            out.append({"pos": float(pos), "beats": beats})
+        else:
+            bpm = m.get("bpm")
+            if not isinstance(bpm, (int, float)) or isinstance(bpm, bool) or not 20 <= bpm <= 400:
+                return None
+            out.append({"pos": float(pos), "bpm": float(bpm)})
+    return out
 
 
 def clean_tag(value) -> str:
@@ -261,6 +321,10 @@ class _Writer:
         self.color_was: dict[int, int | None] = {}  # setColor: song -> color before this plan
         self.colored: dict[int, int | None] = {}  # setColor: song -> color written last
         self._color_lists: list[tuple[str, str]] | None = None  # cached lists sorted by color: (table, sort column)
+        self.cued: dict[tuple[int, int], dict | None] = {}  # setCue: (song, slot) -> the cue written last (None: removed)
+        self.cue_was: dict[tuple[int, int], dict | None] = {}  # setCue: (song, slot) -> what the file had (first op's "was")
+        self.gridded: dict[int, list[dict]] = {}  # setGrid: song -> the beatgrid written last
+        self.grid_was: dict[int, list[dict]] = {}  # setGrid: song -> the grid the file had (first op's "was")
         # Serato's cached asset lists ("All...", search results): anonymous_table_N with an asset_id column.
         self.list_caches = [
             t
@@ -654,14 +718,55 @@ class _Writer:
                 problems.append(tr("check.colorDiffers", song=self._song_label(aid)))
         return problems[:20]
 
+    def set_cue(self, op: dict) -> None:
+        """Set or remove one hot cue of a song (see setCue above): checked here, written into the file later."""
+        aid = int(op["asset"])
+        self.asset(aid)  # must be a song of the local Serato Library
+        slot, value = op.get("slot"), op.get("value")
+        if not isinstance(slot, int) or isinstance(slot, bool) or not 0 <= slot < filetags.CUE_SLOTS:
+            raise ApplyError(tr("applyError.cueSlot", slot=slot))
+        cue = clean_cue(value)
+        if value is not None and cue is None:
+            raise ApplyError(tr("applyError.cueInvalid", slot=slot + 1))
+        key = (aid, slot)
+        if key not in self.cue_was and "was" in op:
+            self.cue_was[key] = clean_cue(op["was"], strict=False)
+        self.cued[key] = cue
+
+    def set_grid(self, op: dict) -> None:
+        """Set a song's beatgrid (see setGrid above): checked here, written into the file later."""
+        aid = int(op["asset"])
+        self.asset(aid)  # must be a song of the local Serato Library
+        grid, was = clean_grid(op.get("value")), clean_grid(op.get("was"))
+        if grid is None or was is None:
+            raise ApplyError(tr("applyError.gridInvalid", song=self._song_label(aid)))
+        self.grid_was.setdefault(aid, was)
+        if self._one("SELECT is_beatgrid_locked FROM main.asset WHERE id = ?", (aid,)):
+            raise ApplyError(tr("applyError.gridLocked", song=self._song_label(aid)))
+        self.gridded[aid] = grid
+
     def file_tags(self) -> list[dict]:
-        """What to write into the music files of the songs whose genre, comment or color the plan set:
-        {asset, path, song, genre?, comments?, color?} with the final values (color None: no color)."""
+        """What to write into the music files of the songs whose genre, comment, color, hot cues or beatgrid the
+        plan set: {asset, path, song, genre?, comments?, color?, cues?, cuesWas?, trackColor?, grid?, gridWas?}
+        with the final values (color None: no color; cues: [{slot, cue}], cue None = removed; trackColor: starts
+        a new cue block; grid: the markers, gridWas: what the file had)."""
         out: dict[int, dict] = {}
         for (aid, field), value in self.tagged.items():
             out.setdefault(aid, {})[field] = value
         for aid, value in self.colored.items():
             out.setdefault(aid, {})["color"] = value
+        for (aid, slot), cue in sorted(self.cued.items()):
+            if (aid, slot) in self.cue_was and filetags._same_cue(self.cue_was[(aid, slot)], cue):
+                continue  # back to what the file has: nothing to write
+            item = out.setdefault(aid, {})
+            item.setdefault("cues", []).append({"slot": slot, "cue": cue})
+            if (aid, slot) in self.cue_was:
+                item.setdefault("cuesWas", []).append({"slot": slot, "cue": self.cue_was[(aid, slot)]})
+            item["trackColor"] = self._one("SELECT color FROM main.asset WHERE id = ?", (aid,))
+        for aid, grid in self.gridded.items():
+            if filetags._same_grid(grid, self.grid_was[aid]):
+                continue  # back to what the file has: nothing to write
+            out.setdefault(aid, {}).update(grid=grid, gridWas=self.grid_was[aid])
         items = []
         for aid, fields in out.items():
             pid = self._one("SELECT portable_id FROM main.asset WHERE id = ? AND location_id = ?", (aid, LOCAL))
@@ -694,6 +799,8 @@ class _Writer:
             "leaveLibrary": self.leave_library,
             "setTag": self.set_tag,
             "setColor": self.set_color,
+            "setCue": self.set_cue,
+            "setGrid": self.set_grid,
         }[kind](op)
 
     # -- verification --
@@ -864,6 +971,10 @@ def apply_changes(lib_dir: Path, changes: list[dict], expected: dict[str, list[i
             if problems:
                 raise ApplyError(tr("check.colorsDiffer", problems=tr("sep.semicolon").join(problems)))
             checks.append(trn(len(w.colored), "check.colorsPassed"))
+        if w.cued:
+            checks.append(trn(len({aid for aid, _ in w.cued}), "check.cuesPassed"))
+        if w.gridded:
+            checks.append(trn(len(w.gridded), "check.gridsPassed"))
         if expected is not None:
             actual = w.actual_tree()
             # Songs the plan added are listed by their plan id ("imp-…"): use the id they got.

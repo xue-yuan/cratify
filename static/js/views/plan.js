@@ -22,6 +22,8 @@ const KIND = {
   'setTag:genre': _('common.genre'),
   'setTag:comments': _('common.comment'),
   setColor: _('common.color'),
+  setCue: _('common.hotCues'),
+  setGrid: _('common.beatgrid'),
 };
 
 export function createPlanView() {

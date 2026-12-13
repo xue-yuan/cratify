@@ -103,7 +103,7 @@ class PlanCases(unittest.TestCase):
                     with self.assertRaises(ApplyError):
                         apply_changes(lib, [{"id": "case", "ops": ops}], None)
                     continue
-                apply_changes(lib, [{"id": "case", "ops": ops}], None)
+                result = apply_changes(lib, [{"id": "case", "ops": ops}], None)
                 tree, order = self.result(lib)
                 if "tree" in case:
                     self.assertEqual(tree, {k: sorted(v) for k, v in case["tree"].items()})
@@ -113,6 +113,12 @@ class PlanCases(unittest.TestCase):
                     self.assertEqual(self.tags(lib, self.songs[song]), fields, f"genre and comment of {song}")
                 for song, color in case.get("colors", {}).items():
                     self.assertEqual(self.tags(lib, self.songs[song], "color"), color, f"color of {song}")
+                for song, cues in case.get("cues", {}).items():  # hot cues go into the file: see fileTags
+                    item = next((i for i in result["fileTags"] if i["asset"] == self.songs[song]), {})
+                    self.assertEqual({str(c["slot"]): c["cue"] for c in item.get("cues", [])}, cues, f"hot cues of {song}")
+                for song, grid in case.get("grids", {}).items():  # so does the beatgrid
+                    item = next((i for i in result["fileTags"] if i["asset"] == self.songs[song]), {})
+                    self.assertEqual(item.get("grid"), grid, f"beatgrid of {song}")
 
 
 class RelocateSpelling(unittest.TestCase):

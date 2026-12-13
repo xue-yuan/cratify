@@ -52,10 +52,10 @@ let open = null;
 /**
  * A palette next to a point or an element: Serato's 18 colors, grey, and no color. Arrow keys move, Enter
  * or a click picks, Esc closes. current: the songs' common color (marked), undefined when they differ.
+ * choices / labelOf / cols: another palette (the hot cue colors), how to name its colors, cells per row.
  */
-export function colorPicker({ at, current, onPick, title }) {
+export function colorPicker({ at, current, onPick, title, choices = [...PALETTE.map(([value]) => value), null], labelOf = colorLabel, cols = 10 }) {
   open?.close();
-  const choices = [...PALETTE.map(([value]) => value), null];
   // Start on the songs' color; with none (or different ones) on the first color, so the arrows go somewhere.
   let index = current === undefined || colorKey(current) == null ? 0 : Math.max(0, choices.findIndex((c) => colorKey(c) === colorKey(current)));
   const cells = choices.map((value, i) =>
@@ -63,16 +63,16 @@ export function colorPicker({ at, current, onPick, title }) {
       'button',
       {
         class: `palette-cell ${current !== undefined && colorKey(current) === colorKey(value) ? 'is-current' : ''}`,
-        title: colorLabel(value),
+        title: labelOf(value),
         onmousedown: (e) => e.preventDefault(),
         onclick: () => pick(i),
         onmousemove: () => focus(i),
       },
-      swatch(value),
+      swatch(value, { title: labelOf(value) }),
     ),
   );
   const label = h('div', { class: 'palette-label small' });
-  const el = h('div', { class: 'palette', role: 'dialog' }, title ? h('div', { class: 'palette-title small muted' }, title) : null, h('div', { class: 'palette-grid' }, cells), label);
+  const el = h('div', { class: 'palette', role: 'dialog' }, title ? h('div', { class: 'palette-title small muted' }, title) : null, h('div', { class: 'palette-grid', style: { gridTemplateColumns: `repeat(${cols}, 26px)` } }, cells), label);
   document.body.append(el);
   const r = at instanceof Element ? at.getBoundingClientRect() : { left: at.x, right: at.x, top: at.y, bottom: at.y };
   const box = el.getBoundingClientRect();
@@ -83,19 +83,19 @@ export function colorPicker({ at, current, onPick, title }) {
   function focus(i) {
     index = (i + cells.length) % cells.length;
     cells.forEach((c, k) => c.classList.toggle('is-active', k === index));
-    label.textContent = colorLabel(choices[index]);
+    label.textContent = labelOf(choices[index]);
   }
   function pick(i) {
     close();
     onPick(choices[i]);
   }
-  const COLS = 10;
+  const none = choices.indexOf(null);
   const onKey = (e) => {
-    const moves = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: COLS, ArrowUp: -COLS };
+    const moves = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols };
     if (e.key in moves) focus(Math.min(cells.length - 1, Math.max(0, index + moves[e.key])));
     else if (e.key === 'Enter' || e.key === ' ') pick(index);
     else if (e.key === 'Escape') close();
-    else if (e.key === 'Backspace' || e.key === 'Delete') pick(cells.length - 1); // no color
+    else if ((e.key === 'Backspace' || e.key === 'Delete') && none >= 0) pick(none); // no color
     else return close(); // other keys go on to the page
     e.preventDefault();
     e.stopPropagation();

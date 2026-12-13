@@ -1,4 +1,6 @@
 import { mountPlayerBar, player } from './player.js';
+import { mountCuePads, pressCue } from './cuePads.js';
+import { gridKey, mountWaveform } from './waveform.js';
 import { store } from './store.js';
 import { clear, fmt, h, isTyping, modal, prefs, toast } from './ui.js';
 import { createCleanupView } from './views/cleanup.js';
@@ -36,6 +38,7 @@ const tabsEl = h('nav', { class: 'tabs' });
 const snapEl = h('div', { class: 'snapshot' });
 const mainEl = h('main', { class: 'main' });
 const playerEl = h('footer', { class: 'player' });
+const waveEl = h('section', { class: 'wave', hidden: true });
 let current = null;
 let currentName = null;
 
@@ -144,6 +147,17 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (isTyping(e)) return;
+  // ⌥1–8: the hot cues of the song in the player (⌥⇧ removes one), in every tab: the plain numbers are taken.
+  const cueKey = /^Digit([1-8])$/.exec(e.code);
+  if (cueKey && e.altKey && !e.metaKey && !e.ctrlKey) {
+    if (pressCue(Number(cueKey[1]) - 1, { remove: e.shiftKey })) e.preventDefault();
+    return;
+  }
+  // ⌥← / ⌥→: move the beatgrid while the waveform's GRID tools are open.
+  if (gridKey(e)) {
+    e.preventDefault();
+    return;
+  }
   if ((e.metaKey || e.ctrlKey) && e.key === 'z' && !e.shiftKey) {
     const undone = store.undo();
     toast(undone ? _('common.undone', { label: store.changeTitle(undone) }) : _('app.nothingToUndo'));
@@ -171,9 +185,12 @@ async function boot() {
   app.append(
     h('header', { class: 'header' }, h('div', { class: 'brand' }, h('img', { class: 'brand-mark', src: '/static/icon.svg', alt: '' }), 'Cratify'), tabsEl, snapEl),
     mainEl,
+    waveEl,
     playerEl,
   );
-  mountPlayerBar(playerEl);
+  const playerParts = mountPlayerBar(playerEl);
+  mountCuePads(playerParts);
+  mountWaveform(waveEl, playerParts.wave);
   clear(mainEl, h('div', { class: 'loading' }, _('app.loading')));
   try {
     await store.load();

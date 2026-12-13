@@ -24,7 +24,7 @@ const sameName = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'accent'
 export const onOtherDrive = (path) => /^\/Volumes\//.test(path || '');
 
 // Plan ops that Apply to Serato can write (see serato_crates/apply.py).
-export const APPLY_SUPPORTED = new Set(['createCrate', 'renameCrate', 'moveCrate', 'deleteCrate', 'mergeCrate', 'add', 'remove', 'relocate', 'removeTrack', 'importTrack', 'setTag', 'setColor']);
+export const APPLY_SUPPORTED = new Set(['createCrate', 'renameCrate', 'moveCrate', 'deleteCrate', 'mergeCrate', 'add', 'remove', 'relocate', 'removeTrack', 'importTrack', 'setTag', 'setColor', 'setCue', 'setGrid']);
 
 // ---------- Track colors (setColor) ----------
 /**
@@ -96,6 +96,256 @@ export function tagChanged(eff, t, field) {
   return v != null && v !== (t[field] ?? '');
 }
 
+// ---------- Hot cues (setCue) ----------
+// Serato keeps a song's hot cues only in its file; the page reads them from there (/api/cues/<id>) and the plan
+// holds edits per slot. Apply writes them into the file (apply.py, filetags.py).
+export const CUE_SLOTS = 8; // hot cues 1–8 (slots 0–7)
+export const CUE_NAME_MAX = 64; // characters (filetags.CUE_NAME_MAX)
+const CUE_MS_MAX = 2 ** 24 - 1;
+/** Serato's hot cue colors (stored values) with a name, around the color wheel from red. */
+export const CUE_COLORS = [
+  [0xcc0000, 'colors.red'],
+  [0xcc4400, 'colors.coral'],
+  [0xcc8800, 'colors.orange'],
+  [0xcccc00, 'colors.yellow'],
+  [0x88cc00, 'colors.lime'],
+  [0x44cc00, 'colors.chartreuse'],
+  [0x00cc00, 'colors.green'],
+  [0x00cc44, 'colors.spring'],
+  [0x00cc88, 'colors.mint'],
+  [0x00cccc, 'colors.cyan'],
+  [0x0088cc, 'colors.sky'],
+  [0x0044cc, 'colors.azure'],
+  [0x0000cc, 'colors.blue'],
+  [0x4400cc, 'colors.violet'],
+  [0x8800cc, 'colors.purple'],
+  [0xcc00cc, 'colors.magenta'],
+  [0xcc0088, 'colors.pink'],
+  [0xcc0044, 'colors.rose'],
+];
+const CUE_COLOR_NAMES = new Map(CUE_COLORS);
+/** The color Serato gives a new hot cue in each slot. */
+export const CUE_DEFAULT_COLORS = [0xcc0000, 0xcc8800, 0x0000cc, 0xcccc00, 0x00cc00, 0xcc00cc, 0x00cccc, 0x8800cc];
+/** "Red", or "#123456" for a color Serato's cue picker does not have (written by another program). */
+export const cueColorLabel = (v) => (CUE_COLOR_NAMES.has(v) ? _(CUE_COLOR_NAMES.get(v)) : `#${v.toString(16).toUpperCase().padStart(6, '0')}`);
+/** A cue as Apply writes it ({ ms, color, name }), or null when it is not one (clean_cue in apply.py). */
+export function cleanCue(c) {
+  if (!c || !Number.isInteger(c.ms) || !Number.isInteger(c.color) || c.ms < 0 || c.ms > CUE_MS_MAX || !CUE_COLOR_NAMES.has(c.color)) return null;
+  const name = String(c.name ?? '').replace(/[\x00-\x1f\x7f]+/g, ' ').trim();
+  return name.length > CUE_NAME_MAX ? null : { ms: c.ms, color: c.color, name };
+}
+export const sameCue = (a, b) => (a == null || b == null ? a == null && b == null : a.ms === b.ms && a.color === b.color && (a.name || '') === (b.name || ''));
+/** A song's hot cues after the plan: slot → { ms, color, name }. fileCues: what its file has ([{ slot, ms, color, name }]). */
+export function cuesOf(eff, id, fileCues = []) {
+  const out = new Map(fileCues.map(({ slot, ms, color, name }) => [slot, { ms, color, name: name || '' }]));
+  for (const [slot, cue] of eff.cues.get(id) || []) {
+    if (cue) out.set(slot, cue);
+    else out.delete(slot);
+  }
+  return out;
+}
+/** "1:23.4" */
+export function cueTime(ms) {
+  const tenths = Math.round(ms / 100);
+  const s = Math.floor(tenths / 10);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}.${tenths % 10}`;
+}
+/**
+ * The beat of Serato's beatgrid nearest to `sec`, or null without a grid. grid: markers { pos, beats } (beats to
+ * the next marker) and a last one { pos, bpm }; before the first marker and after the last the beats go on.
+ */
+export function nearestBeat(sec, grid) {
+  if (!grid?.length) return null;
+  const len = (i) => (grid[i].bpm ? 60 / grid[i].bpm : (grid[i + 1].pos - grid[i].pos) / grid[i].beats);
+  let i = 0;
+  while (i < grid.length - 1 && sec >= grid[i + 1].pos) i++;
+  const step = len(i);
+  if (!(step > 0)) return null;
+  let k = Math.round((sec - grid[i].pos) / step);
+  if (!grid[i].bpm && i > 0) k = Math.max(0, k);
+  if (!grid[i].bpm) k = Math.min(k, grid[i].beats);
+  let beat = grid[i].pos + k * step;
+  while (beat < 0) beat += step;
+  return beat;
+}
+
+/**
+ * Serato's time and the player's: Serato plays most MP3s (those with a gapless Info header) ~38 ms later than
+ * Apple's decoder does. file: a song's api.cues answer, whose shiftMs says by how much (0 for other files).
+ * Cue and beatgrid positions are in Serato's time; the player, the waveform and what the user hears in the app
+ * are in the player's.
+ */
+export const toPlayerTime = (seratoSec, file) => seratoSec - (file?.shiftMs ?? 0) / 1000;
+export const toSeratoTime = (playerSec, file) => playerSec + (file?.shiftMs ?? 0) / 1000;
+
+/** The cue position (ms, Serato's time) for a spot heard at `playerSec` in the app, on the nearest beat of the
+ * song's beatgrid when snapping. */
+export function cueMsAt(playerSec, file, snap) {
+  const sec = toSeratoTime(playerSec, file);
+  const beat = snap ? nearestBeat(sec, file?.grid) : null;
+  return Math.max(0, Math.round((beat ?? sec) * 1000));
+}
+
+// ---------- Beatgrid (setGrid) ----------
+// Serato keeps the beatgrid only in the file too (its database has the BPM and a lock flag). The page reads it with
+// the cues; the plan holds the grid as it should be. Each marker is a bar start (a "bar marker" in Serato's beatgrid
+// editor); more than one = tempo changes. Cratify moves the whole grid, or adds, moves and removes markers.
+const GRID_MARKERS_MAX = 64;
+const GRID_BPM_MIN = 20; // the tempo of a stretch between two markers, as for the last marker's
+const GRID_BPM_MAX = 400;
+/** A beatgrid as Apply writes it (markers { pos, beats } and a last { pos, bpm }, rising), or null (clean_grid in apply.py). */
+export function cleanGrid(g) {
+  if (!Array.isArray(g) || !g.length || g.length > GRID_MARKERS_MAX) return null;
+  const out = [];
+  for (let i = 0; i < g.length; i++) {
+    const m = g[i];
+    if (!m || !Number.isFinite(m.pos) || m.pos < -60 || m.pos > CUE_MS_MAX / 1000 || (out.length && m.pos <= out.at(-1).pos)) return null;
+    if (i < g.length - 1) {
+      if (!Number.isInteger(m.beats) || m.beats < 1) return null;
+      out.push({ pos: m.pos, beats: m.beats });
+    } else {
+      if (!Number.isFinite(m.bpm) || m.bpm < 20 || m.bpm > 400) return null;
+      out.push({ pos: m.pos, bpm: m.bpm });
+    }
+  }
+  return out;
+}
+/** Whether two grids are the same as the file stores them (32-bit floats). */
+export function sameGrid(a, b) {
+  if (!a || !b) return !a && !b;
+  return a.length === b.length && a.every((m, i) => Math.fround(m.pos) === Math.fround(b[i].pos) && (i < a.length - 1 ? m.beats === b[i].beats : Math.fround(m.bpm) === Math.fround(b[i].bpm)));
+}
+/** A song's beatgrid after the plan. fileGrid: what its file has. */
+export const gridOf = (eff, id, fileGrid) => eff.grids.get(id) ?? fileGrid ?? null;
+/** The grid moved by `sec` seconds (later when positive). */
+export const shiftGrid = (grid, sec) => grid.map((m) => ({ ...m, pos: m.pos + sec }));
+/** Whether two grids have the same markers, beats between them and last tempo (their positions may differ). */
+export const sameGridShape = (a, b) =>
+  !!a && !!b && a.length === b.length && a.every((m, i) => (i < a.length - 1 ? m.beats === b[i].beats : Math.fround(m.bpm) === Math.fround(b[i].bpm)));
+/**
+ * How far `grid` is from `was` (the file's) when it is the same grid moved as a whole: ms rounded to 0.1 ms,
+ * positive = later. null when it is not just moved (markers added, removed or moved apart).
+ */
+export function gridShiftMs(grid, was) {
+  if (!grid || !was) return 0;
+  if (!sameGridShape(grid, was)) return null;
+  const d = grid[0].pos - was[0].pos;
+  return grid.every((m, i) => Math.abs(m.pos - was[i].pos - d) < 1e-4) ? Math.round(d * 10000) / 10 : null;
+}
+/** The length of a beat (s) in stretch i of a grid: from marker i to the next, or after the last marker. */
+const beatLen = (grid, i) => (i === grid.length - 1 ? 60 / grid[i].bpm : (grid[i + 1].pos - grid[i].pos) / grid[i].beats);
+/** Which stretch of the grid `sec` is in: the last marker at or before it (0 before the first). */
+export function gridStretch(grid, sec) {
+  let i = 0;
+  while (i < grid.length - 1 && sec >= grid[i + 1].pos) i++;
+  return i;
+}
+const tempoOk = (bpm) => bpm >= GRID_BPM_MIN && bpm <= GRID_BPM_MAX;
+/**
+ * A bar marker added at the bar start nearest to `sec` (counted from the marker before it), which leaves every beat
+ * where it is: { grid, at } with the index of the marker there; the grid is unchanged when a marker is already at
+ * that bar. null when it cannot have more markers.
+ */
+export function addGridMarker(grid, sec) {
+  if (!grid?.length) return null;
+  const copy = grid.map((m) => ({ ...m }));
+  if (sec < grid[0].pos) {
+    // before the first marker: its stretch goes on backwards; the new marker becomes the first (not before 0)
+    const step = beatLen(grid, 0);
+    let k = Math.round((grid[0].pos - sec) / step / 4) * 4;
+    while (k > 0 && grid[0].pos - k * step < 0) k -= 4;
+    if (k <= 0) return { grid, at: 0 };
+    if (grid.length >= GRID_MARKERS_MAX) return null;
+    return { grid: [{ pos: grid[0].pos - k * step, beats: k }, ...copy], at: 0 };
+  }
+  const i = gridStretch(grid, sec);
+  const last = i === grid.length - 1;
+  const step = beatLen(grid, i);
+  const k = Math.round((sec - grid[i].pos) / step / 4) * 4;
+  if (k <= 0) return { grid, at: i };
+  if (!last && k >= grid[i].beats) return { grid, at: i + 1 };
+  if (grid.length >= GRID_MARKERS_MAX) return null;
+  const pos = grid[i].pos + k * step;
+  copy[i] = { pos: grid[i].pos, beats: k };
+  copy.splice(i + 1, 0, last ? { pos, bpm: grid[i].bpm } : { pos, beats: grid[i].beats - k });
+  return { grid: copy, at: i + 1 };
+}
+/**
+ * Marker i moved to `pos` (s). The beats between markers stay, so the stretches on both sides of it get faster or
+ * slower (the last marker keeps its tempo); with one marker the whole grid moves. null when it would pass a
+ * neighbouring marker or make a stretch slower than 20 or faster than 400 BPM.
+ */
+export function moveGridMarker(grid, i, pos) {
+  if (!grid?.[i] || !Number.isFinite(pos)) return null;
+  const out = grid.map((m) => ({ ...m }));
+  out[i].pos = pos;
+  for (const j of [i - 1, i]) {
+    if (j < 0 || j >= out.length - 1) continue;
+    const len = out[j + 1].pos - out[j].pos;
+    if (!(len > 0) || !tempoOk((60 * out[j].beats) / len)) return null;
+  }
+  return out;
+}
+/**
+ * Marker i removed: the markers next to it stay where they are and the stretch before it goes on to the next one
+ * (or, for the last marker, to the end at its own tempo); without the first, the second one starts the grid. null
+ * for a grid's only marker.
+ */
+export function removeGridMarker(grid, i) {
+  if (!grid || grid.length < 2 || !grid[i]) return null;
+  const out = grid.map((m) => ({ ...m }));
+  if (i === 0) out.shift();
+  else if (i < grid.length - 1) {
+    out[i - 1].beats += out[i].beats;
+    out.splice(i, 1);
+  } else {
+    const bpm = 60 / beatLen(grid, i - 1);
+    if (!tempoOk(bpm)) return null;
+    out[i - 1] = { pos: out[i - 1].pos, bpm };
+    out.pop();
+  }
+  return out;
+}
+/**
+ * A one-tempo grid moved so that a bar starts at `sec` (Serato's time): its marker goes to the bar start nearest to
+ * where it was, so Serato counts the bars from about the same place. null for grids with tempo changes.
+ */
+export function downbeatGrid(grid, sec) {
+  if (grid?.length !== 1 || !(grid[0].bpm > 0)) return null;
+  const bar = (4 * 60) / grid[0].bpm;
+  return [{ ...grid[0], pos: sec + Math.round((grid[0].pos - sec) / bar) * bar }];
+}
+/** The tempo at `sec` (Serato's time): the last marker's BPM, or the beats between two markers. */
+export function gridBpm(grid, sec = 0) {
+  if (!grid?.length) return null;
+  return 60 / beatLen(grid, gridStretch(grid, sec));
+}
+
+/**
+ * The beats of Serato's beatgrid from `from` to `to` seconds (not before 0), at most `max` of them: [{ t, n }],
+ * n counting beats from the first marker (negative before it). Serato counts bars of 4 from the first marker, so
+ * n % 4 === 0 starts a bar. Beats go on before the first marker and after the last, as in nearestBeat.
+ */
+export function gridBeats(grid, from, to, max = 2000) {
+  const out = [];
+  if (!grid?.length) return out;
+  from = Math.max(0, from);
+  let n0 = 0; // beats from the first marker to marker i
+  for (let i = 0; i < grid.length && out.length < max; i++) {
+    const m = grid[i];
+    const last = !!m.bpm || i === grid.length - 1;
+    const step = m.bpm ? 60 / m.bpm : (grid[i + 1].pos - m.pos) / m.beats;
+    if (!(step > 0)) break;
+    // beats k of this stretch: from the start (or forever back, for the first) to before the next marker
+    const kMin = Math.max(i === 0 ? -Infinity : 0, Math.ceil((from - m.pos) / step - 1e-9));
+    const kMax = Math.min(last ? Infinity : m.beats - 1, Math.floor((to - m.pos) / step + 1e-9));
+    for (let k = kMin; k <= kMax && out.length < max; k++) out.push({ t: m.pos + k * step, n: n0 + k });
+    if (last) break;
+    n0 += m.beats;
+  }
+  return out;
+}
+
 // ---------- Effective state ----------
 export function applyPlan(base, changes) {
   const crates = new Map();
@@ -110,6 +360,8 @@ export function applyPlan(base, changes) {
   const imports = new Map();
   const tags = new Map(); // asset -> { genre?, comments? }: the values the plan sets (last one wins)
   const colors = new Map(); // asset -> color the plan sets (null = none; last one wins)
+  const cues = new Map(); // asset -> Map(slot -> cue the plan sets, null = removed; last one wins)
+  const grids = new Map(); // asset -> the beatgrid the plan sets (last one wins)
   let seratoPaths = null; // pathKey -> ids of the songs whose Serato record points at that file
   const owners = () => {
     if (!seratoPaths) {
@@ -274,6 +526,26 @@ export function applyPlan(base, changes) {
         colors.set(op.asset, op.value ?? null);
         return null;
       }
+      case 'setCue': {
+        const t = base.tracks.get(op.asset);
+        if (!t || removedTracks.has(op.asset)) return _('model.songGone');
+        if (onOtherDrive(t.path)) return _('model.otherDriveTag');
+        if (!Number.isInteger(op.slot) || op.slot < 0 || op.slot >= CUE_SLOTS) return _('model.cueSlot');
+        const cue = op.value == null ? null : cleanCue(op.value);
+        if (op.value != null && !cue) return _('model.cueInvalid');
+        cues.set(op.asset, new Map(cues.get(op.asset)).set(op.slot, cue));
+        return null;
+      }
+      case 'setGrid': {
+        const t = base.tracks.get(op.asset);
+        if (!t || removedTracks.has(op.asset)) return _('model.songGone');
+        if (onOtherDrive(t.path)) return _('model.otherDriveTag');
+        const grid = cleanGrid(op.value);
+        const was = cleanGrid(op.was);
+        if (!grid || !was) return _('model.gridInvalid');
+        grids.set(op.asset, grid);
+        return null;
+      }
       case 'relocate': {
         if (!base.tracks.has(op.asset)) return _('model.songGone');
         if (onOtherDrive(op.path)) return _('model.otherDriveRelocate');
@@ -327,7 +599,7 @@ export function applyPlan(base, changes) {
     return p;
   };
 
-  return { base, crates, members, children, cratesOf, removedTracks, rejectedTracks, relocated, imports, tags, colors, issues, pathOf, stepNames, rootId: base.rootId };
+  return { base, crates, members, children, cratesOf, removedTracks, rejectedTracks, relocated, imports, tags, colors, cues, grids, issues, pathOf, stepNames, rootId: base.rootId };
 }
 
 export function liveTracks(eff) {

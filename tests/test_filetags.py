@@ -28,8 +28,10 @@ def markers2(color: int) -> bytes:
 
 
 def markers1(color: int) -> bytes:
-    """GEOB data of the older "Serato Markers_": 02 05, 14 entries of 22 bytes, the color in serato32."""
-    return b"\x02\x05" + (14).to_bytes(4, "big") + bytes(14 * 22) + ft._s32_encode(color) + b"\x00"
+    """GEOB data of the older "Serato Markers_": 02 05, 14 empty entries of 22 bytes (5 cues, then 9 loops) as
+    Serato writes them, the color in serato32."""
+    empty = lambda kind: b"\x7f" * 10 + b"\x00" + b"\x7f" * 5 + bytes(4) + kind + b"\x00"
+    return b"\x02\x05" + (14).to_bytes(4, "big") + empty(b"\x00") * 5 + empty(b"\x03") * 9 + ft._s32_encode(color) + b"\x00"
 
 
 def frame(version: int, fid: bytes, data: bytes) -> bytes:
@@ -209,11 +211,13 @@ class FileTags(unittest.TestCase):
         self.edit(path, genre="Dance / Pop", comment="", color=0xBBFF99)
         self.assertEqual(Path(path).read_bytes(), bytes(data))
 
-    def test_m4a_without_room_is_refused(self):
+    def test_m4a_without_room_is_written_again_with_room(self):
+        # (tests/test_cues.py checks that the chunk offsets of the audio move with it)
         path = self.file("tight.m4a", m4a(free=8))
-        with self.assertRaises(ft.TagError) as ctx:
-            ft.plan_edit(path, comment="a comment that does not fit in eight bytes")
-        self.assertEqual(ctx.exception.kind, "noRoom")
+        plan = self.edit(path, comment="a comment that does not fit in eight bytes")
+        self.assertIsNotNone(plan.pieces)
+        self.assertEqual(ft.read_tags(path)["comment"], "a comment that does not fit in eight bytes")
+        self.assertTrue(Path(path).read_bytes().endswith(AUDIO))
 
     def test_batch_backs_up_writes_and_restores(self):
         a = self.file("a.mp3", id3() + AUDIO)

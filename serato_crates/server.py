@@ -327,6 +327,17 @@ class AppState:
         picked = ffmpegpath.ask()
         return self.choose_ffmpeg(picked) if picked else {**ffmpegpath.status(), "cancelled": True}
 
+    def cues(self, asset: int) -> dict:
+        """A library song's hot cues and beatgrid, read from its file (Serato keeps them nowhere else):
+        {cues, grid, block, error?}; error (a reason to show) when the file cannot be read."""
+        path = self.track_paths.get(asset)
+        if path is None:
+            return {"cues": [], "grid": None, "block": False, "error": tr("server.notInLibrary")}
+        try:
+            return filetags.read_cues(path)
+        except filetags.TagError as e:
+            return {"cues": [], "grid": None, "block": False, "error": filetags.reason(e)}
+
     def can_read(self, path: str) -> bool:
         """Scanned files and library songs (for spectrum pictures)."""
         with self.lock:
@@ -501,6 +512,9 @@ def make_handler(state: AppState, port: int):
                 m = re.fullmatch(r"/api/audio/(\d+)", p)
                 if m:
                     return self._send_audio(state.track_paths.get(int(m.group(1))))
+                m = re.fullmatch(r"/api/cues/(\d+)", p)
+                if m:
+                    return self._json(state.cues(int(m.group(1))))
                 if p == "/api/audio-file":
                     wanted = parse_qs(url.query).get("path", [""])[0]
                     return self._send_audio(wanted if state.can_preview(wanted) else None)

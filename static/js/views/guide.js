@@ -70,6 +70,42 @@ function zhContent() {
       ],
     },
     {
+      id: 'cues',
+      title: 'Hot Cue',
+      blocks: [
+        '試聽 Serato 中的歌曲時，播放列會顯示它的 8 個 Hot Cue，進度條上也會標出位置。',
+        {
+          list: [
+            '**波形**：播放列上方會顯示波形（按播放列的「波形」可以收起）。上面一條是整首歌，按一下或拖曳可以跳過去；下面是放大的波形，白線是正在播放的位置。顏色和 Serato 一樣：紅色是低音（大鼓、bass），綠色是中音（人聲、合成器），藍色是高音（hi-hat）。有 beatgrid 的歌會畫出每一拍，每小節一條較亮的線，並標出小節數，方便找樂句的開頭（通常是 8 或 16 小節）。',
+            '**在波形上移動**：拖曳波形或左右滑動可以前後移動，上下捲動或雙指開合可以放大縮小，按一下會把那個位置移到白線。在波形上按右鍵，可以直接在那個位置設 Hot Cue。',
+            '**設定**：聽到想要的位置時，按空的 cue 鍵（或 ⌥1–⌥8）。已設定的 cue 鍵按下去會從那裡播放，⇧ 按一下（或 ⌥⇧1–8）移除。',
+            '**對齊拍點**：「對拍」開著時，新的 cue 會對齊 Serato beatgrid 上最近的拍子，和 Serato 的 Quantize 相同。歌曲要先在 Serato 分析過才有 beatgrid；沒有 beatgrid 時 cue 會設在播放的位置。',
+            '**名稱、顏色、移動**：在 cue 鍵或進度條的標記上按右鍵。顏色使用 Serato Hot Cue 的 18 種顏色，新 cue 依位置使用 Serato 的預設顏色。',
+          ],
+        },
+        'Serato 播放大部分 MP3（檔頭有 LAME／Lavc 無縫播放資訊的）時，比 Mac 的播放器晚約 38 毫秒。Cratify 會自動換算，所以波形上的拍子、cue 的位置，以及憑耳朵設的 cue，在 Serato 裡都會落在同一個地方。',
+        `修改會先加入${q('tab.plan')}（虛線框＝還沒寫進 Serato），執行${q('common.applyToSeratoMenu')}時**寫進音樂檔**：Serato 的 Hot Cue 只存在音樂檔裡，載入歌曲時從檔案讀取。寫入前會先備份每個檔案，寫完會讀回檢查。如果套用前已在 Serato 中改過同一個 cue，該檔案不會寫入，以免覆蓋。`,
+      ],
+    },
+    {
+      id: 'grid',
+      title: '拍線（beatgrid）',
+      blocks: [
+        'Serato 分析過的歌曲有拍線：每一拍在哪裡，以及小節從哪一拍開始算。拍線偏掉時，可以在 Cratify 裡調整。',
+        {
+          list: [
+            '**打開**：試聽時按播放列的「拍線」（要顯示波形），波形左上角會出現工具。',
+            '**前後移動**：◀ ▶ 每按一下移動 1 毫秒，按住 ⇧ 一次 10 毫秒（鍵盤：⌥← ⌥→）。旁邊會顯示移動了多少，以及 BPM。整條拍線一起移動，速度不變。',
+            '**小節從這裡開始**：讓小節從播放線的位置開始。「對拍」開著時用最近的那一拍：拍點位置不動，只改從哪一拍開始算小節。關著時，拍線會移到剛好讓小節從播放線開始。在波形上按右鍵也可以。只能用在只有一個標記的拍線。',
+            '**拍線標記（變速）**：和 Serato 的拍線編輯器一樣，拍線由一個或多個「小節標記」組成，每個標記都是一個小節的開頭。速度會變的歌（現場錄音、老歌、中途變速的 remix），按「＋標記」（或在波形上按右鍵）在播放線附近的小節開頭加一個標記，加的時候拍點不動。拍線工具打開時，標記畫成粗線，波形底部有編號的把手。',
+            '**移動標記**：拖曳把手，或按一下把手選取標記，再用 ◀ ▶ 微調，或按「標記移到播放線」（先在波形上按一下大鼓開始的地方）。兩個標記之間的拍數不變，所以標記前後兩段會一段變快、一段變慢，工具列會顯示前後的 BPM；最後一個標記之後的速度不變。‹ › 跳到上一個／下一個標記。「刪除標記」刪掉選取的標記，旁邊的標記不動。按「標記 i/n ✕」回到移動整條拍線。',
+            '**怎樣算對齊**：拍線應該落在大鼓**剛開始變大**的地方，而不是最亮、最粗的地方（那是大鼓最響的時候，晚 10–20 毫秒）。Serato 自己的拍線也是這樣放，所以大部分的歌不需要調整。',
+          ],
+        },
+        `移動過的拍線會畫成橘色，表示還沒寫進 Serato。修改會先加入${q('tab.plan')}，執行${q('common.applyToSeratoMenu')}時寫進音樂檔：Serato 的拍線只存在檔案裡，資料庫只記 BPM。資料庫的 BPM 不會改：整條移動時速度不變，加了標記的拍線 Serato 自己也不改資料庫的 BPM。已設好的 Hot Cue 不會跟著拍線移動；之後開著「對拍」設的 cue 會對齊新的拍線。在 Serato 中鎖定（BPM lock）的拍線不能調整；套用前在 Serato 改過拍線的檔案不會寫入。`,
+      ],
+    },
+    {
       id: 'no-crate',
       title: '不在任何 crate 的歌曲',
       blocks: [
@@ -180,7 +216,7 @@ function zhContent() {
             '套用前的備份：`~/Cratify Backups/`',
           ],
         },
-        `Cratify 只在兩種情況下動到音樂檔：執行「丟到垃圾桶」或套用淘汰歌曲時，將檔案移到垃圾桶；以及套用${q('tab.songInfo')}的修改時，寫入曲風、Comment 與顏色標籤（先備份）。`,
+        `Cratify 只在兩種情況下動到音樂檔：執行「丟到垃圾桶」或套用淘汰歌曲時，將檔案移到垃圾桶；以及套用${q('tab.songInfo')}的修改或 Hot Cue 時，寫入曲風、Comment、顏色與 Hot Cue 標籤（先備份）。`,
         `**音樂資料夾**：${q('tab.folders')}只掃描指定的資料夾，遺失的檔案也會在這些資料夾與 ~/Music 中搜尋。首次啟動時會依 Serato 曲庫中歌曲的位置建議資料夾，之後可在${q('tab.folders')}右上角的「音樂資料夾」修改。`,
       ],
     },
@@ -246,6 +282,42 @@ function enContent() {
         'Select a song and press Space. New songs **start at 30%** because DJ edits have long intros; change this in the player bar.',
         'Q returns to the start, W E R jump to 25% / 50% / 75%, and ← → skip 10 s (30 s with ⇧).',
         { tip: 'Previews play through the Mac’s default audio output. During a set, make sure previews do not reach the speakers.' },
+      ],
+    },
+    {
+      id: 'cues',
+      title: 'Hot cues',
+      blocks: [
+        'While a Serato song is previewing, the player bar shows its 8 hot cues, and the progress bar marks where they are.',
+        {
+          list: [
+            '**Waveform**: above the player bar (the WAVE button hides it). The top strip is the whole song: click or drag to jump. Below it is a zoomed waveform; the white line is where the song is. Colors are as in Serato: red is bass (kick, bass line), green the mids (vocals, synths), blue the highs (hats). Songs with a beatgrid show every beat, a brighter line each bar and the bar numbers, so the start of a phrase (usually 8 or 16 bars) is easy to find.',
+            '**Moving on the waveform**: drag it or scroll sideways to move through the song, scroll up and down or pinch to zoom, click to bring that spot to the white line. Right-click the waveform to set a hot cue right there.',
+            '**Setting**: when you hear the spot, press an empty cue pad (or ⌥1–⌥8). A set pad plays from its cue; ⇧-click it (or ⌥⇧1–8) to remove it.',
+            '**Snapping to beats**: while SNAP is on, a new cue goes on the nearest beat of Serato’s beatgrid, like Serato’s Quantize. A song has a beatgrid once Serato has analysed it; without one, the cue goes where the song is.',
+            '**Name, color, moving**: right-click a pad or a mark on the progress bar. Colors are Serato’s 18 hot cue colors; a new cue gets Serato’s default color for its pad.',
+          ],
+        },
+        'Serato plays most MP3s (those with a LAME or Lavc gapless header) about 38 ms later than the Mac’s player does. Cratify converts between the two, so the beats on the waveform, the cue positions and a cue set by ear all land in the same place in Serato.',
+        `Edits go into the ${qe('tab.plan')} first (a dashed outline: not in Serato yet). ${qe('common.applyToSeratoMenu')} **writes them into the music files**: Serato keeps hot cues only in the file and reads them when it loads the song. Each file is backed up first and read back after writing. If the same cue was changed in Serato before applying, that file is left alone instead of being overwritten.`,
+      ],
+    },
+    {
+      id: 'grid',
+      title: 'Beatgrid',
+      blocks: [
+        'A song Serato has analysed has a beatgrid: where each beat is, and which beat each bar starts on. When a grid is off, you can adjust it in Cratify.',
+        {
+          list: [
+            '**Opening**: while a song previews, press GRID in the player bar (with the waveform showing); tools appear at the waveform’s top left.',
+            '**Moving**: ◀ ▶ move the grid 1 ms per click, 10 ms with ⇧ (keys: ⌥← ⌥→). Next to them: how far it has moved, and the BPM. The whole grid moves; its tempo stays.',
+            '**Bar starts here**: start a bar at the playhead. With SNAP on, the nearest beat starts it: the beats stay where they are, only the bars are counted from there. With SNAP off, the grid moves so that a bar starts exactly at the playhead. The waveform’s right-click menu does the same. Only for grids with one marker.',
+            '**Bar markers (tempo changes)**: as in Serato’s beatgrid editor, a grid is made of one or more bar markers, each the start of a bar. For a song whose tempo drifts or changes (a live recording, an older song, a remix that changes speed), + Marker (or the waveform’s right-click menu) adds a marker at the bar start nearest the playhead; adding one leaves every beat where it is. While the grid tools are open, markers are drawn as strong lines with numbered handles at the bottom of the waveform.',
+            '**Moving a marker**: drag its handle, or click the handle to pick the marker and then use ◀ ▶, or Marker to playhead (click the waveform where the kick starts first). The beats between two markers stay the same, so the stretch before the marker gets faster and the one after it slower, or the other way round; the tools show the tempo on both sides. After the last marker the tempo stays. ‹ › go to the previous or next marker. Remove marker removes the picked one; the markers next to it stay. Marker i/n ✕ goes back to moving the whole grid.',
+            '**What lined up means**: a beat line belongs where the kick **starts to rise**, not on the brightest, widest part (that is the kick at its loudest, 10–20 ms later). Serato places its own grid that way, so most songs need no change.',
+          ],
+        },
+        `A grid moved in Cratify is drawn amber: it is not in Serato yet. Edits go into the ${qe('tab.plan')}; ${qe('common.applyToSeratoMenu')} writes them into the music files, the only place Serato keeps a beatgrid. Its database has the BPM, which stays as it is: moving the whole grid keeps the tempo, and Serato does not change it for a grid with markers either. Hot cues already set do not move with the grid; cues set with SNAP afterwards go on the new grid. A grid locked in Serato (BPM lock) cannot be moved, and a file whose grid was changed in Serato before applying is left alone.`,
       ],
     },
     {
@@ -354,7 +426,7 @@ function enContent() {
       title: 'Where data is stored',
       blocks: [
         { list: ['Plan, screening marks, notes and settings: `~/Library/Application Support/Cratify/`', 'Backups made before applying: `~/Cratify Backups/`'] },
-        `Cratify changes music files in two cases only: it moves files to the Trash on request or when an applied plan rejects a song, and it writes the genre, comment and color edited in ${qe('tab.songInfo')} into the files when the plan is applied (after backing them up).`,
+        `Cratify changes music files in two cases only: it moves files to the Trash on request or when an applied plan rejects a song, and it writes the genre, comment and color edited in ${qe('tab.songInfo')}, and hot cues, into the files when the plan is applied (after backing them up).`,
         `**Music folders**: ${qe('tab.folders')} scans only the selected folders, and missing files are searched for there and in ~/Music. On first launch, Cratify suggests folders based on where the songs in the Serato library are; change them with "Music folders" at the top right of ${qe('tab.folders')}.`,
       ],
     },

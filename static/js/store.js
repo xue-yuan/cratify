@@ -1,5 +1,5 @@
 // App state: snapshot (base) + staged plan. Every edit is a "change" holding ops.
-import { APPLY_SUPPORTED, applyPlan, baseName, buildBase, buildProfiles, classificationRules, cleanTag, colorKey, colorOf, dirOf, effectivePath, liveTracks, onOtherDrive, pathKey, tagOf } from './model.js';
+import { APPLY_SUPPORTED, applyPlan, baseName, buildBase, buildProfiles, classificationRules, cleanCue, cleanGrid, cleanTag, colorKey, colorOf, addGridMarker, cuesOf, dirOf, downbeatGrid, effectivePath, gridOf, gridShiftMs, liveTracks, moveGridMarker, removeGridMarker, onOtherDrive, pathKey, sameCue, sameGrid, shiftGrid, tagOf } from './model.js';
 import { describeQuality, suspicionOf } from './quality.js';
 import { prefs, toast } from './ui.js';
 import { _, _n } from './i18n.js';
@@ -36,6 +36,8 @@ export const api = {
   chooseFfmpeg: () => request('POST', '/api/ffmpeg/choose', {}),
   /** path: an ffmpeg to use, or null to find it on its own again. */
   setFfmpeg: (path) => request('PUT', '/api/ffmpeg', { path }),
+  /** A library song's hot cues and beatgrid, read from its file: { cues: [{ slot, ms, color, name }], grid, block, gridLocked, gridEditable, shiftMs, error? }. */
+  cues: (id) => request('GET', `/api/cues/${id}`),
   trash: (paths) => request('POST', '/api/trash', { paths }),
   untrash: (paths) => request('POST', '/api/untrash', { paths }),
 };
@@ -61,6 +63,7 @@ class Store {
     this.spectrumProgress = null; // { available, running, done, total }
     this.screen = { reject: new Set(), keep: new Set() }; // marks for files not in Serato (saved on the server)
     this.lastTrashed = []; // paths moved to the Trash in the last batch (for one-click restore)
+    this.fileCues = new Map(); // song id -> its file's hot cues and beatgrid (api.cues), read when the song is played
     this.notes = []; // [{ id, text, song: { id?, path, title, artist } | null, created, updated }] newest first (notes.json)
     this.notesError = null; // set when notes.json could not be read: saving is then refused, so nothing is lost
     this.ruleOverrides = {}; // crateId -> 'count' | 'skip' (saved on the server in rules.json)
@@ -425,6 +428,7 @@ class Store {
 
   // ---- after Apply to Serato: drop the written ops, carry settings over to the real crate ids ----
   async afterApply(newIds) {
+    this.fileCues.clear(); // Apply may have written cues into the files
     this.plan.changes = this.plan.changes
       .map((ch) => ({ ...ch, ops: ch.ops.filter((o) => !APPLY_SUPPORTED.has(o.type)) }))
       .filter((ch) => ch.ops.length);
@@ -722,6 +726,122 @@ class Store {
     }
     return ops;
   }
+  // ---- hot cues (setCue ops; Apply writes them into the music file, the only place Serato keeps them) ----
+  /** Read a song's cues and beatgrid from its file (again, so cues set in Serato meanwhile show). */
+  async loadCues(id) {
+    let data;
+    try {
+      data = await api.cues(id);
+    } catch (err) {
+      data = { cues: [], grid: null, block: false, error: err.message };
+    }
+    this.fileCues.set(id, data);
+    return data;
+  }
+  /** The song's hot cues after the plan (slot → { ms, color, name }), once its file was read. */
+  cuesOf(id) {
+    return cuesOf(this.eff, id, this.fileCues.get(id)?.cues);
+  }
+  /** Stage cue `cue` ({ ms, color, name }; null = none) in `slot` of song `id`. "was" is what the file has, so
+   * Apply leaves the file alone if Serato changed that cue meanwhile. Returns the change, or null. */
+  setCue(id, slot, cue) {
+    const file = this.fileCues.get(id);
+    if (!file || file.error || !this.canTag(this.base.tracks.get(id))) return null;
+    const value = cue == null ? null : cleanCue(cue);
+    if (cue != null && !value) return null;
+    if (sameCue(this.cuesOf(id).get(slot) ?? null, value)) return null;
+    const had = file.cues.find((c) => c.slot === slot);
+    const was = had ? { ms: had.ms, color: had.color, name: had.name || '' } : null;
+    return this.commit({ fromOp: true }, [{ type: 'setCue', asset: id, slot, value, was }]);
+  }
+
+  // ---- the beatgrid (setGrid ops; Apply writes it into the music file, as the cues) ----
+  /** The song's beatgrid after the plan (Serato's time), once its file was read; null without one. */
+  gridOf(id) {
+    return gridOf(this.eff, id, this.fileCues.get(id)?.grid);
+  }
+  /** Why the song's beatgrid cannot be moved here, or null when it can. */
+  gridBlocked(id) {
+    const file = this.fileCues.get(id);
+    if (!file) return _('cues.reading');
+    if (file.error) return file.error;
+    if (!this.canTag(this.base.tracks.get(id))) return _('cues.notEditable');
+    if (!file.grid) return _('grid.none');
+    if (file.gridLocked) return _('grid.locked');
+    if (!file.gridEditable) return _('grid.unknownLayout');
+    return null;
+  }
+  /**
+   * Stage beatgrid `grid` for song `id`. "was" is the grid its file has, so Apply leaves the file alone if Serato
+   * changed it meanwhile. merge: what kind of edit this is ('shift', 'marker:2'…): edits of the same kind made one
+   * after another are one change (one undo), and one that ends where that change started takes it away.
+   */
+  setGrid(id, grid, { silent = true, merge = null } = {}) {
+    const file = this.fileCues.get(id);
+    const value = cleanGrid(grid);
+    if (this.gridBlocked(id) || !value || sameGrid(value, this.gridOf(id))) return null;
+    const last = this.plan.changes.at(-1);
+    const run = this.gridRun;
+    const key = merge && `${id}:${merge}`;
+    if (key && run?.change === last && run.key === key && last.ops.length === 1 && sameGrid(last.ops[0].was, file.grid)) {
+      if (sameGrid(value, run.before)) {
+        this.plan.changes.pop(); // back to where that change started
+        this.gridRun = null;
+      } else last.ops[0] = { ...last.ops[0], value };
+      this.recompute();
+      this.persist();
+      return last;
+    }
+    const before = this.gridOf(id);
+    const change = this.commit({ fromOp: true }, [{ type: 'setGrid', asset: id, value, was: file.grid }], { silent });
+    this.gridRun = key && change ? { change, key, before } : null;
+    return change;
+  }
+  /** Move the song's whole beatgrid `ms` later (earlier when negative). */
+  nudgeGrid(id, ms) {
+    const file = this.fileCues.get(id);
+    const now = this.gridOf(id);
+    if (!file?.grid || !now) return null;
+    // Just moved so far: count from where the file has it, so that moving back gives exactly that again.
+    const moved = gridShiftMs(now, file.grid);
+    if (moved == null) return this.setGrid(id, shiftGrid(now, ms / 1000), { merge: 'shift' });
+    const offset = Math.round((moved + ms) * 10) / 10;
+    return this.setGrid(id, offset ? shiftGrid(file.grid, offset / 1000) : file.grid, { merge: 'shift' });
+  }
+  /** Add a bar marker at the bar start nearest to `sec` (Serato's time). Returns the marker's index (also when
+   * one was already there), or null. */
+  addGridMarker(id, sec) {
+    const got = addGridMarker(this.gridOf(id), sec);
+    if (!got || this.gridBlocked(id)) return null;
+    if (got.grid !== this.gridOf(id) && !this.setGrid(id, got.grid, { silent: false })) return null;
+    return got.at;
+  }
+  /** Move bar marker `i` of the song's beatgrid to `pos` (Serato's time); moves of one marker one after another
+   * (a drag, ◀ ▶) are one change. */
+  moveGridMarker(id, i, pos) {
+    const grid = moveGridMarker(this.gridOf(id), i, pos);
+    return grid ? this.setGrid(id, grid, { merge: `marker:${i}` }) : null;
+  }
+  /** Move bar marker `i` `ms` later (earlier when negative). */
+  nudgeGridMarker(id, i, ms) {
+    const m = this.gridOf(id)?.[i];
+    return m ? this.moveGridMarker(id, i, m.pos + ms / 1000) : null;
+  }
+  /** Remove bar marker `i` of the song's beatgrid (see removeGridMarker). */
+  removeGridMarker(id, i) {
+    const grid = removeGridMarker(this.gridOf(id), i);
+    return grid ? this.setGrid(id, grid, { silent: false }) : null;
+  }
+  /** Make a bar of the song's (one-tempo) beatgrid start at `sec`, Serato's time. */
+  setDownbeat(id, sec) {
+    const grid = downbeatGrid(this.gridOf(id), sec);
+    return grid ? this.setGrid(id, grid, { silent: false }) : null;
+  }
+  /** Take back the planned beatgrid moves of the song. */
+  revertGrid(id) {
+    return this.revertOps((op) => op.type === 'setGrid' && op.asset === id);
+  }
+
   /** Take back the planned genre / comment / color edits of these songs (field: 'genre', 'comments', 'color', or all). */
   revertTags(ids, field = null) {
     const set = new Set(ids);

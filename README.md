@@ -137,9 +137,29 @@ Song info lists every song in the library with its color, genre and comment. On 
 - **Other views**: press `G` in Sort, or on selected songs in Crates, to open the edit window; in Sort's song details a click on the genre or comment does the same.
 - **Colors**: the colors of Serato's track color picker (18 colors and grey), shown as in the picker. In Song info, switch the left side to Color to see how many songs have each color and to drag songs onto one. Select songs and press Enter in the Color column, click a song's color dot, or press `C` in Sort and Crates: a palette opens (arrow keys and Enter, or a click). Delete removes the color. The edit window has a color row too. In Sort and Crates, colored songs show a stripe in their color, as in Serato.
 
-Edits go into the plan and are written by Apply to Serato: into Serato's library database, and into the music files themselves. Serato reads a song's genre, comment and color from its file whenever it loads the song on a deck and replaces what its library has (checked on a real library), so an edit kept only in the database would be undone. Apply therefore writes them into the file as Serato's own edits do: genre and comment in the file's tags (ID3 for MP3, WAV and AIFF; the iTunes-style tags of M4A), and the color in Serato's own data inside the file. Only these fields change; the audio is not touched. Each file is first cloned into the backup of that apply (an APFS clone takes no extra space), written, and read back; a file that does not read back as written is put back from its clone, and if the database write fails, every written file is put back. "Restore the backup from before the last apply" restores those files too. Files that cannot be written safely (FLAC, a file without a tag, a tag area with too little room, an unknown tag layout) are left as they are and listed after the apply: Serato may change those songs back when it loads them. A file Serato has not analysed yet has no Serato data, so its color stays in the library only until it is analysed and colored again.
+Edits go into the plan and are written by Apply to Serato: into Serato's library database, and into the music files themselves. Serato reads a song's genre, comment and color from its file whenever it loads the song on a deck and replaces what its library has (checked on a real library), so an edit kept only in the database would be undone. Apply therefore writes them into the file as Serato's own edits do: genre and comment in the file's tags (ID3 for MP3, WAV and AIFF; the iTunes-style tags of M4A), and the color in Serato's own data inside the file. Only these fields change; the audio is not touched. Each file is first cloned into the backup of that apply (an APFS clone takes no extra space), written, and read back; a file that does not read back as written is put back from its clone, and if the database write fails, every written file is put back. "Restore the backup from before the last apply" restores those files too. An M4A file whose tag area has too little room is written again with more room, as Serato does: the audio data moves, and the file's table of where the audio is moves with it. Files that cannot be written safely (FLAC, a file without a tag, a WAV or AIFF whose tag chunk is full, an unknown tag layout) are left as they are and listed after the apply: Serato may change those songs back when it loads them. A file Serato has not analysed yet has no Serato data, so its color stays in the library only until it is analysed and colored again.
 
 For lists that Serato shows sorted by color, Apply also updates Serato's cached sort order, so a recolored song appears in its new place. Each edit remembers the value Serato had; if Serato's value is different by the time of applying (the song was edited in Serato meanwhile), nothing is written and the plan reports it.
+
+### Hot cues
+
+While a Serato song is previewing, the player bar shows its eight hot cues as pads, and the progress bar marks where they are. Above the player bar, a waveform shows the whole song and a zoomed view that scrolls past the playhead, colored like Serato's (bass red, mids green, highs blue), with the song's beatgrid, bar numbers and cues: drag it or scroll sideways to move, scroll up and down to zoom, right-click to set a cue on the spot. The WAVE button hides it. The page decodes the song itself, so the waveform needs no ffmpeg. Press an empty pad (or `⌥1`–`⌥8`) to set a cue where the song is; press a set pad to play from its cue, and ⇧-click it (or `⌥⇧1`–`⌥⇧8`) to remove it. Right-click a pad or a mark to name the cue, change its color (Serato's 18 hot cue colors) or move it to where the song is now. A new cue gets Serato's default color for its pad.
+
+With **SNAP** on (the default), a new cue goes on the nearest beat of the song's Serato beatgrid, like Serato's Quantize. A song has a beatgrid once Serato has analysed it; without one, the cue goes exactly where the preview is.
+
+Serato plays an MP3 that starts with a gapless (Xing / Info) header, as LAME and ffmpeg write, about 38 ms later than macOS's decoder does: measured on a real library, Serato's beatgrid sits that much behind the first sound of such songs and not of others, and DJs moving cues out of Serato report the same. Cratify converts between the two timelines, so the waveform's beats, the cue marks and a cue set by ear line up with Serato. M4A files measured the same in both.
+
+Serato keeps hot cues only in the music file (its database has no place for them) and reads them whenever it loads the song, so Apply writes cue edits into the file, in Serato's own data there (and in the older copy of the first five cues that some files carry, which Serato keeps in step). A file Serato has never written cues into gets the same data Serato starts with. Files are backed up and read back as described above. Each edit remembers what the file had in that cue; if the cue was changed in Serato before applying, that file is left alone and listed after the apply. Edits not yet applied show with a dashed outline.
+
+### Beatgrid
+
+**GRID** in the player bar (while the waveform shows) opens tools for moving the song's beatgrid: `◀` `▶` move the whole grid 1 ms at a time (10 ms with ⇧; `⌥←` `⌥→` on the keyboard), and **Bar starts here** starts a bar at the playhead. With SNAP on, the nearest beat starts the bar, so the beats stay where they are and only the bar count changes; with SNAP off, the grid moves so that a bar starts exactly there. The waveform's right-click menu has the same item. Moving the whole grid never changes its tempo, so the BPM Serato lists stays right; Bar starts here needs a grid with one marker.
+
+For songs whose tempo drifts or changes, a grid can have several **bar markers**, as in Serato's beatgrid editor: each marker starts a bar, and the beats between two markers are spread evenly. **+ Marker** (or the waveform's right-click menu) adds one at the bar start nearest the playhead, which leaves every beat where it is. While GRID is on, markers are drawn as strong lines with numbered handles at the bottom of the waveform. Drag a handle to move its marker, or click it to pick the marker and then use `◀` `▶` or **Marker to playhead**; `‹` `›` step from marker to marker. The beats between markers stay, so moving one makes the stretch on one side faster and on the other slower (the tools show both tempos); after the last marker the tempo stays. **Remove marker** removes the picked marker and leaves its neighbours where they are. Serato's database keeps the song's BPM as it was, as Serato does when it edits a grid with markers.
+
+A beat line belongs where the kick starts to rise, not on the brightest part of the waveform (the kick at its loudest, 10 to 20 ms later); Serato places its own grids that way, so most songs need no change.
+
+Like hot cues, the beatgrid lives only in the music file (Serato's database keeps the BPM and whether the grid is locked), so Apply writes it there, backed up and read back the same way. A grid moved in Cratify is drawn amber until it is applied. Hot cues already set do not move with the grid. A grid locked in Serato cannot be moved, and a file whose grid was changed in Serato before applying is left alone.
 
 ## Apply to Serato
 
@@ -147,7 +167,7 @@ For lists that Serato shows sorted by color, Apply also updates Serato's cached 
 
 1. It checks that Serato DJ is not running (by executable name) and that no process has the databases open.
 2. It applies the whole plan to a private copy of the databases. Any error stops the process before Serato is touched.
-3. It backs up `master.sqlite` and `root.sqlite` to a timestamped folder in `~/Cratify Backups/`, together with clones of the music files whose genre, comment or color it writes (see [Genre, comment and color](#genre-comment-and-color)); then it writes those files and reads them back.
+3. It backs up `master.sqlite` and `root.sqlite` to a timestamped folder in `~/Cratify Backups/`, together with clones of the music files whose genre, comment, color, hot cues or beatgrid it writes (see [Genre, comment and color](#genre-comment-and-color), [Hot cues](#hot-cues) and [Beatgrid](#beatgrid)); then it writes those files and reads them back.
 4. It writes both databases in one transaction. Before committing, it verifies:
    - integrity and foreign keys
    - that master and root mirror each other
@@ -170,12 +190,13 @@ Supported actions:
 - add songs from disk to the library, optionally into a crate (see [Adding songs to Serato](#adding-songs-to-serato))
 - remove songs from the library, as Serato's ⌘⌫ does: crate memberships are removed and play history is kept. Files of rejected songs are moved to the Trash only after the database write is committed
 - set the genre, comment and color of songs (see [Genre, comment and color](#genre-comment-and-color))
+- set, move, name, recolor and remove hot cues, and move beatgrids, in the music files (see [Hot cues](#hot-cues) and [Beatgrid](#beatgrid))
 
 ## Safety
 
 - Serato DJ 4 keeps its library in `~/Library/Application Support/Serato/Library/`: `master.sqlite`, plus `root.sqlite` for the local drive. Serato 4 no longer reads the legacy `~/Music/_Serato_` files.
 - **Reading**: Cratify never opens Serato's live files. It copies them, checks that nothing changed during the copy, and works on that copy. This is safe while Serato is running.
-- **Writing**: Serato's database is written only by "Apply to Serato" (Serato closed; tested on a copy, backed up and verified). Music files are changed only to write the genres, comments and colors edited in Song info, by the same Apply, after cloning each file into its backup.
+- **Writing**: Serato's database is written only by "Apply to Serato" (Serato closed; tested on a copy, backed up and verified). Music files are changed only to write the genres, comments and colors edited in Song info and the hot cues and beatgrids set in the player, by the same Apply, after cloning each file into its backup.
 - **Network**: Cratify accepts connections only from this Mac.
 - **Your data**: the plan, screening marks, notes, settings and caches are kept in `~/Library/Application Support/Cratify/`, and the backups made before each apply in `~/Cratify Backups/`.
 
@@ -189,7 +210,9 @@ Serato DJ's library database is private and undocumented. Cratify's knowledge of
 
 - Folders scans only the music folders; the search for missing files covers them and `~/Music`. Folders in `~/Downloads`, `~/Documents` or `~/Desktop` trigger a macOS permission prompt on the first scan.
 - Songs added by Cratify are not analysed. Select them in Serato and choose "Analyze Files"; loading a song on a deck also analyses it.
-- Genres, comments and colors are written into MP3, WAV, AIFF and M4A files. FLAC files and files without a tag keep their old values in the file, which Serato may bring back when it loads them.
+- Genres, comments, colors and hot cues are written into MP3, WAV, AIFF and M4A files. FLAC files and files without a tag keep their old values in the file, which Serato may bring back when it loads them.
+- Hot cues are edited one song at a time while it previews; loops and Flips are kept as they are but cannot be edited.
+- A beatgrid's tempo changes only through its bar markers: there is no BPM field to type a new tempo into.
 - Only the local Serato Library is supported; streaming playlists are not shown.
 
 ## License

@@ -3,7 +3,7 @@
 // current crate names. Plans saved by older versions hold ready-made text (change.label, op.text);
 // that text is shown only where the data to rebuild it is missing.
 import { _, _n, has } from './i18n.js';
-import { cleanTag, colorLabel } from './model.js';
+import { cleanTag, colorLabel, cueTime, gridShiftMs, sameGridShape } from './model.js';
 
 /**
  * Context for naming things: { eff, changes, quality(assetId) → label }.
@@ -108,6 +108,10 @@ export function opText(ctx, op) {
       return _(op.field === 'genre' ? 'op.setGenre' : 'op.setComment', { track: track(op.asset), from: tagText(op.was), to: tagText(op.value) });
     case 'setColor':
       return _('op.setColor', { track: track(op.asset), from: colorLabel(op.was), to: colorLabel(op.value) });
+    case 'setCue':
+      return _('op.setCue', { slot: op.slot + 1, track: track(op.asset), from: cueText(op.was), to: cueText(op.value) });
+    case 'setGrid':
+      return _('op.setGrid', { track: track(op.asset), move: gridChangeText(op.value, op.was) });
     case 'importTrack': {
       if (op.crate == null) return _('op.import', { file: fileName(op.path) });
       return _('op.importInto', { file: fileName(op.path), crate: at.crate ?? op.crateName ?? crateName(ctx, op.crate) });
@@ -115,6 +119,31 @@ export function opText(ctx, op) {
     default:
       return op.text || op.type;
   }
+}
+
+/** A hot cue: "1:23.4", with its name if it has one ("1:23.4 Drop"), or "(none)". */
+export function cueText(cue) {
+  if (!cue) return _('cues.none');
+  return cue.name ? _('cues.named', { time: cueTime(cue.ms), name: cue.name }) : cueTime(cue.ms);
+}
+
+/**
+ * What happens to a beatgrid (`grid`, from `was`, the file's): how far it moves ("12.0 ms later", "1.250 s earlier",
+ * "as before"), or for bar markers added, removed or moved apart, how many markers it has or how many moved.
+ */
+export function gridChangeText(grid, was) {
+  const ms = gridShiftMs(grid, was);
+  if (ms != null) return gridMoveText(ms);
+  if (grid.length !== was.length) return _('grid.markersCount', { from: was.length, to: grid.length });
+  const moved = sameGridShape(grid, was) ? grid.filter((m, i) => Math.fround(m.pos) !== Math.fround(was[i].pos)).length : grid.length;
+  return _n(moved, 'grid.markersMoved');
+}
+
+/** How far a beatgrid moves: "12.0 ms later", "1.250 s earlier", or "as before". */
+export function gridMoveText(ms) {
+  if (!ms) return _('grid.moveNone');
+  const size = Math.abs(ms) >= 1000 ? _('grid.seconds', { s: (Math.abs(ms) / 1000).toFixed(3) }) : _('grid.ms', { ms: Math.abs(ms).toFixed(1) });
+  return _(ms > 0 ? 'grid.moveLater' : 'grid.moveEarlier', { size });
 }
 
 /** A genre or comment in quotes, or "(none)" for an empty one. */

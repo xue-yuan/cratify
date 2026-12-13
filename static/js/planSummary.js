@@ -2,8 +2,8 @@
 // Each group lists its items (one song, one duplicate merge, one crate edit…) so any of them can be undone alone.
 // Pure data: takes the plan's changes and the effective library, returns groups for the Plan view.
 import { _, _n } from './i18n.js';
-import { colorKey, colorLabel } from './model.js';
-import { reasonText, tagText } from './planText.js';
+import { colorKey, colorLabel, sameCue } from './model.js';
+import { cueText, gridChangeText, reasonText, tagText } from './planText.js';
 
 const STRUCTURE = ['createCrate', 'renameCrate', 'moveCrate', 'deleteCrate', 'mergeCrate'];
 
@@ -106,6 +106,10 @@ export function summarizePlan({ changes, eff, skip, trackLabel, opText, issues =
       // A song's genre (or comment) edits are one item: Serato's value → the last one.
       else if (op.type === 'setTag') addItem(groupFor(`tag:${op.field}`, { kind: op.field === 'genre' ? 'genre' : 'comment' }), `tag:${op.field}:${op.asset}`, ch.at, [op], { asset: op.asset, field: op.field });
       else if (op.type === 'setColor') addItem(groupFor('color', { kind: 'color' }), `color:${op.asset}`, ch.at, [op], { asset: op.asset });
+      // A song's hot cue edits are one item: each slot from what the file had to the last value.
+      else if (op.type === 'setCue') addItem(groupFor('cues', { kind: 'cues' }), `cues:${op.asset}`, ch.at, [op], { asset: op.asset });
+      // A song's beatgrid moves are one item: from where the file has it to the last position.
+      else if (op.type === 'setGrid') addItem(groupFor('grids', { kind: 'grids' }), `grid:${op.asset}`, ch.at, [op], { asset: op.asset });
       else if (op.type === 'importTrack') addItem(groupFor(`import:${op.crate ?? ''}`, { kind: 'import', crate: op.crate ?? null }), key, ch.at, [op]);
       else if (STRUCTURE.includes(op.type)) {
         const kind = op.type === 'moveCrate' && op.reorder ? 'reorderCrate' : op.type;
@@ -143,8 +147,31 @@ function colorChange(eff, it) {
   return [t ? (t.color ?? null) : (it.ops[0].was ?? null), to];
 }
 
+/** For a hot cue item: [{ slot, from, to }] by slot, from what the file had to the cue after the plan. */
+function cueChanges(eff, it) {
+  const bySlot = new Map();
+  for (const op of it.ops) if (!bySlot.has(op.slot)) bySlot.set(op.slot, op.was ?? null);
+  const after = eff.cues.get(it.asset);
+  return [...bySlot]
+    .sort((a, b) => a[0] - b[0])
+    .map(([slot, from]) => ({ slot, from, to: after?.has(slot) ? after.get(slot) : (it.ops.findLast((o) => o.slot === slot).value ?? null) }));
+}
+
+/** For a beatgrid item: what changes, from what the file had to the grid after the plan. */
+function gridChange(eff, it) {
+  return gridChangeText(eff.grids.get(it.asset) ?? it.ops.at(-1).value, it.ops[0].was);
+}
+
 function itemText(g, it, trackLabel, opText, eff) {
   switch (g.kind) {
+    case 'grids':
+      return _('summary.gridOf', { track: trackLabel(it.asset), move: gridChange(eff, it) });
+    case 'cues': {
+      const parts = cueChanges(eff, it).map(({ slot, from, to }) =>
+        sameCue(from, to) ? _('summary.cueBack', { slot: slot + 1 }) : _('summary.cueChange', { slot: slot + 1, to: cueText(to) }),
+      );
+      return _('summary.cuesOf', { track: trackLabel(it.asset), changes: parts.join(' · ') });
+    }
     case 'color': {
       const [from, to] = colorChange(eff, it);
       if (colorKey(from) === colorKey(to)) return _('summary.tagBack', { track: trackLabel(it.asset), value: colorLabel(to) });
@@ -226,6 +253,10 @@ function groupTitle(g, items, eff) {
       const shown = top.slice(0, 3).map(([v, k]) => `${v} ${k}`).join(' · ');
       return { title: _n(n, 'summary.colorsChanged'), meta: `→ ${shown}${top.length > 3 ? _n(top.length - 3, 'summary.moreValues') : ''}` };
     }
+    case 'cues':
+      return { title: _n(n, 'summary.cuesChanged'), meta: _('summary.cuesNote') };
+    case 'grids':
+      return { title: _n(n, 'summary.gridsChanged'), meta: _('summary.cuesNote') };
     case 'comment': {
       const cleared = items.filter((it) => !tagChange(eff, it)[1]).length;
       return { title: _n(n, 'summary.commentsChanged'), meta: cleared ? _n(cleared, 'summary.commentsCleared') : '' };

@@ -71,5 +71,9 @@ for (const c of CASES.cases) {
       assert.deepEqual({ genre: tagOf(eff, t, 'genre'), comments: tagOf(eff, t, 'comments') }, fields, `genre and comment of ${song}`);
     }
     for (const [song, color] of Object.entries(c.colors || {})) assert.equal(colorOf(eff, lib.base.tracks.get(lib.songIds.get(song))), color, `color of ${song}`);
+    for (const [song, cues] of Object.entries(c.cues || {})) {
+      assert.deepEqual(Object.fromEntries([...(eff.cues.get(lib.songIds.get(song)) || [])].map(([slot, cue]) => [String(slot), cue])), cues, `hot cues of ${song}`);
+    }
+    for (const [song, grid] of Object.entries(c.grids || {})) assert.deepEqual(eff.grids.get(lib.songIds.get(song)), grid, `beatgrid of ${song}`);
   });
 }
