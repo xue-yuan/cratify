@@ -9,8 +9,16 @@ const listeners = new Set();
 const tickers = new Set(); // called as the song moves on or jumps (the waveform when paused)
 let bar;
 // Where a newly started preview begins (fraction of the song): DJ edits have long intros.
-const START_CHOICES = [0, 0.2, 0.3, 0.4, 0.5];
+export const START_CHOICES = [0, 0.2, 0.3, 0.4, 0.5];
 let startAt = prefs.get('player.startAt', 0.3);
+if (!START_CHOICES.includes(startAt)) startAt = 0.3;
+/** Where new previews start (a fraction of the song); set in Settings. */
+export const previewStart = {
+  get: () => startAt,
+  set(f) {
+    prefs.set('player.startAt', (startAt = f));
+  },
+};
 let pendingSeek = null; // { key, fraction } or { key, seconds }, applied once the new file's duration is known
 // A gesture's short pause (dragging or scrolling through the waveform): the song is paused only so it can be moved
 // silently, and plays on when the gesture ends. To the user it is still playing, so Space or ▶ meanwhile means
@@ -181,22 +189,9 @@ export function mountPlayerBar(host) {
     oninput: (e) => (audio.volume = Number(e.target.value)),
   });
   vol.value = String(audio.volume);
-  const start = h(
-    'select',
-    {
-      class: 'input input-sm player-start',
-      title: _('player.startPoint'),
-      onchange: (e) => {
-        prefs.set('player.startAt', (startAt = Number(e.target.value)));
-        e.target.blur(); // give the keyboard shortcuts back
-      },
-    },
-    START_CHOICES.map((f) => h('option', { value: String(f) }, f ? _('player.startAt', { pct: Math.round(f * 100) }) : _('player.startAtBeginning'))),
-  );
-  start.value = String(START_CHOICES.includes(startAt) ? startAt : 0.3);
   els.cues = h('div', { class: 'player-cues' });
   els.wave = h('div', { class: 'player-wave' });
-  host.append(els.btn, els.title, els.track, els.time, els.cues, els.wave, start, vol);
+  host.append(els.btn, els.title, els.track, els.time, els.cues, els.wave, vol);
   renderBar();
   return { progress: els.track, cues: els.cues, wave: els.wave };
 }

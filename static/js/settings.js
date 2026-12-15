@@ -1,7 +1,8 @@
 // Settings (gear button, ⌘, and the Mac app's Cratify › Settings…): which ffmpeg is used, the music
-// folders and the language. Each change is saved as soon as it is made; there is no Save button.
+// folders, where previews start and the language. Each change is saved as soon as it is made; there is no Save button.
 import { _, lang, setLang } from './i18n.js';
 import { editMusicFolders, getMusicFolders } from './musicFolders.js';
+import { previewStart, START_CHOICES } from './player.js';
 import { api, store } from './store.js';
 import { clear, fmt, h, modal, toast } from './ui.js';
 
@@ -160,6 +161,26 @@ export async function openSettings() {
     ),
   );
 
+  // ---------- previews: where a new song starts (it used to be a menu in the player bar) ----------
+  const startEl = h(
+    'div',
+    { class: 'segmented' },
+    START_CHOICES.map((f) => {
+      const btn = h(
+        'button',
+        {
+          class: `seg ${previewStart.get() === f ? 'is-active' : ''}`,
+          onclick: () => {
+            previewStart.set(f);
+            for (const b of startEl.children) b.classList.toggle('is-active', b === btn);
+          },
+        },
+        f ? `${Math.round(f * 100)}%` : _('player.startAtBeginning'),
+      );
+      return btn;
+    }),
+  );
+
   const section = (title, explanation, body) =>
     h('section', { class: 'settings-section' }, h('h3', {}, title), explanation ? h('p', { class: 'muted small' }, explanation) : null, body);
 
@@ -172,6 +193,7 @@ export async function openSettings() {
     body: [
       section('ffmpeg', _('settings.ffmpegExplanation'), ffmpegEl),
       section(_('folderSettings.title'), _('settings.foldersExplanation'), foldersEl),
+      section(_('settings.previewTitle'), _('settings.previewExplanation'), startEl),
       section(_('settings.langTitle'), null, langEl),
     ],
     // Focus on Done, so Return closes the dialog instead of pressing the first button (a language).

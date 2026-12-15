@@ -4,7 +4,7 @@ import { player } from '../player.js';
 import { qualityBadge, qualityScore } from '../quality.js';
 import { showSpectrum, spectrumAvailable } from '../spectrogram.js';
 import { api, store } from '../store.js';
-import { clear, confirmDialog, fmt, h, prefs, toast } from '../ui.js';
+import { clear, confirmDialog, fmt, h, info, prefs, toast } from '../ui.js';
 import { _, _n } from '../i18n.js';
 import { reasonText } from '../planText.js';
 
@@ -115,23 +115,21 @@ export function createCleanupView({ navigate }) {
     const head = h(
       'div',
       { class: 'cleanup-intro' },
-      h(
-        'p',
-        {},
-        _n(list.length, 'cleanup.missingIntro'),
-        _('cleanup.mergeExplanation'),
-      ),
-      scanning ? h('p', { class: 'muted' }, _('common.scanning')) : null,
       scanError ? h('p', { class: 'notice notice-danger' }, _('common.scanFailed', { error: scanError })) : null,
-      candidates
-        ? h(
-            'div',
-            { class: 'toolbar' },
-            h('button', { class: 'btn btn-primary', disabled: !single.length, onclick: () => resolveAll(single) }, _n(single.length, 'cleanup.applyAllUnique')),
-            h('button', { class: 'btn', disabled: !none.length, onclick: () => removeAll(none) }, _n(none.length, 'cleanup.removeWithoutCandidate')),
-            h('button', { class: 'btn btn-ghost', onclick: scan }, _('cleanup.scanAgain')),
-          )
-        : null,
+      h(
+        'div',
+        { class: 'toolbar' },
+        candidates
+          ? [
+              h('button', { class: 'btn btn-primary', disabled: !single.length, onclick: () => resolveAll(single) }, _n(single.length, 'cleanup.applyAllUnique')),
+              h('button', { class: 'btn', disabled: !none.length, onclick: () => removeAll(none) }, _n(none.length, 'cleanup.removeWithoutCandidate')),
+              h('button', { class: 'btn btn-ghost', onclick: scan }, _('cleanup.scanAgain')),
+            ]
+          : scanning
+            ? h('span', { class: 'muted' }, _('common.scanning'))
+            : null,
+        info([h('p', {}, _n(list.length, 'cleanup.missingIntro')), h('p', {}, _('cleanup.mergeExplanation'))]),
+      ),
     );
 
     // Unresolved first (those with a candidate on top), staged ones last.
@@ -308,13 +306,6 @@ export function createCleanupView({ navigate }) {
       'div',
       { class: 'cleanup-intro' },
       h(
-        'p',
-        {},
-        _('cleanup.duplicatesIntro'),
-        ' ',
-        _('cleanup.mergeAndTrashNote'),
-      ),
-      h(
         'div',
         { class: 'toolbar' },
         h(
@@ -345,6 +336,7 @@ export function createCleanupView({ navigate }) {
           }),
           _('cleanup.qualityDiffersOnly'),
         ),
+        info([h('p', {}, _('cleanup.duplicatesIntro')), h('p', {}, _('cleanup.mergeAndTrashNote'))]),
         store.dismissedDuplicates.size
           ? h('button', { class: 'btn btn-ghost btn-sm', onclick: () => store.clearDismissedDuplicates() }, _n(store.dismissedDuplicates.size, 'cleanup.showDismissedGroups'))
           : null,
@@ -591,7 +583,6 @@ export function createCleanupView({ navigate }) {
     const head = h(
       'div',
       { class: 'cleanup-intro' },
-      h('p', {}, _('cleanup.emptyIntro')),
       h(
         'div',
         { class: 'toolbar' },
@@ -604,6 +595,7 @@ export function createCleanupView({ navigate }) {
           },
         }, emptySelected.size === list.length && list.length ? _('cleanup.selectNone') : _('cleanup.selectAll')),
         h('button', { class: 'btn btn-sm btn-danger', disabled: !emptySelected.size, onclick: deleteSelected }, _('cleanup.deleteSelected', { n: emptySelected.size })),
+        info(_('cleanup.emptyIntro')),
       ),
     );
     const rows = list.map((id) =>

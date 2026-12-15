@@ -5,7 +5,7 @@
 // With GRID on, a toolbar moves the beatgrid (setGrid ops): a ms at a time, or so that a bar starts at the playhead;
 // and bar markers (tempo changes, as in Serato's beatgrid editor) are added, picked, dragged and removed.
 // The page decodes the file itself (Web Audio), so this needs no ffmpeg; a worker does the sums.
-import { cueMenu, cueMenuAt, cueOverlay, snapping } from './cuePads.js';
+import { cueMenu, cueMenuAt, cueOverlay, onSnapChange, snapping, snapToggle } from './cuePads.js';
 import { cssColor, gridBeats, gridBpm, gridShiftMs, gridStretch, moveGridMarker, nearestBeat } from './model.js';
 import { player } from './player.js';
 import { store } from './store.js';
@@ -28,6 +28,7 @@ let statusEl;
 let shown = prefs.get('player.waveform', true);
 let gridMode = false; // the beatgrid toolbar is open
 let gridTools; // its host
+let modesEl; // SNAP and GRID, at the top right of the zoomed view
 let zoom = Math.min(ZOOMS.length - 1, Math.max(0, prefs.get('wave.zoom', 2)));
 const cache = new Map(); // src -> { wave } | { error } | { loading: true }
 let raf = 0;
@@ -51,6 +52,7 @@ export function mountWaveform(host, toggleSlot) {
   main = h('canvas', { class: 'wave-main-canvas', title: _('wave.mainHint') });
   statusEl = h('div', { class: 'wave-status' });
   gridTools = h('div', { class: 'wave-grid-tools', hidden: true });
+  modesEl = h('div', { class: 'wave-modes' });
   const zoomBtn = (dir, label, title) =>
     h(
       'button',
@@ -65,7 +67,7 @@ export function mountWaveform(host, toggleSlot) {
   clear(
     panel,
     overview,
-    h('div', { class: 'wave-main' }, main, statusEl, gridTools, h('div', { class: 'wave-tools' }, zoomBtn(-1, '+', _('wave.zoomIn')), zoomBtn(1, '−', _('wave.zoomOut')))),
+    h('div', { class: 'wave-main' }, main, statusEl, gridTools, modesEl, h('div', { class: 'wave-tools' }, zoomBtn(-1, '+', _('wave.zoomIn')), zoomBtn(1, '−', _('wave.zoomOut')))),
   );
   new ResizeObserver(() => {
     fit(overview);
@@ -78,9 +80,38 @@ export function mountWaveform(host, toggleSlot) {
   player.onTick(redraw);
   store.subscribe(() => {
     renderGridTools(); // the grid moved, or read from the file
+    renderModes();
     redraw(); // cues edited, or read from the file
   });
+  onSnapChange(() => {
+    renderModes();
+    renderGridTools();
+  });
   update();
+}
+
+/** SNAP and GRID, at the zoomed view's top right (they used to sit in the player bar). */
+function renderModes() {
+  if (!modesEl) return;
+  const song = cueOverlay()?.id ?? null;
+  clear(
+    modesEl,
+    snapToggle('wave-mode'),
+    h(
+      'button',
+      {
+        class: `wave-mode ${gridMode ? 'is-on' : ''}`,
+        disabled: song == null,
+        title: song == null ? _('grid.notSerato') : _(gridMode ? 'grid.close' : 'grid.open'),
+        onmousedown: (e) => e.preventDefault(),
+        onclick: () => {
+          gridMode = !gridMode;
+          update();
+        },
+      },
+      _('grid.label'),
+    ),
+  );
 }
 
 /** Size a canvas's pixels to its box (sharp on Retina). */
@@ -102,7 +133,6 @@ function setZoom(i) {
 function update() {
   const cur = player.current;
   const visible = shown && !!cur;
-  const song = cueOverlay()?.id ?? null;
   clear(
     toggleHost,
     h(
@@ -119,23 +149,8 @@ function update() {
       },
       _('wave.label'),
     ),
-    visible
-      ? h(
-          'button',
-          {
-            class: `cue-snap wave-toggle ${gridMode ? 'is-on' : ''}`,
-            disabled: song == null,
-            title: song == null ? _('grid.notSerato') : _(gridMode ? 'grid.close' : 'grid.open'),
-            onmousedown: (e) => e.preventDefault(),
-            onclick: () => {
-              gridMode = !gridMode;
-              update();
-            },
-          },
-          _('grid.label'),
-        )
-      : null,
   );
+  renderModes();
   toggleHost.parentElement?.classList.toggle('has-wave', visible); // the player bar hides its progress bar
   if (panel.hidden === visible) {
     panel.hidden = !visible;

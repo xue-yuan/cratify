@@ -9,7 +9,7 @@ import { colorMenuItem, colorStripe, pickColor } from '../colors.js';
 import { showSpectrum, spectrumAvailable } from '../spectrogram.js';
 import { parseId, store } from '../store.js';
 import { openUnsortedEditor, unsortedReason } from '../unsorted.js';
-import { clear, confirmDialog, contextMenu, fmt, h, modal, prefs, promptDialog, revealInFinder, toast, VirtualList } from '../ui.js';
+import { clear, confirmDialog, contextMenu, fmt, h, info, menuButton, modal, prefs, promptDialog, revealInFinder, toast, VirtualList } from '../ui.js';
 import { _, _n } from '../i18n.js';
 
 let dragging = null; // { kind: 'crate', id } | { kind: 'tracks', ids, from }
@@ -50,9 +50,8 @@ export function createStructureView({ navigate } = {}) {
       h('button', { class: 'btn btn-sm', onclick: () => createCrate(store.eff.rootId) }, _('crates.addNew')),
       h('button', { class: 'btn btn-sm', onclick: openUnsortedEditor, title: _('crates.unsortedButtonTitle') }, _('common.unsortedButton')),
     ),
-    rootDrop,
+    rootDrop, // shown over the toolbar while a crate is dragged
     treeEl,
-    h('div', { class: 'tree-hint muted small' }, _('crates.dragHint')),
   );
 
   const headEl = h('div', { class: 'panel-head crate-head' });
@@ -158,8 +157,12 @@ export function createStructureView({ navigate } = {}) {
           dragging = { kind: 'crate', id };
           e.dataTransfer.effectAllowed = 'move';
           e.dataTransfer.setData('text/plain', eff.pathOf(id));
+          treePanel.classList.add('is-dragging-crate');
         },
-        ondragend: () => (dragging = null),
+        ondragend: () => {
+          dragging = null;
+          treePanel.classList.remove('is-dragging-crate');
+        },
       },
       h(
         'button',
@@ -425,12 +428,17 @@ export function createStructureView({ navigate } = {}) {
 
   function crateMenu(e, id) {
     if (selected !== id) selectCrate(id);
+    contextMenu(e, crateMenuItems(id));
+  }
+
+  /** What can be done with crate `id`: its right-click menu, and the ⋯ button above its songs. */
+  function crateMenuItems(id) {
     const eff = store.eff;
     const kids = (eff.children.get(id) || []).length;
     const songs = (eff.members.get(id) || []).length;
     const reason = unsortedReason(id);
     const auto = store.rules.auto.has(id);
-    contextMenu(e, [
+    return [
       navigate && songs
         ? {
             label: _('crates.sortThisCrate'),
@@ -468,7 +476,7 @@ export function createStructureView({ navigate } = {}) {
       kids ? { label: _('crates.collapseAllBelow'), action: () => expandAll(id, false) } : null,
       'sep',
       { label: _('crates.deleteMenu'), hint: 'Delete', danger: true, action: () => deleteCrate(id) },
-    ]);
+    ];
   }
 
   function trackMenu(e, t, i) {
@@ -524,48 +532,36 @@ export function createStructureView({ navigate } = {}) {
         'div',
         { class: 'crate-title' },
         h('h2', {}, eff.pathOf(selected)),
-        h('div', { class: 'muted small' }, `${_n(tracks.length, 'common.songs')} · ${_n(kids.length, 'common.childCrates')}`, notes.length ? ` · ${_('crates.pendingNotes', { notes: notes.join(_('sep.comma')) })}` : ''),
+        h(
+          'div',
+          { class: 'muted small' },
+          `${_n(tracks.length, 'common.songs')} · ${_n(kids.length, 'common.childCrates')}`,
+          notes.length ? ` · ${_('crates.pendingNotes', { notes: notes.join(_('sep.comma')) })}` : '',
+          unsortedTag(selected),
+          info([h('p', {}, _('crates.selectHint')), h('p', {}, _('crates.dragHint'))]),
+        ),
         (() => {
           const adding = [...eff.imports.values()].filter((i) => i.crate === selected).length;
           return adding ? h('div', { class: 'small import-pending' }, _n(adding, 'crates.pendingImports')) : null;
         })(),
       ),
-      h(
-        'div',
-        { class: 'toolbar' },
-        h('button', { class: 'btn btn-sm', onclick: () => renameCrate(selected), title: 'F2' }, _('common.rename')),
-        h('button', { class: 'btn btn-sm', onclick: () => createCrate(selected), title: 'N' }, _('common.newChildCrate')),
-        h('button', { class: 'btn btn-sm', onclick: () => moveDialog(selected) }, _('crates.moveMenu')),
-        h('button', { class: 'btn btn-sm', onclick: () => mergeDialog(selected) }, _('crates.mergeMenu')),
-        h('button', { class: 'btn btn-sm btn-danger-ghost', onclick: () => deleteCrate(selected), title: 'Delete' }, _('common.delete')),
-        unsortedToggle(selected),
-      ),
+      // its actions (rename, new child crate, move, merge, unsorted, delete…) as in its right-click menu
+      h('div', { class: 'toolbar' }, menuButton(_('crates.actions'), () => crateMenuItems(selected), { title: _('crates.actionsHint') })),
     );
     renderSelBar();
     vlist.setItems(tracks, h('div', { class: 'empty' }, kids.length ? _('crates.onlyChildCrates') : _('crates.emptyCrate')));
   }
 
-  function unsortedToggle(id) {
+  /** A tag when the crate counts as unsorted (its own setting or a parent's); switched in its ⋯ / right-click menu. */
+  function unsortedTag(id) {
     const reason = unsortedReason(id);
+    if (reason == null) return null;
     if (reason === 'inherited') {
       let top = id;
       while (store.rules.skip.has(store.eff.crates.get(top)?.parent)) top = store.eff.crates.get(top).parent;
       return h('span', { class: 'tag tag-unsorted', title: _('crates.inheritedFrom', { crate: store.eff.pathOf(top) }) }, _('crates.unsortedInherited'));
     }
-    const on = reason != null;
-    return h(
-      'label',
-      { class: 'check', title: _('crates.unsortedHint') },
-      h('input', {
-        type: 'checkbox',
-        checked: on,
-        onchange: (e) => {
-          const auto = store.rules.auto.has(id);
-          store.setClassifyOverride(id, e.target.checked ? (auto ? null : 'skip') : auto ? 'count' : null);
-        },
-      }),
-      _('crates.countsAsUnsorted'),
-    );
+    return h('span', { class: 'tag tag-unsorted', title: _('crates.unsortedHint') }, _('crates.countsAsUnsorted'));
   }
 
   function renderSelBar() {
@@ -582,7 +578,7 @@ export function createStructureView({ navigate } = {}) {
             h('button', { class: 'btn btn-sm btn-danger-ghost', onclick: removeSelected }, _('common.removeFromThisCrate')),
             h('button', { class: 'btn btn-ghost btn-sm', onclick: () => { selTracks.clear(); renderSelBar(); vlist.render(); } }, _('crates.deselect')),
           ]
-        : h('span', { class: 'muted small' }, _('crates.selectHint')),
+        : null,
     );
   }
 

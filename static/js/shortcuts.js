@@ -86,7 +86,7 @@ function rows() {
       [
         ['⌘Z', _('shortcuts.undoLastChange')],
         ['⌘R', _('shortcuts.reload')],
-        ['⌘1–9, ⌘0', _('shortcuts.switchTabs')],
+        ['⌘1–8', _('shortcuts.switchTabs')],
         ['⌘⇧] / ⌘⇧[', _('shortcuts.nextPreviousTab')],
         ['⌥1–8', _('shortcuts.hotCue')],
         ['⌥⇧1–8', _('shortcuts.removeHotCue')],

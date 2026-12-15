@@ -6,7 +6,7 @@
 // the app ever dies, via --exit-with-parent). The port is fixed so the page's saved settings
 // (localStorage is per origin) survive restarts.
 //
-// Also: a menu bar that runs page commands (Cratify › Settings… ⌘,; View: ⌘R reload, ⌘1–9 and ⌘⇧[ ⌘⇧] tabs) and follows
+// Also: a menu bar that runs page commands (Cratify › Settings… ⌘,; View: ⌘R reload, ⌘1–8 and ⌘⇧[ ⌘⇧] tabs) and follows
 // the page's language, the window's size and position remembered between launches, and the Dock icon badged with the
 // number of unapplied changes.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -27,17 +27,16 @@ use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, Webvie
 
 
 const PORT: u16 = 47615;
-// The page's tabs in order (ids as in static/js/main.js); the View menu binds them to ⌘1–9 and ⌘0.
-const VIEWS: [(&str, &str); 10] = [
+// The page's tabs in order, then Notes and the Guide (ids as NAV in static/js/main.js); the View menu binds them to
+// ⌘1–8. A tab with two views (New music, Cleanup) switches between them when chosen again.
+const VIEWS: [(&str, &str); 8] = [
     ("home", "tab.overview"),
-    ("folders", "tab.folders"),
-    ("inbox", "tab.sort"),
-    ("cleanup", "tab.cleanup"),
-    ("quality", "tab.quality"),
+    ("new", "tab.newMusic"),
     ("structure", "tab.crates"),
+    ("tags", "tab.songInfo"),
+    ("cleanup", "tab.cleanup"),
     ("plan", "tab.plan"),
     ("notes", "tab.notes"),
-    ("tags", "tab.songInfo"),
     ("guide", "tab.guide"),
 ];
 const DEFAULT_SIZE: (f64, f64) = (1440.0, 900.0);

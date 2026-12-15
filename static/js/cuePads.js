@@ -88,22 +88,7 @@ function render() {
       ),
     );
   }
-  const grid = store.gridOf(id);
-  const snapBtn = h(
-    'button',
-    {
-      class: `cue-snap ${snap && grid ? 'is-on' : ''}`,
-      disabled: !canEdit || !grid,
-      title: !grid && file && !file.error ? _('cues.noGrid') : _(snap ? 'cues.snapOn' : 'cues.snapOff'),
-      onmousedown: (e) => e.preventDefault(),
-      onclick: () => {
-        prefs.set('cues.snap', (snap = !snap));
-        render();
-      },
-    },
-    _('cues.snapLabel'),
-  );
-  clear(parts.cues, snapBtn, pads);
+  clear(parts.cues, pads);
 
   const d = player.duration;
   clear(
@@ -126,6 +111,36 @@ function render() {
           ),
         )
       : [],
+  );
+}
+
+const snapListeners = new Set();
+function setSnap(on) {
+  prefs.set('cues.snap', (snap = on));
+  render();
+  for (const fn of snapListeners) fn();
+}
+/** fn() when SNAP is switched on or off (the waveform's toggle shows it). */
+export const onSnapChange = (fn) => snapListeners.add(fn);
+
+/**
+ * SNAP, as a button for the waveform's tools (it used to sit before the pads): new cues and bar starts go on the
+ * nearest beat. Also in the pads' right-click menu, for when the waveform is hidden.
+ */
+export function snapToggle(cls) {
+  const id = playingSong();
+  const { file, canEdit } = id == null ? {} : stateOf(id);
+  const grid = id != null && store.gridOf(id);
+  return h(
+    'button',
+    {
+      class: `${cls} ${snap && grid ? 'is-on' : ''}`,
+      disabled: !canEdit || !grid,
+      title: !grid && file && !file.error ? _('cues.noGrid') : _(snap ? 'cues.snapOn' : 'cues.snapOff'),
+      onmousedown: (e) => e.preventDefault(),
+      onclick: () => setSnap(!snap),
+    },
+    _('cues.snapLabel'),
   );
 }
 
@@ -224,6 +239,8 @@ export function cueMenu(e, id, slot) {
     changed ? { label: _('cues.revert'), action: () => store.revertOps((op) => op.type === 'setCue' && op.asset === id && op.slot === slot) } : null,
     cue && canEdit ? 'sep' : null,
     cue && canEdit ? { label: _('cues.remove'), hint: '⇧', danger: true, action: () => store.setCue(id, slot, null) } : null,
+    canEdit && store.gridOf(id) ? 'sep' : null,
+    canEdit && store.gridOf(id) ? { label: `${snap ? '✓ ' : ''}${_('cues.snapMenu')}`, action: () => setSnap(!snap) } : null,
   ]);
 }
 

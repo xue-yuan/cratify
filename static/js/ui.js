@@ -339,3 +339,69 @@ export async function revealInFinder(path) {
     toast(_('common.couldNotOpen', { error: err.message }), { tone: 'danger' });
   }
 }
+
+/**
+ * A button that opens a menu (contextMenu's items) under itself: for actions a page used to show as a row of buttons.
+ * items: the list, or a function giving it when the menu opens.
+ */
+export function menuButton(label, items, { title, cls = 'btn btn-sm', ...props } = {}) {
+  const btn = h(
+    'button',
+    {
+      ...props,
+      class: cls,
+      title,
+      'aria-haspopup': 'menu',
+      onclick: () => {
+        const r = btn.getBoundingClientRect();
+        contextMenu({ preventDefault() {}, stopPropagation() {}, clientX: r.left, clientY: r.bottom + 4 }, typeof items === 'function' ? items() : items);
+      },
+    },
+    label,
+  );
+  return btn;
+}
+
+/**
+ * An "i" for help text that used to sit on the page all the time: clicked, the text opens next to it; another click,
+ * Esc, a click elsewhere or scrolling closes it. text: a string or nodes.
+ */
+export function info(text, { label = _('common.moreInfo') } = {}) {
+  const pop = h('div', { class: 'info-pop', role: 'note', hidden: true }, text);
+  const btn = h('button', { type: 'button', class: 'info-btn', 'aria-label': label, 'aria-expanded': 'false', onmousedown: (e) => e.preventDefault() }, 'i');
+  const wrap = h('span', { class: 'info' }, btn);
+  const onDown = (e) => {
+    if (!wrap.contains(e.target) && !pop.contains(e.target)) close();
+  };
+  const onKey = (e) => {
+    if (e.key !== 'Escape') return;
+    close();
+    e.stopPropagation();
+    e.preventDefault();
+  };
+  function close() {
+    if (pop.hidden) return;
+    pop.hidden = true;
+    pop.remove();
+    btn.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('mousedown', onDown, true);
+    document.removeEventListener('keydown', onKey, true);
+    document.removeEventListener('scroll', close, true);
+  }
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!pop.hidden) return close();
+    document.body.append(pop); // over everything, not clipped by a scrolling panel
+    pop.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    const b = btn.getBoundingClientRect();
+    const r = pop.getBoundingClientRect();
+    const left = Math.max(8, Math.min(b.left - 10, window.innerWidth - r.width - 8));
+    const below = b.bottom + 6 + r.height <= window.innerHeight - 8;
+    Object.assign(pop.style, { left: `${left}px`, top: `${below ? b.bottom + 6 : Math.max(8, b.top - 6 - r.height)}px` });
+    document.addEventListener('mousedown', onDown, true);
+    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('scroll', close, true);
+  });
+  return wrap;
+}

@@ -101,8 +101,24 @@ kbd {
 .tab:hover { background: var(--hover); color: var(--text); }
 .tab.is-active { background: var(--accent-soft); color: var(--accent); }
 .snapshot { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+/* a green dot: Cratify only reads Serato until Apply (the sentence is its tooltip) */
 .readonly-pill {
-  font-size: 12px; color: var(--ok); background: var(--ok-soft); padding: 3px 10px; border-radius: 999px; white-space: nowrap;
+  font-size: 10px; line-height: 1; color: var(--ok); background: var(--ok-soft); padding: 5px 6px; border-radius: 999px; white-space: nowrap; cursor: help;
+}
+/* the open tab with several views: its name, then a switch between them */
+.tab-group { cursor: default; padding: 3px 4px 3px 12px; gap: 8px; }
+.tab-group:hover { background: var(--accent-soft); color: var(--accent); }
+.tab-switch { display: inline-flex; gap: 2px; padding: 2px; border-radius: 6px; background: rgba(0, 0, 0, .22); }
+.tab-sub {
+  border: 0; background: transparent; color: var(--muted); padding: 3px 9px; border-radius: 5px; cursor: pointer; font: inherit; font-weight: 500; font-size: 13px;
+}
+.tab-sub:hover { color: var(--text); }
+.tab-sub.is-active { background: var(--accent); color: var(--accent-ink); }
+.btn-icon.is-active { background: var(--accent-soft); color: var(--accent); }
+.icon-note {
+  width: 15px; height: 15px; background: currentColor;
+  -webkit-mask: var(--note) center / contain no-repeat; mask: var(--note) center / contain no-repeat;
+  --note: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z'/%3E%3Cpath d='M14 3v6h6M8 13h8M8 17h5'/%3E%3C/svg%3E");
 }
 
 .main { position: relative; min-height: 0; }
@@ -286,11 +302,13 @@ select.input-sm { flex: none; min-width: 0; }
 .caret.is-leaf { cursor: default; }
 .tree-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tree-count { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* "drop here: top level": only while a crate is dragged, over the toolbar (nothing below moves) */
+.tree-panel { position: relative; }
 .tree-rootdrop {
-  margin: 0 12px 6px; padding: 5px; text-align: center; font-size: 11px; color: var(--muted);
-  border: 1px dashed var(--border); border-radius: 6px;
+  display: none; position: absolute; left: 12px; right: 12px; top: 10px; z-index: 5; padding: 8px; text-align: center; font-size: 12px; color: var(--muted);
+  border: 1px dashed var(--accent); border-radius: 6px; background: var(--panel);
 }
-.tree-hint { padding: 8px 12px; border-top: 1px solid var(--border-soft); }
+.is-dragging-crate .tree-rootdrop { display: block; }
 .crate-head { flex-direction: row; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
 .crate-head .toolbar { padding: 0; }
 .crate-title h2 { font-size: 16px; }
@@ -354,7 +372,7 @@ select.input-sm { flex: none; min-width: 0; }
 /* ---------- player ---------- */
 .player {
   grid-row: 4; /* the waveform's row above stays even while it is hidden */
-  display: grid; grid-template-columns: 38px minmax(120px, 320px) minmax(90px, 1fr) 90px auto auto auto 90px; align-items: center; gap: 14px;
+  display: grid; grid-template-columns: 38px minmax(120px, 320px) minmax(90px, 1fr) 90px auto auto 90px; align-items: center; gap: 14px;
   padding: 0 16px; border-top: 1px solid var(--border); background: var(--panel);
 }
 .player-btn { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); cursor: pointer; font-size: 11px; }
@@ -392,6 +410,15 @@ select.input-sm { flex: none; min-width: 0; }
 .wave-main-canvas { display: block; width: 100%; height: 100%; border-radius: 4px; background: #0b0d11; cursor: grab; touch-action: none; }
 .wave-status { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #8a93a3; font-size: 12px; pointer-events: none; }
 .wave-tools { position: absolute; right: 6px; top: 20px; display: flex; flex-direction: column; gap: 3px; }
+/* SNAP and GRID, left of the zoom buttons */
+.wave-modes { position: absolute; right: 32px; top: 20px; display: flex; gap: 4px; }
+.wave-mode {
+  height: 20px; padding: 0 7px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, .16); background: #15181e;
+  color: #cfd5df; font-size: 10px; font-weight: 600; letter-spacing: .02em; cursor: pointer;
+}
+.wave-mode:not(:disabled):hover { border-color: rgba(255, 255, 255, .4); }
+.wave-mode.is-on { color: #4cc2ff; border-color: #4cc2ff; background: #10293a; }
+.wave-mode:disabled { opacity: .4; cursor: default; }
 .wave-zoom {
   width: 20px; height: 20px; padding: 0; border-radius: 4px; border: 1px solid rgba(255, 255, 255, .16); background: rgba(21, 24, 30, .85);
   color: #cfd5df; font-size: 13px; line-height: 1; cursor: pointer;
@@ -399,7 +426,7 @@ select.input-sm { flex: none; min-width: 0; }
 .wave-zoom:hover { border-color: rgba(255, 255, 255, .4); }
 /* GRID: moving the beatgrid (under the cue flags, over the waveform's top left) */
 .wave-grid-tools {
-  position: absolute; left: 6px; top: 18px; max-width: calc(100% - 70px); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px 4px; border-radius: 5px;
+  position: absolute; left: 6px; top: 18px; max-width: calc(100% - 170px); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px 4px; border-radius: 5px;
   background: rgba(21, 24, 30, .9); border: 1px solid rgba(255, 255, 255, .14); color: #cfd5df; font-size: 11px;
 }
 .wave-grid-tools[hidden] { display: none; }
@@ -426,7 +453,7 @@ select.input-sm { flex: none; min-width: 0; }
 .player-wave { display: flex; gap: 4px; }
 .player-wave:empty { display: none; }
 /* while the waveform shows, its top strip does the progress bar's job: the title gets the room */
-.player.has-wave { grid-template-columns: 38px minmax(120px, 1fr) 0 90px auto auto auto 90px; }
+.player.has-wave { grid-template-columns: 38px minmax(120px, 1fr) 0 90px auto auto 90px; }
 .player.has-wave .player-progress { visibility: hidden; }
 .wave-toggle { margin-right: 0; }
 body:has(.wave:not([hidden])) .toast-host { bottom: 230px; }
@@ -508,16 +535,16 @@ body:has(.wave:not([hidden])) .toast-host { bottom: 230px; }
 .fdetail-head { padding: 14px 16px 6px; display: flex; flex-direction: column; gap: 10px; }
 .fdetail-title { display: flex; align-items: flex-start; gap: 12px; }
 .fdetail-title h2 { font-size: 16px; overflow-wrap: anywhere; }
-.fstats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+/* the folder's songs by status, one line of chips (click: only those) */
+.fstats { display: flex; flex-wrap: wrap; gap: 6px; }
 .fstat {
-  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center;
-  padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; text-align: left;
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--panel-2); cursor: pointer; font-size: 12px; color: var(--text);
 }
 .fstat:hover { border-color: var(--muted); }
-.fstat.is-active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.fstat.is-zero { opacity: .5; }
-.fstat .swatch { grid-row: 1 / 3; }
-.fstat-num { font-size: 18px; font-weight: 700; text-align: left; line-height: 1.15; }
+.fstat.is-active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.fstat.is-zero { display: none; }
+.fstat-num { font-weight: 700; }
 .fnote {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
   padding: 8px 12px; border-radius: 8px; font-size: 12px; background: var(--panel-2); color: var(--muted);
@@ -552,7 +579,6 @@ body:has(.wave:not([hidden])) .toast-host { bottom: 230px; }
 
 @media (max-width: 1100px) {
   .folders { grid-template-columns: 340px minmax(0, 1fr); }
-  .fstats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .fileRow { grid-template-columns: 10px 26px minmax(0, 1fr) minmax(0, 150px) 92px 58px; }
 }
 
@@ -658,7 +684,6 @@ button.ov-card:hover { border-color: var(--muted); }
 @media (max-width: 1280px) {
   .header { gap: 12px; }
   .tab { padding: 7px 9px; }
-  .readonly-text { display: none; } /* keep the green dot; the tooltip explains it */
   /* Sort: slimmer side panels and no genre column, so titles keep their room */
   .inbox { grid-template-columns: 200px minmax(0, 1fr) 320px; }
   .trow-inbox { grid-template-columns: 22px minmax(0, 1fr) 44px 40px 72px 44px; gap: 8px; }
@@ -666,9 +691,6 @@ button.ov-card:hover { border-color: var(--muted); }
   .structure { grid-template-columns: 280px minmax(0, 1fr); }
   .trow-crate { grid-template-columns: 22px minmax(0, 1fr) 44px 40px 72px 64px; gap: 8px; }
   .trow-crate > :nth-child(6) { display: none; }
-}
-@media (max-width: 1100px) {
-  .snap-time { display: none; }
 }
 
 /* ---------- context menu ---------- */
@@ -887,3 +909,17 @@ span.note-tag { cursor: default; }
 .set-install { display: grid; gap: 6px; margin-top: 10px; }
 .cmd-row { display: flex; align-items: center; gap: 8px; }
 .cmd { user-select: all; -webkit-user-select: all; padding: 5px 9px; font-size: 12.5px; }
+/* "i": help text that opens on demand (ui.info) */
+.info { display: inline-flex; vertical-align: middle; margin-left: 6px; }
+.info-btn {
+  width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 1px solid var(--border); background: none; color: var(--muted);
+  font: italic 600 11px/16px Georgia, serif; cursor: pointer; flex: none;
+}
+.info-btn:hover, .info-btn[aria-expanded="true"] { color: var(--text); border-color: var(--muted); }
+.info-pop {
+  position: fixed; z-index: 120; max-width: 440px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--panel); color: var(--text); font-size: 13px; font-weight: normal; line-height: 1.55; box-shadow: 0 8px 28px rgba(0, 0, 0, .35);
+  white-space: normal; text-align: left;
+}
+.info-pop p { margin: 0 0 6px; }
+.info-pop p:last-child { margin-bottom: 0; }

@@ -7,7 +7,7 @@ import { noteMark, noteMenuItem } from '../notes.js';
 import { chooseFfmpeg, installCommand } from '../settings.js';
 import { showSpectrum } from '../spectrogram.js';
 import { store } from '../store.js';
-import { clear, contextMenu, fmt, h, prefs, revealInFinder, toast, VirtualList } from '../ui.js';
+import { clear, contextMenu, fmt, h, info, prefs, revealInFinder, toast, VirtualList } from '../ui.js';
 import { _, _n } from '../i18n.js';
 
 const SPEEDS = [
@@ -182,8 +182,7 @@ export function createQualityView({ navigate } = {}) {
         h(
           'div',
           {},
-          h('h2', {}, _('quality.title')),
-          h('p', { class: 'muted small' }, _('quality.intro')),
+          h('h2', {}, _('quality.title'), info([h('p', {}, _('quality.intro')), h('p', {}, _('quality.disclaimer'))])),
         ),
         h(
           'div',
@@ -216,7 +215,6 @@ export function createQualityView({ navigate } = {}) {
               : h('span', { class: 'qc-done' }, _('quality.allChecked')),
             s?.lastRun ? h('span', { class: 'muted small' }, _('quality.lastCheck', { time: `${fmt.date(s.lastRun)} ${fmt.time(s.lastRun * 1000)}` })) : null,
           ),
-      h('div', { class: 'muted small qc-note' }, _('quality.disclaimer')),
     );
   }
 

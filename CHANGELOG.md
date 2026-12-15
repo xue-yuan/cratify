@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **A simpler layout**:
+  - Six tabs instead of ten (⌘1–⌘6): Folders and Sort are now **New music**, and Quality sits in **Cleanup** next to the library checks. While one of these two tabs is open, it shows a switch between its views; pressing its ⌘ number again switches too. Notes (⌘7) and the Guide (⌘8) are icons at the top right.
+  - Explanations that sat on every page are now behind a small **i** next to what they explain.
+  - Folders shows each count once.
+  - The player bar keeps the pads and WAVE. SNAP and GRID moved onto the waveform (SNAP is also in a pad's right-click menu), and where previews start moved to Settings.
+  - The language is in Settings only.
+  - Crates has one **Crate ▾** button for the crate's actions instead of a row of buttons, and its "drop here for the top level" area shows only while a crate is dragged.
+  - Plan shows one count; exporting and clearing are in its ⋯ menu.
 - **Type a BPM**: in GRID, click the BPM to type the beatgrid's tempo. With one bar marker it is the song's tempo (the marker stays where it is); with several, the tempo of the stretch at the playhead or after the picked marker. It changes the beatgrid only, not the BPM Serato lists in its library.
 - **Merging duplicates keeps hot cues**: the hot cues of the copies that leave go to the copy kept, into free pads, lined up on its timeline and beatgrid; cues it already has are not doubled. The duplicate rows show how many hot cues each copy has.
 - **Crate paths** read "Parent › Child". Crate names can contain "/" ("Dance / Bass"), so a path joined with " / " could not be told apart from deeper crates. Typing "Parent / Name" to create a crate still works.

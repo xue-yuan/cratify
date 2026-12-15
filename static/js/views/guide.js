@@ -35,6 +35,7 @@ function zhContent() {
             `**${_('tab.plan')}**：確認變更內容，結束 Serato DJ 後執行${q('common.applyToSeratoMenu')}。`,
           ],
         },
+        `上方有 6 個分頁（⌘1–⌘6）。「${_('tab.newMusic')}」和「${_('tab.cleanup')}」各有兩頁，打開時分頁裡會出現切換鈕，再按一次同一個 ⌘ 數字也能切換。${_('tab.notes')}（⌘7）和${_('tab.guide')}（⌘8）在右上角的圖示，語言和試聽起點在設定（⌘,）。各頁的說明文字收在旁邊的小「i」裡，按一下就會展開。`,
         { go: 'home' },
       ],
     },
@@ -64,7 +65,7 @@ function zhContent() {
       id: 'preview',
       title: '試聽',
       blocks: [
-        '選取歌曲後按空白鍵。新歌曲**從 30% 開始播放**（DJ 版本的前奏通常較長），可在播放列右側調整。',
+        '選取歌曲後按空白鍵。新歌曲**從 30% 開始播放**（DJ 版本的前奏通常較長），可在設定（⌘,）裡調整。',
         'Q 回到開頭，W E R 跳到 25% / 50% / 75%，← → 倒退或快轉 10 秒（按住 ⇧ 為 30 秒）。',
         { tip: '試聽使用 Mac 的預設音訊輸出。演出期間請確認試聽的聲音不會傳到現場音響。' },
       ],
@@ -79,7 +80,7 @@ function zhContent() {
             '**波形**：播放列上方會顯示波形（按播放列的「波形」可以收起）。上面一條是整首歌，按一下或拖曳可以跳過去；下面是放大的波形，白線是正在播放的位置。顏色和 Serato 一樣：紅色是低音（大鼓、bass），綠色是中音（人聲、合成器），藍色是高音（hi-hat）。有 beatgrid 的歌會畫出每一拍，每小節一條較亮的線，並標出小節數，方便找樂句的開頭（通常是 8 或 16 小節）。',
             '**在波形上移動**：拖曳波形或左右滑動可以前後移動，上下捲動或雙指開合可以放大縮小，按一下會把那個位置移到白線。在波形上按右鍵，可以直接在那個位置設 Hot Cue。',
             '**設定**：聽到想要的位置時，按空的 cue 鍵（或 ⌥1–⌥8）。已設定的 cue 鍵按下去會從那裡播放，⇧ 按一下（或 ⌥⇧1–8）移除。',
-            '**對齊拍點**：「對拍」開著時，新的 cue 會對齊 Serato beatgrid 上最近的拍子，和 Serato 的 Quantize 相同。歌曲要先在 Serato 分析過才有 beatgrid；沒有 beatgrid 時 cue 會設在播放的位置。',
+            '**對齊拍點**：波形右上角的「對拍」開著時（波形收起時在 pad 的右鍵選單），新的 cue 會對齊 Serato beatgrid 上最近的拍子，和 Serato 的 Quantize 相同。歌曲要先在 Serato 分析過才有 beatgrid；沒有 beatgrid 時 cue 會設在播放的位置。',
             '**名稱、顏色、移動**：在 cue 鍵或進度條的標記上按右鍵。顏色使用 Serato Hot Cue 的 18 種顏色，新 cue 依位置使用 Serato 的預設顏色。',
           ],
         },
@@ -94,7 +95,7 @@ function zhContent() {
         'Serato 分析過的歌曲有拍線：每一拍在哪裡，以及小節從哪一拍開始算。拍線偏掉時，可以在 Cratify 裡調整。',
         {
           list: [
-            '**打開**：試聽時按播放列的「拍線」（要顯示波形），波形左上角會出現工具。',
+            '**打開**：試聽時按波形右上角的「拍線」，波形左上角會出現工具。',
             '**前後移動**：◀ ▶ 每按一下移動 1 毫秒，按住 ⇧ 一次 10 毫秒（鍵盤：⌥← ⌥→）。旁邊會顯示移動了多少，以及 BPM。整條拍線一起移動，速度不變。',
             '**小節從這裡開始**：讓小節從播放線的位置開始。「對拍」開著時用最近的那一拍：拍點位置不動，只改從哪一拍開始算小節。關著時，拍線會移到剛好讓小節從播放線開始。在波形上按右鍵也可以。只能用在只有一個標記的拍線。',
             '**拍線標記（變速）**：和 Serato 的拍線編輯器一樣，拍線由一個或多個「小節標記」組成，每個標記都是一個小節的開頭。速度會變的歌（現場錄音、老歌、中途變速的 remix），按「＋標記」（或在波形上按右鍵）在播放線附近的小節開頭加一個標記，加的時候拍點不動。拍線工具打開時，標記畫成粗線，波形底部有編號的把手。',
@@ -131,7 +132,7 @@ function zhContent() {
         '**手動檢查步驟**：',
         {
           steps: [
-            `在歌曲上按右鍵 → ${q('common.spectrum')}（「分類新歌」右側與重複曲目的每一列也有${q('common.spectrum')}按鈕）。也可使用免費的 Spek，或 Audacity 的頻譜圖模式。`,
+            `在歌曲上按右鍵 → ${q('common.spectrum')}（「新歌 › 分類」右側與重複曲目的每一列也有${q('common.spectrum')}按鈕）。也可使用免費的 Spek，或 Audacity 的頻譜圖模式。`,
             '觀察彩色區域的**上緣**：真正的 MP3 320 約可達 20 kHz。若整首歌曲在 16 kHz 處有**平整的上限**，來源為 128k；約 19 kHz 則為 192k。',
             '請檢視**整首歌曲**，而非單一段落：前奏與安靜段落的高頻本來就較少。轉檔造成的上限是一條貫穿整首、平直的線；自然的高頻會隨音樂起伏。',
             'WAV、AIFF 亦同：若在 16–20 kHz 有平整的上限，即為由 MP3 轉成的「假無損」。Mashup pack 常混合不同來源，前後段的上限可能不同。',
@@ -140,7 +141,7 @@ function zhContent() {
           ],
         },
         `**確認為轉檔後**：從可靠來源重新購買或下載，在 Serato 匯入後於${q('tab.cleanup')} › ${q('common.duplicates')}合併並保留新的版本（crate 和 Hot Cue 會一併轉移），舊檔案可同時丟到垃圾桶。`,
-        '此功能需要 ffmpeg（在終端機執行 `brew install ffmpeg`）。未安裝時「音質檢查」無法使用，也不會顯示「可疑」標示與「頻譜」按鈕。裝在其他位置的 ffmpeg 可在「設定」（⌘,）中選擇。',
+        '此功能需要 ffmpeg（在終端機執行 `brew install ffmpeg`）。未安裝時「清理 › 音質」無法使用，也不會顯示「可疑」標示與「頻譜」按鈕。裝在其他位置的 ffmpeg 可在「設定」（⌘,）中選擇。',
         { go: 'quality' },
       ],
     },
@@ -251,6 +252,7 @@ function enContent() {
             `**${_('tab.plan')}**: review the changes, quit Serato DJ and press ${qe('common.applyToSeratoMenu')}.`,
           ],
         },
+        `There are six tabs (⌘1–⌘6). “${_('tab.newMusic')}” and “${_('tab.cleanup')}” hold two views each: while one is open, a switch in the tab changes between them, as does its ⌘ number pressed again. ${_('tab.notes')} (⌘7) and the ${_('tab.guide')} (⌘8) are the icons at the top right; the language and where previews start are in Settings (⌘,). Each page’s explanations sit behind the small “i” next to what they explain: click it to read them.`,
         { go: 'home' },
       ],
     },
@@ -280,7 +282,7 @@ function enContent() {
       id: 'preview',
       title: 'Previewing songs',
       blocks: [
-        'Select a song and press Space. New songs **start at 30%** because DJ edits have long intros; change this in the player bar.',
+        'Select a song and press Space. New songs **start at 30%** because DJ edits have long intros; change this in Settings (⌘,).',
         'Q returns to the start, W E R jump to 25% / 50% / 75%, and ← → skip 10 s (30 s with ⇧).',
         { tip: 'Previews play through the Mac’s default audio output. During a set, make sure previews do not reach the speakers.' },
       ],
@@ -295,7 +297,7 @@ function enContent() {
             '**Waveform**: above the player bar (the WAVE button hides it). The top strip is the whole song: click or drag to jump. Below it is a zoomed waveform; the white line is where the song is. Colors are as in Serato: red is bass (kick, bass line), green the mids (vocals, synths), blue the highs (hats). Songs with a beatgrid show every beat, a brighter line each bar and the bar numbers, so the start of a phrase (usually 8 or 16 bars) is easy to find.',
             '**Moving on the waveform**: drag it or scroll sideways to move through the song, scroll up and down or pinch to zoom, click to bring that spot to the white line. Right-click the waveform to set a hot cue right there.',
             '**Setting**: when you hear the spot, press an empty cue pad (or ⌥1–⌥8). A set pad plays from its cue; ⇧-click it (or ⌥⇧1–8) to remove it.',
-            '**Snapping to beats**: while SNAP is on, a new cue goes on the nearest beat of Serato’s beatgrid, like Serato’s Quantize. A song has a beatgrid once Serato has analysed it; without one, the cue goes where the song is.',
+            '**Snapping to beats**: while SNAP (at the waveform’s top right, or in a pad’s right-click menu when the waveform is hidden) is on, a new cue goes on the nearest beat of Serato’s beatgrid, like Serato’s Quantize. A song has a beatgrid once Serato has analysed it; without one, the cue goes where the song is.',
             '**Name, color, moving**: right-click a pad or a mark on the progress bar. Colors are Serato’s 18 hot cue colors; a new cue gets Serato’s default color for its pad.',
           ],
         },
@@ -310,7 +312,7 @@ function enContent() {
         'A song Serato has analysed has a beatgrid: where each beat is, and which beat each bar starts on. When a grid is off, you can adjust it in Cratify.',
         {
           list: [
-            '**Opening**: while a song previews, press GRID in the player bar (with the waveform showing); tools appear at the waveform’s top left.',
+            '**Opening**: while a song previews, press GRID at the waveform’s top right; tools appear at its top left.',
             '**Moving**: ◀ ▶ move the grid 1 ms per click, 10 ms with ⇧ (keys: ⌥← ⌥→). Next to them: how far it has moved, and the BPM. The whole grid moves; its tempo stays.',
             '**Bar starts here**: start a bar at the playhead. With SNAP on, the nearest beat starts it: the beats stay where they are, only the bars are counted from there. With SNAP off, the grid moves so that a bar starts exactly at the playhead. The waveform’s right-click menu does the same. Only for grids with one marker.',
             '**Bar markers (tempo changes)**: as in Serato’s beatgrid editor, a grid is made of one or more bar markers, each the start of a bar. For a song whose tempo drifts or changes (a live recording, an older song, a remix that changes speed), + Marker (or the waveform’s right-click menu) adds a marker at the bar start nearest the playhead; adding one leaves every beat where it is. While the grid tools are open, markers are drawn as strong lines with numbered handles at the bottom of the waveform.',

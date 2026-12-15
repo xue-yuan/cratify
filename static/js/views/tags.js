@@ -11,7 +11,7 @@ import { player } from '../player.js';
 import { tagText } from '../planText.js';
 import { parseId, store } from '../store.js';
 import { commitTags, createSuggest, editTagsDialog, looksLikeWebAddress, renameValueDialog, spellingGroups, unifySpellingsDialog } from '../tagEditor.js';
-import { clear, contextMenu, fmt, h, prefs, revealInFinder, toast, VirtualList } from '../ui.js';
+import { clear, contextMenu, fmt, h, info, prefs, revealInFinder, toast, VirtualList } from '../ui.js';
 import { _, _n } from '../i18n.js';
 
 const ROW = 40;
@@ -235,7 +235,6 @@ export function createTagsView() {
         : field === 'comments' && web
           ? h('button', { class: 'btn btn-sm btn-block', onclick: () => clearWebComments() }, _n(web, 'tags.clearWebButton'))
           : null,
-      h('div', { class: 'muted small tags-drop-hint' }, _('tags.dropHint')),
     );
   }
 
@@ -306,7 +305,13 @@ export function createTagsView() {
     clear(
       titleEl,
       h('h2', {}, name),
-      h('div', { class: 'muted small' }, _n(rows.length, 'common.songs'), crate != null ? ` · ${_('tags.inCrate', { crate: eff.pathOf(crate) })}` : ''),
+      h(
+        'div',
+        { class: 'muted small' },
+        _n(rows.length, 'common.songs'),
+        crate != null ? ` · ${_('tags.inCrate', { crate: eff.pathOf(crate) })}` : '',
+        info([h('p', {}, _(field === 'genre' ? 'tags.selectHintGenre' : field === 'comments' ? 'tags.selectHintComment' : 'tags.selectHintColor')), h('p', {}, _('tags.dropHint'))]),
+      ),
     );
     clear(
       scopeEl,
@@ -358,7 +363,7 @@ export function createTagsView() {
             changed ? h('button', { class: 'btn btn-sm', onclick: () => revert([...sel]) }, _('tags.revert')) : null,
             h('button', { class: 'btn btn-ghost btn-sm', onclick: () => (sel.clear(), renderSelBar(), vlist.render()) }, _('crates.deselect')),
           ]
-        : h('span', { class: 'muted small' }, _(field === 'genre' ? 'tags.selectHintGenre' : field === 'comments' ? 'tags.selectHintComment' : 'tags.selectHintColor')),
+        : null,
     );
   }
 

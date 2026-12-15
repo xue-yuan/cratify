@@ -4,7 +4,7 @@
 import { applyStatus, openApplyDialog, restoreLastBackup } from '../applyDialog.js';
 import { dependentOps, summarizePlan } from '../planSummary.js';
 import { store } from '../store.js';
-import { clear, confirmDialog, download, fmt, h, prefs, toast } from '../ui.js';
+import { clear, confirmDialog, download, fmt, h, info, menuButton, prefs, toast } from '../ui.js';
 import { _, _n } from '../i18n.js';
 
 const KIND = {
@@ -64,26 +64,24 @@ export function createPlanView() {
       h(
         'div',
         { class: 'plan-inner' },
-        h(
-          'div',
-          { class: 'notice notice-info' },
-          h('strong', {}, _('plan.pendingNote')),
-          _('plan.applyHint'),
-        ),
+        changes.length ? h('div', { class: 'notice notice-info' }, h('strong', {}, _('plan.pendingNote')), info(_('plan.applyHint'))) : null,
         h(
           'div',
           { class: 'plan-summary' },
-          h('div', { class: 'stat' }, h('div', { class: 'stat-num' }, changes.length), h('div', { class: 'muted small' }, _('plan.changesUnit'))),
-          h('div', { class: 'stat' }, h('div', { class: 'stat-num' }, nOps), h('div', { class: 'muted small' }, _('plan.actionsUnit'))),
+          // one count: the changes (each one undo); how many actions they hold is in the tooltip
+          h('div', { class: 'stat', title: _n(nOps, 'plan.actionCountHint') }, h('div', { class: 'stat-num' }, changes.length), h('div', { class: 'muted small' }, _('plan.changesUnit'))),
           h('div', { class: 'chips' }, Object.entries(c).map(([k, n]) => h('span', { class: 'chip' }, `${KIND[k] || k} ${n}`))),
           h(
             'div',
             { class: 'toolbar push-right' },
             h('button', { class: 'btn btn-primary', disabled: !changes.length, onclick: () => openApplyDialog().then(loadStatus) }, _('common.applyToSeratoMenu')),
             lastBackup ? h('button', { class: 'btn btn-ghost', title: lastBackup, onclick: () => restoreLastBackup(lastBackup).then(loadStatus) }, _('common.restoreLastBackup')) : null,
-            h('button', { class: 'btn', disabled: !changes.length, onclick: exportJson }, _('plan.exportJson')),
-            h('button', { class: 'btn', disabled: !changes.length, onclick: exportMarkdown }, _('plan.exportChecklistMarkdown')),
-            h('button', { class: 'btn btn-danger-ghost', disabled: !changes.length, onclick: clearAll }, _('plan.clearAll')),
+            menuButton('⋯', () => [
+              { label: _('plan.exportJson'), disabled: !changes.length, action: exportJson },
+              { label: _('plan.exportChecklistMarkdown'), disabled: !changes.length, action: exportMarkdown },
+              'sep',
+              { label: _('plan.clearAll'), danger: true, disabled: !changes.length, action: clearAll },
+            ], { cls: 'btn', title: _('plan.moreActions'), 'aria-label': _('plan.moreActions') }),
           ),
         ),
         store.eff.issues.length
@@ -114,7 +112,7 @@ export function createPlanView() {
                   ),
                 ),
               ),
-              h('span', { class: 'muted small' }, mode === 'summary' ? _('plan.summaryHint') : _('plan.historyHint')),
+              info(mode === 'summary' ? _('plan.summaryHint') : _('plan.historyHint')),
             )
           : null,
         !changes.length

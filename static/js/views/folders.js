@@ -12,7 +12,7 @@ import { showSpectrum, spectrumAvailable } from '../spectrogram.js';
 import { api, store } from '../store.js';
 import { editMusicFolders } from '../musicFolders.js';
 import { openUnsortedEditor, unsortedRoots } from '../unsorted.js';
-import { clear, confirmDialog, contextMenu, fmt, h, modal, prefs, toast, VirtualList } from '../ui.js';
+import { clear, confirmDialog, contextMenu, fmt, h, info, modal, prefs, toast, VirtualList } from '../ui.js';
 import { _, _n } from '../i18n.js';
 
 const stripExt = (n) => n.replace(/\.[^.]+$/, '');
@@ -51,7 +51,7 @@ export function createFoldersView({ navigate }) {
   const summaryEl = h('section', { class: 'panel folders-summary' });
   const treeEl = h('div', { class: 'ftree' });
   const treeToolbar = h('div', { class: 'toolbar' });
-  const treePanel = h('aside', { class: 'panel ftree-panel' }, h('div', { class: 'panel-head' }, h('h2', {}, _('tab.folders'))), treeToolbar, treeEl);
+  const treePanel = h('aside', { class: 'panel ftree-panel' }, h('div', { class: 'panel-head' }, h('h2', {}, _('tab.foldersShort'))), treeToolbar, treeEl);
   const detailHead = h('div', { class: 'fdetail-head' });
   const detailToolbar = h('div', { class: 'toolbar' });
   const fileHead = h(
@@ -135,22 +135,18 @@ export function createFoldersView({ navigate }) {
           h('button', { class: 'btn btn-sm', disabled: loading, onclick: () => load(true) }, loading ? _('common.scanning') : _('folders.rescan')),
         ),
       ),
-      r ? stackedBar(r.sum, 'sbar-lg') : null,
       r ? trashBar() : null,
-      r
+      // The counts by status are the selected folder's, next to it (the top folder at first): only what goes on
+      // in the background and the songs outside the folders here.
+      r && (store.audioProgress?.running || store.audioProgress?.error || store.spectrumProgress?.running || r.outsideCount || r.outsideMissing)
         ? h(
             'div',
             { class: 'legend' },
-            STATUSES.map((k) =>
-              h('span', { class: 'legend-item', title: HINT[k] }, h('span', { class: `swatch st-${k}` }), LABEL[k], h('strong', { class: 'num' }, r.sum[k].toLocaleString())),
-            ),
-            h('span', { class: 'legend-sep' }),
             store.audioProgress?.running
               ? h('span', { class: 'muted small' }, _('folders.readingFileFormats', { done: store.audioProgress.done.toLocaleString(), total: store.audioProgress.total.toLocaleString() }))
               : store.audioProgress?.error
                 ? h('span', { class: 'muted small' }, _('folders.readFormatsFailed', { error: store.audioProgress.error }))
-                : h('span', { class: 'legend-item', title: _('common.lowQualityReasons', { reasons: LOW_QUALITY_TEXT }) }, h('span', { class: 'qbadge is-low' }, _('common.lowQuality')), h('strong', { class: 'num' }, r.sum.low.toLocaleString())),
-            r.sum.suspect ? h('span', { class: 'legend-item', title: _('folders.suspectHint') }, h('span', { class: 'qbadge-suspect' }, _('common.suspect')), h('strong', { class: 'num' }, r.sum.suspect.toLocaleString())) : null,
+                : null,
             store.spectrumProgress?.running ? h('span', { class: 'muted small' }, _('common.checkingForTranscodes', { done: store.spectrumProgress.done.toLocaleString(), total: store.spectrumProgress.total.toLocaleString() })) : null,
             r.outsideCount ? h('span', { class: 'muted small', title: _('folders.outsideHint') }, _n(r.outsideCount, 'folders.outsideCount')) : null,
             r.outsideMissing ? h('span', { class: 'muted small' }, _n(r.outsideMissing, 'folders.outsideMissing')) : null,
@@ -357,8 +353,7 @@ export function createFoldersView({ navigate }) {
             { class: 'fnote-text' },
             h('strong', {}, _('folders.screenProgress', { done: screened.toLocaleString(), total: pool.toLocaleString() })),
             _('folders.screenCounts', { kept: t.kept.toLocaleString(), rejected: t.rejected.toLocaleString() }),
-            h('br'),
-            h('span', { class: 'muted' }, _('folders.screenHint')),
+            info(_('folders.screenHint')),
           ),
           addButton(node),
         ),
@@ -368,14 +363,20 @@ export function createFoldersView({ navigate }) {
       notes.push(
         h('div', { class: 'fnote' }, _('folders.folderCrateNote', { crates: crates.map((name) => _('sep.quoted', { name })).join(_('sep.comma')) })),
       );
-    if (t.unreadable)
-      notes.push(h('div', { class: 'fnote fnote-danger' }, _n(t.unreadable, 'folders.unreadableNote')));
     if (t.low || t.unreadable)
       notes.push(
         h(
           'div',
           { class: 'fnote fnote-danger' },
-          h('span', { title: LOW_QUALITY_TEXT }, t.low ? _n(t.low, 'folders.lowQualityNote', { rule: LOW_QUALITY_TEXT }) : _('folders.qualityFine')),
+          h(
+            'span',
+            {},
+            [t.low ? _n(t.low, 'folders.lowQualityShort') : null, t.unreadable ? _n(t.unreadable, 'folders.unreadableShort') : null].filter(Boolean).join(_('sep.dot')),
+            info([
+              h('p', {}, _('folders.lowQualityRule', { rule: LOW_QUALITY_TEXT })),
+              t.unreadable ? h('p', {}, _n(t.unreadable, 'folders.unreadableNote')) : null,
+            ]),
+          ),
           h(
             'button',
             {
@@ -394,7 +395,7 @@ export function createFoldersView({ navigate }) {
         h(
           'div',
           { class: 'fnote fnote-warn' },
-          h('span', {}, _n(t.suspect, 'folders.suspectNote')),
+          h('span', {}, _n(t.suspect, 'folders.suspectShort'), info(_n(t.suspect, 'folders.suspectNote'))),
           h(
             'button',
             {

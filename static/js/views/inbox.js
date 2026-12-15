@@ -9,7 +9,7 @@ import { colorMenuItem, colorStripe, pickColor, swatch } from '../colors.js';
 import { showSpectrum, spectrumAvailable } from '../spectrogram.js';
 import { crateOrder, isDoneIn, nextCrate as nextCrateIn, orderCrateTree, sortSongs, sourceSongs, staleSongs, unsortedCrates, unsortedCrateTree } from '../sortSources.js';
 import { store } from '../store.js';
-import { clear, contextMenu, fmt, h, prefs, revealInFinder, toast, VirtualList } from '../ui.js';
+import { clear, contextMenu, fmt, h, info, prefs, revealInFinder, toast, VirtualList } from '../ui.js';
 import { _, _n } from '../i18n.js';
 
 export function createInboxView({ navigate } = {}) {
@@ -178,8 +178,7 @@ export function createInboxView({ navigate } = {}) {
       _('sort.autoAdvance'),
     ),
     moveOutRow,
-    h('div', { class: 'muted small' }, _('sort.rejectHint')),
-    h('div', { class: 'muted small' }, _('sort.removeKeepHint')),
+    h('div', { class: 'muted small' }, _('sort.rejectKeys'), info([h('p', {}, _('sort.rejectHint')), h('p', {}, _('sort.removeKeepHint'))])),
   );
   const detailEl = h(
     'aside',
