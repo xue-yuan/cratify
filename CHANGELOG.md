@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Letting go after dragging either waveform no longer starts the song twice: it starts once the song has got to the new spot. The same goes for a hot cue or Q W E R while the song is paused.
+
 ## 0.1.7
 
 - **A simpler layout**:

@@ -33,6 +33,26 @@ audio.addEventListener('loadedmetadata', () => {
   notify(); // the duration is known: hot cue marks can be placed
 });
 
+/**
+ * fn() once the seek just asked for has finished. play() right after setting currentTime made WebKit (the Mac app)
+ * start the song twice: a moment from where it was, then again from the new spot once the seek was done. So a song
+ * is started only after its seek ('seeked'; at most SEEK_WAIT_MS, in case that never comes).
+ */
+const SEEK_WAIT_MS = 1000;
+function afterSeek(fn) {
+  if (!audio.seeking) return fn();
+  let done = false;
+  const go = () => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    audio.removeEventListener('seeked', go);
+    fn();
+  };
+  const timer = setTimeout(go, SEEK_WAIT_MS);
+  audio.addEventListener('seeked', go);
+}
+
 function notify() {
   for (const fn of listeners) fn();
   renderBar();
@@ -76,6 +96,9 @@ export const player = {
       audio.src = src;
     } else if (at != null && audio.duration) {
       audio.currentTime = at * audio.duration;
+      if (audio.paused) afterSeek(() => current?.key === key && audio.play().catch(() => {}));
+      notify();
+      return;
     }
     audio.play().catch(() => {});
     notify();
@@ -97,19 +120,33 @@ export const player = {
   },
   /** Pause a playing song for a gesture (see `held`). False if it was not playing. */
   hold() {
-    if (held) return true;
+    if (held) {
+      held = { key: held.key }; // a new gesture: a release still waiting for its seek no longer plays (see release)
+      return true;
+    }
     if (!this.playing) return false;
     held = { key: current.key };
     audio.pause();
     return true;
   },
-  /** The gesture is over: a held song plays on, unless the user stopped it or another song came meanwhile. */
+  /**
+   * The gesture is over: a held song plays on, once the song has got to where the gesture left it (afterSeek),
+   * unless meanwhile the user stopped it, another song came or another gesture began.
+   */
   release() {
-    if (!held) return;
-    const { key } = held;
-    held = null;
-    if (current?.key === key && audio.paused) audio.play().catch(() => {});
-    else notify();
+    const h = held;
+    if (!h) return;
+    if (current?.key !== h.key || !audio.paused) {
+      held = null;
+      notify();
+      return;
+    }
+    afterSeek(() => {
+      if (held !== h) return;
+      held = null;
+      if (current?.key === h.key && audio.paused) audio.play().catch(() => {});
+      else notify();
+    });
   },
   /** Playing, or held by a gesture (what the play button shows). */
   get sounding() {
@@ -136,8 +173,14 @@ export const player = {
   playFrom(sec) {
     if (!current) return;
     held = null;
-    if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(sec, audio.duration);
-    else pendingSeek = { key: current.key, seconds: sec };
+    if (Number.isFinite(audio.duration)) {
+      audio.currentTime = Math.min(sec, audio.duration);
+      // already playing: it just goes there; paused: it starts once it is there
+      const key = current.key;
+      if (audio.paused) afterSeek(() => current?.key === key && audio.paused && audio.play().catch(() => {}));
+      return;
+    }
+    pendingSeek = { key: current.key, seconds: sec };
     audio.play().catch(() => {});
   },
 };
