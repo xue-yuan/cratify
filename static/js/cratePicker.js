@@ -1,5 +1,5 @@
 // Searchable crate picker: type to filter by path, ↑/↓ + Enter to pick, optional "create".
-import { crateSearch, norm } from './model.js';
+import { PATH_SEP, crateSearch, norm, splitTypedPath } from './model.js';
 import { store } from './store.js';
 import { h, modal } from './ui.js';
 import { _, _n } from './i18n.js';
@@ -21,18 +21,19 @@ export function createCratePicker({ onPick, allowCreate = false, exclude, active
   function createOption(q) {
     if (!allowCreate || !q.trim()) return null;
     const eff = store.eff;
-    const parts = q.split('/').map((s) => s.trim()).filter(Boolean);
+    const parts = splitTypedPath(q);
     const name = parts.pop();
     if (!name) return null;
     let parent = eff.rootId;
     if (parts.length) {
-      const parentPath = norm(parts.join(' / '));
+      // norm() keeps only letters and digits, so "Dance / Bass" typed finds the crate named that, too
+      const parentPath = norm(parts.join(' '));
       parent = [...eff.crates.keys()].find((id) => norm(eff.pathOf(id)) === parentPath);
       if (parent == null) return null;
     }
     const clash = (eff.children.get(parent) || []).some((id) => norm(eff.crates.get(id).name) === norm(name));
     if (clash) return null;
-    return { create: true, name, parent, path: parent === eff.rootId ? name : `${eff.pathOf(parent)} / ${name}` };
+    return { create: true, name, parent, path: parent === eff.rootId ? name : `${eff.pathOf(parent)}${PATH_SEP}${name}` };
   }
 
   function refresh() {
@@ -72,9 +73,9 @@ export function createCratePicker({ onPick, allowCreate = false, exclude, active
   }
 
   function highlight(path) {
-    const parts = path.split(' / ');
+    const parts = path.split(PATH_SEP);
     const leaf = parts.pop();
-    return [parts.length ? h('span', { class: 'muted' }, `${parts.join(' / ')} / `) : null, leaf];
+    return [parts.length ? h('span', { class: 'muted' }, `${parts.join(PATH_SEP)}${PATH_SEP}`) : null, leaf];
   }
 
   function choose(i) {

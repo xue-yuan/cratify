@@ -4,7 +4,7 @@ import './setup.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { addGridMarker, applyPlan, buildBase, cleanGrid, cueMsAt, downbeatGrid, gridBeats, gridBpm, gridOf, gridShiftMs, moveGridMarker, nearestBeat, removeGridMarker, sameGrid, shiftGrid } = await import('../../static/js/model.js');
+const { addGridMarker, applyPlan, buildBase, cleanGrid, cueMsAt, downbeatGrid, gridBeats, gridBpm, gridOf, gridShiftMs, moveGridMarker, nearestBeat, removeGridMarker, sameGrid, setGridTempo, shiftGrid } = await import('../../static/js/model.js');
 const { gridChangeText, opText } = await import('../../static/js/planText.js');
 const { summarizePlan } = await import('../../static/js/planSummary.js');
 
@@ -146,4 +146,24 @@ test('the plan keeps grids with bar markers added; the text says what changed', 
   assert.match(gridChangeText(shiftGrid(two, 0.003), two), /3\.0 ms later/);
   const bad = applyPlan(base, [{ id: 'a', at: 1, ops: [{ type: 'setGrid', asset: 1, value: [{ pos: 0.5, beats: 0 }, { pos: 32.5, bpm: 120 }], was: file }] }]);
   assert.equal(bad.issues.length, 1);
+});
+
+test('a typed tempo: after the last marker it is the tempo, between markers the next marker moves', () => {
+  const one = [{ pos: 0.046, bpm: 125.92 }];
+  assert.deepEqual(setGridTempo(one, 90, 126), [{ pos: 0.046, bpm: 126 }]); // the marker stays where it is
+  assert.equal(setGridTempo(one, 0, 19), null);
+  assert.equal(setGridTempo(one, 0, 401), null);
+  assert.equal(setGridTempo(one, 0, NaN), null);
+
+  const two = [{ pos: 0, beats: 64 }, { pos: 32, beats: 64 }, { pos: 62, bpm: 128 }];
+  // the first stretch (120 BPM) at 124: marker 2 comes earlier, marker 3 stays, so the second stretch slows down
+  const got = setGridTempo(two, 10, 124);
+  close(got[1].pos, (60 * 64) / 124);
+  assert.equal(got[2].pos, 62);
+  close(gridBpm(got, 10), 124);
+  assert.ok(gridBpm(got, 40) < gridBpm(two, 40));
+  assert.deepEqual(setGridTempo(two, 70, 127)[2], { pos: 62, bpm: 127 });
+  assert.equal(setGridTempo(two, 10, 30), null); // marker 2 would pass marker 3
+  assert.equal(gridChangeText(setGridTempo(one, 0, 126), one), 'tempo 125.92 → 126.00 BPM');
+  assert.equal(gridChangeText(got, two), '1 marker moved');
 });

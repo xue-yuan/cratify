@@ -4,7 +4,7 @@ import { player } from '../player.js';
 import { qualityBadge, qualityScore } from '../quality.js';
 import { showSpectrum, spectrumAvailable } from '../spectrogram.js';
 import { api, store } from '../store.js';
-import { clear, confirmDialog, fmt, h, prefs } from '../ui.js';
+import { clear, confirmDialog, fmt, h, prefs, toast } from '../ui.js';
 import { _, _n } from '../i18n.js';
 import { reasonText } from '../planText.js';
 
@@ -22,6 +22,7 @@ export function createCleanupView({ navigate }) {
   const chosen = new Map(); // assetId -> chosen candidate path
   const keepers = new Map(); // dup group key -> asset id
   let closeLengthOnly = prefs.get('dupes.closeLengthOnly', false);
+  let readingCues = false; // the duplicates' hot cues are being read (see renderDupes)
   let qualityDiffOnly = prefs.get('dupes.qualityDiffOnly', false);
   const emptySelected = new Set();
 
@@ -293,6 +294,15 @@ export function createCleanupView({ navigate }) {
       return g.tracks.some((t) => t.id === picked) ? picked : g.keeper;
     };
     const sameVersion = groups.filter((g) => g.spreadMs <= 2000);
+    // Read the copies' hot cues in the background, to show which copy has them (merging carries them over).
+    const unread = groups.flatMap((g) => g.tracks.map((t) => t.id)).filter((id) => !store.fileCues.has(id));
+    if (unread.length && !readingCues) {
+      readingCues = true;
+      store.loadCuesOf(unread).finally(() => {
+        readingCues = false;
+        render();
+      });
+    }
 
     const head = h(
       'div',
@@ -355,6 +365,7 @@ export function createCleanupView({ navigate }) {
     const stagedCards = [...staged].map(([key, ops]) => {
       const removed = ops.filter((o) => o.type === 'removeTrack').map((o) => base.tracks.get(o.asset));
       const nTrash = ops.filter((o) => o.type === 'removeTrack' && o.deleteFile).length;
+      const nCues = ops.filter((o) => o.type === 'setCue').length;
       const keeper = base.tracks.get(ops.find((o) => o.keeper)?.keeper);
       return h(
         'div',
@@ -365,6 +376,7 @@ export function createCleanupView({ navigate }) {
           h('span', { class: 'tag tag-ok' }, _('cleanup.inPlan')),
           ` ${_n(removed.length, 'cleanup.groupSummary', { keeper: keeper ? _('cleanup.keeperLabel', { title: keeper.title || keeper.fileName, quality: store.trackQuality(keeper).label }) : '' })}`,
           nTrash ? h('span', { class: 'tag tag-danger' }, _n(nTrash, 'cleanup.filesToTrash')) : null,
+          nCues ? h('span', { class: 'tag' }, _n(nCues, 'cleanup.cuesCarried')) : null,
           h('button', { class: 'btn btn-ghost btn-xs', onclick: () => store.revertOps((op) => op.group === key) }, _('common.cancel')),
         ),
       );
@@ -408,7 +420,12 @@ export function createCleanupView({ navigate }) {
               h('span', { class: 'num' }, fmt.bpm(t.bpm)),
               h('span', {}, t.key || '–'),
               h('span', { class: 'dupe-path', title: t.path }, fmt.shortPath(t.path), !t.exists ? h('span', { class: 'tag tag-danger' }, _('common.missingFile')) : null),
-              h('span', { class: 'muted small', title: crates.map((c) => eff.pathOf(c)).join('\n') }, _('cleanup.cratesAndPlays', { crates: crates.length, plays: t.plays })),
+              h(
+                'span',
+                { class: 'muted small', title: crates.map((c) => eff.pathOf(c)).join('\n') },
+                _('cleanup.cratesAndPlays', { crates: crates.length, plays: t.plays }),
+                cueCount(t.id) ? `${_('sep.dot')}${_n(cueCount(t.id), 'cleanup.hotCues')}` : '',
+              ),
               spectrumAvailable() && t.exists
                 ? h('button', {
                     class: 'btn btn-ghost btn-xs',
@@ -445,6 +462,12 @@ export function createCleanupView({ navigate }) {
       );
     });
     return [head, h('div', { class: 'cards' }, stagedCards, cards.length ? cards : h('div', { class: 'empty' }, _('cleanup.noDuplicates')))];
+  }
+
+  /** How many hot cues a song has after the plan, once its file was read (0 before). */
+  function cueCount(id) {
+    const file = store.fileCues.get(id);
+    return file && !file.error ? store.cuesOf(id).size : 0;
   }
 
   /** pathKey -> ids of live tracks using that file (memoised per plan/snapshot version). */
@@ -510,13 +533,27 @@ export function createCleanupView({ navigate }) {
     return { ops, trashed: toTrash.size };
   }
 
-  const withTrash = (title, n) => (n ? { ...title, extra: [{ key: 'cleanup.filesToTrashSuffix', n }] } : title);
+  const withTrash = (title, n, cues = 0) => {
+    const extra = [n ? { key: 'cleanup.filesToTrashSuffix', n } : null, cues ? { key: 'cleanup.cuesCarriedSuffix', n: cues } : null].filter(Boolean);
+    return extra.length ? { ...title, extra } : title;
+  };
+  /** The hot cues of the copies leaving, carried over to the ones kept (store.cueCarryOps) for these merges. */
+  const carryFor = (list) =>
+    store.cueCarryOps(list.map(({ g, keep }) => ({ keep, leave: g.tracks.filter((t) => t.id !== keep).map((t) => t.id), group: g.key })));
+  /** What carrying the cues could not do, for a toast or the confirm text; null when nothing went wrong. */
+  const carryProblems = (c) =>
+    [c.full ? _n(c.full, 'cleanup.cuesNoSlot') : null, c.blocked ? _n(c.blocked, 'cleanup.cuesKeeperLocked') : null].filter(Boolean).join(' ') || null;
 
-  function mergeDupes(g, keepId, { trash = false } = {}) {
+  async function mergeDupes(g, keepId, { trash = false } = {}) {
     const { ops, trashed } = dupeOps(g, keepId, { trash });
     if (!ops.length) return;
+    const carried = await carryFor([{ g, keep: keepId }]);
     const keeper = store.base.tracks.get(keepId);
-    store.commit(withTrash({ key: 'cleanup.mergeDuplicatesChange', params: { title: keeper.title || keeper.fileName, quality: { quality: keepId, label: store.trackQuality(keeper).label } } }, trashed), ops);
+    const title = { key: 'cleanup.mergeDuplicatesChange', params: { title: keeper.title || keeper.fileName, quality: { quality: keepId, label: store.trackQuality(keeper).label } } };
+    if (store.commit(withTrash(title, trashed, carried.moved), [...ops, ...carried.ops])) {
+      const problems = carryProblems(carried);
+      if (problems) toast(problems, { tone: 'warn' });
+    }
   }
 
   // Merge every listed group at once, each keeping its selected copy. One change in the plan; each
@@ -528,10 +565,14 @@ export function createCleanupView({ navigate }) {
     const removed = ops.filter((o) => o.type === 'removeTrack').length;
     const trashed = parts.reduce((n, p) => n + p.trashed, 0);
     if (!ops.length) return;
+    toast(_('cleanup.cuesReading'), { timeout: 2000 }); // the files are read for their hot cues first
+    const carried = await carryFor(list.map((g) => ({ g, keep: keepOf(g) })));
     const ok = await confirmDialog({
       title: _n(list.length, 'cleanup.mergeGroupsConfirm'),
       message: [
         _n(removed, 'cleanup.mergeRemovesCopies'),
+        carried.moved ? _n(carried.moved, 'cleanup.mergeCarriesCues') : null,
+        carryProblems(carried),
         trashed ? _n(trashed, 'cleanup.mergeTrashesFiles') : null,
         skipped ? _n(skipped, 'cleanup.mergeSkipsGroups') : null,
         _('cleanup.mergeUndoNote'),
@@ -539,7 +580,7 @@ export function createCleanupView({ navigate }) {
       okText: trash ? _('cleanup.mergeAndTrash') : _('cleanup.mergeAll'),
       danger: trash,
     });
-    if (ok) store.commit(withTrash({ key: 'cleanup.mergeGroupsChange', n: list.length }, trashed), ops);
+    if (ok) store.commit(withTrash({ key: 'cleanup.mergeGroupsChange', n: list.length }, trashed, carried.moved), [...ops, ...carried.ops]);
   }
 
   // ---------- empty crates ----------

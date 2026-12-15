@@ -26,7 +26,7 @@ function zhContent() {
         {
           steps: [
             `**${_('tab.overview')}**：查看待處理事項，點選卡片即可前往對應頁面。`,
-            `**${_('tab.folders')}**：篩選尚未匯入 Serato 的新歌曲。按 X 淘汰、V 保留，再以${q('common.reviewTrash')}將淘汰的檔案丟到垃圾桶。保留的歌曲可用${q('common.addToSeratoMenu')}加入變更計畫（例如新增「Inbox / 資料夾名稱」），套用後在 Serato 中執行「Analyze Files」；也可以在 Serato 中將資料夾拖到 Inbox 下的 crate。`,
+            `**${_('tab.folders')}**：篩選尚未匯入 Serato 的新歌曲。按 X 淘汰、V 保留，再以${q('common.reviewTrash')}將淘汰的檔案丟到垃圾桶。保留的歌曲可用${q('common.addToSeratoMenu')}加入變更計畫（例如新增「Inbox › 資料夾名稱」），套用後在 Serato 中執行「Analyze Files」；也可以在 Serato 中將資料夾拖到 Inbox 下的 crate。`,
             `**${_('tab.sort')}**：將 Inbox 中的歌曲逐一分類到正式的 crate。`,
             `**${_('tab.cleanup')}**：處理${q('common.missingFiles')}、${q('common.duplicates')}與${q('common.emptyCrates')}。`,
             `**${_('tab.quality')}**：檢查新歌曲是否為假 320k 或假無損（需手動執行，詳見下方「假音質」）。`,
@@ -98,11 +98,12 @@ function zhContent() {
             '**前後移動**：◀ ▶ 每按一下移動 1 毫秒，按住 ⇧ 一次 10 毫秒（鍵盤：⌥← ⌥→）。旁邊會顯示移動了多少，以及 BPM。整條拍線一起移動，速度不變。',
             '**小節從這裡開始**：讓小節從播放線的位置開始。「對拍」開著時用最近的那一拍：拍點位置不動，只改從哪一拍開始算小節。關著時，拍線會移到剛好讓小節從播放線開始。在波形上按右鍵也可以。只能用在只有一個標記的拍線。',
             '**拍線標記（變速）**：和 Serato 的拍線編輯器一樣，拍線由一個或多個「小節標記」組成，每個標記都是一個小節的開頭。速度會變的歌（現場錄音、老歌、中途變速的 remix），按「＋標記」（或在波形上按右鍵）在播放線附近的小節開頭加一個標記，加的時候拍點不動。拍線工具打開時，標記畫成粗線，波形底部有編號的把手。',
+            '**輸入 BPM**：點工具列上的 BPM，就能直接輸入速度（Enter 確定，Esc 取消）。只有一個標記時改整首的速度，標記位置不動；有多個標記時改播放線所在那一段（選了標記就是標記之後那一段）：最後一段直接改速度，中間的段落會移動下一個標記，再下一段跟著變快或變慢，之後的標記都不動。',
             '**移動標記**：拖曳把手，或按一下把手選取標記，再用 ◀ ▶ 微調，或按「標記移到播放線」（先在波形上按一下大鼓開始的地方）。兩個標記之間的拍數不變，所以標記前後兩段會一段變快、一段變慢，工具列會顯示前後的 BPM；最後一個標記之後的速度不變。‹ › 跳到上一個／下一個標記。「刪除標記」刪掉選取的標記，旁邊的標記不動。按「標記 i/n ✕」回到移動整條拍線。',
             '**怎樣算對齊**：拍線應該落在大鼓**剛開始變大**的地方，而不是最亮、最粗的地方（那是大鼓最響的時候，晚 10–20 毫秒）。Serato 自己的拍線也是這樣放，所以大部分的歌不需要調整。',
           ],
         },
-        `移動過的拍線會畫成橘色，表示還沒寫進 Serato。修改會先加入${q('tab.plan')}，執行${q('common.applyToSeratoMenu')}時寫進音樂檔：Serato 的拍線只存在檔案裡，資料庫只記 BPM。資料庫的 BPM 不會改：整條移動時速度不變，加了標記的拍線 Serato 自己也不改資料庫的 BPM。已設好的 Hot Cue 不會跟著拍線移動；之後開著「對拍」設的 cue 會對齊新的拍線。在 Serato 中鎖定（BPM lock）的拍線不能調整；套用前在 Serato 改過的拍線不會寫入，修改會留在計畫中。`,
+        `移動過的拍線會畫成橘色，表示還沒寫進 Serato。修改會先加入${q('tab.plan')}，執行${q('common.applyToSeratoMenu')}時寫進音樂檔：Serato 的拍線只存在檔案裡，資料庫只記 BPM。資料庫的 BPM 不會改：整條移動時速度不變，加了標記的拍線 Serato 自己也不改資料庫的 BPM；輸入的 BPM 也只改拍線，Serato 曲庫顯示的 BPM 欄位維持原本的數字。已設好的 Hot Cue 不會跟著拍線移動；之後開著「對拍」設的 cue 會對齊新的拍線。在 Serato 中鎖定（BPM lock）的拍線不能調整；套用前在 Serato 改過的拍線不會寫入，修改會留在計畫中。`,
       ],
     },
     {
@@ -138,7 +139,7 @@ function zhContent() {
             '仍無法確定時，可與可靠來源的版本比對（Beatport、Bandcamp 的試聽或購買的檔案）。',
           ],
         },
-        `**確認為轉檔後**：從可靠來源重新購買或下載，在 Serato 匯入後於${q('tab.cleanup')} › ${q('common.duplicates')}合併並保留新的版本（crate 會一併轉移），舊檔案可同時丟到垃圾桶。`,
+        `**確認為轉檔後**：從可靠來源重新購買或下載，在 Serato 匯入後於${q('tab.cleanup')} › ${q('common.duplicates')}合併並保留新的版本（crate 和 Hot Cue 會一併轉移），舊檔案可同時丟到垃圾桶。`,
         '此功能需要 ffmpeg（在終端機執行 `brew install ffmpeg`）。未安裝時「音質檢查」無法使用，也不會顯示「可疑」標示與「頻譜」按鈕。裝在其他位置的 ffmpeg 可在「設定」（⌘,）中選擇。',
         { go: 'quality' },
       ],
@@ -147,7 +148,7 @@ function zhContent() {
       id: 'plan',
       title: '變更計畫與復原',
       blocks: [
-        `${q('common.summary')}依動作類型分組，例如「Inbox / 0425 → 12 首分到 Future House / 延伸」。展開群組可個別復原，也可整組復原。`,
+        `${q('common.summary')}依動作類型分組，例如「Inbox › 0425 → 12 首分到 Future House › 延伸」。展開群組可個別復原，也可整組復原。`,
         `${q('common.history')}依時間列出所有變更。⌘Z 可復原最後一個變更。`,
         '分頁上的數字為尚未套用的變更數，Mac app 的 Dock 圖示也會顯示。變更計畫會自動儲存，關閉 app 後仍會保留。',
         { go: 'plan' },
@@ -241,7 +242,7 @@ function enContent() {
         {
           steps: [
             `**${_('tab.overview')}**: what is left to do. Each card opens the view that handles it.`,
-            `**${_('tab.folders')}**: screen new songs that are not in Serato yet. Press X to reject and V to keep, then use ${qe('common.reviewTrash')}. ${qe('common.addToSeratoMenu')} puts the kept songs in the plan (for example into a new "Inbox / folder name" crate); after applying, run "Analyze Files" on them in Serato. Dragging the folder into a crate under Inbox in Serato also works.`,
+            `**${_('tab.folders')}**: screen new songs that are not in Serato yet. Press X to reject and V to keep, then use ${qe('common.reviewTrash')}. ${qe('common.addToSeratoMenu')} puts the kept songs in the plan (for example into a new "Inbox › folder name" crate); after applying, run "Analyze Files" on them in Serato. Dragging the folder into a crate under Inbox in Serato also works.`,
             `**${_('tab.sort')}**: sort the songs in Inbox into permanent crates.`,
             `**${_('tab.cleanup')}**: ${qe('common.missingFiles')}, ${qe('common.duplicates')} and ${qe('common.emptyCrates')}.`,
             `**${_('tab.quality')}**: check new songs for fake 320k and fake lossless files. The check runs only when started; see "Fake quality" below.`,
@@ -313,11 +314,12 @@ function enContent() {
             '**Moving**: ◀ ▶ move the grid 1 ms per click, 10 ms with ⇧ (keys: ⌥← ⌥→). Next to them: how far it has moved, and the BPM. The whole grid moves; its tempo stays.',
             '**Bar starts here**: start a bar at the playhead. With SNAP on, the nearest beat starts it: the beats stay where they are, only the bars are counted from there. With SNAP off, the grid moves so that a bar starts exactly at the playhead. The waveform’s right-click menu does the same. Only for grids with one marker.',
             '**Bar markers (tempo changes)**: as in Serato’s beatgrid editor, a grid is made of one or more bar markers, each the start of a bar. For a song whose tempo drifts or changes (a live recording, an older song, a remix that changes speed), + Marker (or the waveform’s right-click menu) adds a marker at the bar start nearest the playhead; adding one leaves every beat where it is. While the grid tools are open, markers are drawn as strong lines with numbered handles at the bottom of the waveform.',
+            '**Typing a BPM**: click the BPM in the tools to type a tempo (Enter sets it, Esc does not). With one marker it is the whole song’s tempo, and the marker stays where it is. With several, it is the tempo of the stretch at the playhead (or after the picked marker): the last stretch simply gets it; for one in between, the next marker moves, the stretch after that gets faster or slower, and every later marker stays.',
             '**Moving a marker**: drag its handle, or click the handle to pick the marker and then use ◀ ▶, or Marker to playhead (click the waveform where the kick starts first). The beats between two markers stay the same, so the stretch before the marker gets faster and the one after it slower, or the other way round; the tools show the tempo on both sides. After the last marker the tempo stays. ‹ › go to the previous or next marker. Remove marker removes the picked one; the markers next to it stay. Marker i/n ✕ goes back to moving the whole grid.',
             '**What lined up means**: a beat line belongs where the kick **starts to rise**, not on the brightest, widest part (that is the kick at its loudest, 10–20 ms later). Serato places its own grid that way, so most songs need no change.',
           ],
         },
-        `A grid moved in Cratify is drawn amber: it is not in Serato yet. Edits go into the ${qe('tab.plan')}; ${qe('common.applyToSeratoMenu')} writes them into the music files, the only place Serato keeps a beatgrid. Its database has the BPM, which stays as it is: moving the whole grid keeps the tempo, and Serato does not change it for a grid with markers either. Hot cues already set do not move with the grid; cues set with SNAP afterwards go on the new grid. A grid locked in Serato (BPM lock) cannot be moved, and a grid changed in Serato before applying is not written; the edit stays in the plan.`,
+        `A grid moved in Cratify is drawn amber: it is not in Serato yet. Edits go into the ${qe('tab.plan')}; ${qe('common.applyToSeratoMenu')} writes them into the music files, the only place Serato keeps a beatgrid. Its database has the BPM, which stays as it is: moving the whole grid keeps the tempo, and Serato does not change it for a grid with markers either. A typed BPM changes the grid only; the BPM column in Serato’s library keeps its number. Hot cues already set do not move with the grid; cues set with SNAP afterwards go on the new grid. A grid locked in Serato (BPM lock) cannot be moved, and a grid changed in Serato before applying is not written; the edit stays in the plan.`,
       ],
     },
     {
@@ -353,7 +355,7 @@ function enContent() {
             'If still unsure, compare with a copy from a trusted source (a Beatport or Bandcamp preview or purchase).',
           ],
         },
-        `**Once confirmed**: buy or download the song again from a trusted source, import it in Serato, then merge in ${qe('tab.cleanup')} › ${qe('common.duplicates')} and keep the new copy (its crates move over). The old file can be moved to the Trash at the same time.`,
+        `**Once confirmed**: buy or download the song again from a trusted source, import it in Serato, then merge in ${qe('tab.cleanup')} › ${qe('common.duplicates')} and keep the new copy (its crates and hot cues move over). The old file can be moved to the Trash at the same time.`,
         'This feature requires ffmpeg (run `brew install ffmpeg` in Terminal). Without it, the Quality check cannot be used, and the Suspect marks and Spectrum buttons are hidden. An ffmpeg installed elsewhere can be chosen in Settings (⌘,).',
         { go: 'quality' },
       ],
@@ -362,7 +364,7 @@ function enContent() {
       id: 'plan',
       title: 'The plan and undo',
       blocks: [
-        `${qe('common.summary')} groups actions by type, for example "Inbox / 0425 → 12 songs into Future House / Build Up". Expand a group to undo single items, or undo the whole group.`,
+        `${qe('common.summary')} groups actions by type, for example "Inbox › 0425 → 12 songs into Future House › Build Up". Expand a group to undo single items, or undo the whole group.`,
         `${qe('common.history')} lists every change in order. ⌘Z undoes the last change.`,
         'The number on the tab is the count of changes not yet applied; the Mac app also shows it on its Dock icon. The plan is saved automatically.',
         { go: 'plan' },

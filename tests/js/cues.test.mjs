@@ -3,7 +3,7 @@ import './setup.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { applyPlan, buildBase, changesAfterApply, cleanCue, cuesOf, cueTime, nearestBeat } = await import('../../static/js/model.js');
+const { applyPlan, buildBase, carryCues, changesAfterApply, cleanCue, cueOffsetMs, cuesOf, cueTime, nearestBeat } = await import('../../static/js/model.js');
 const { opText } = await import('../../static/js/planText.js');
 const { summarizePlan } = await import('../../static/js/planSummary.js');
 
@@ -75,4 +75,42 @@ test('the plan’s cues lay over the file’s, slot by slot', () => {
   const cues = groups.find((g) => g.kind === 'cues');
   assert.equal(cues.items.length, 1); // one item per song
   assert.match(cues.items[0].text, /1 → .*5 → 1:01\.2/);
+});
+
+test('merging duplicates: the copies are lined up by their shifts and, with the same tempo, their beatgrids', () => {
+  // an MP3 Serato plays 38 ms late and an M4A of the same audio: the same spot is 38 ms earlier in the M4A
+  assert.equal(cueOffsetMs({ shiftMs: 38 }, { shiftMs: 0 }), -38);
+  // same tempo: the beats line up (5 ms of encoder delay)
+  const beat = 60 / 128;
+  close(cueOffsetMs({ shiftMs: 0, grid: [{ pos: 0.1, bpm: 128 }] }, { shiftMs: 0, grid: [{ pos: 0.105 + 8 * beat, bpm: 128 }] }), 5);
+  // far apart (more than 50 ms off the beat) or other tempos: the shifts alone
+  assert.equal(cueOffsetMs({ shiftMs: 0, grid: [{ pos: 0.1, bpm: 128 }] }, { shiftMs: 0, grid: [{ pos: 0.3, bpm: 128 }] }), 0);
+  assert.equal(cueOffsetMs({ shiftMs: 0, grid: [{ pos: 0.1, bpm: 128 }] }, { shiftMs: 0, grid: [{ pos: 0.105, bpm: 126 }] }), 0);
+});
+
+test('merging duplicates: cues go into their own slot or the first free one, never twice', () => {
+  const keeper = { cues: new Map([[0, { ms: 1000, color: 0xcc0000, name: '' }], [1, { ms: 5000, color: 0xcc8800, name: '' }]]), shiftMs: 0, grid: null };
+  const from = {
+    shiftMs: 0,
+    grid: null,
+    cues: [
+      { slot: 0, ms: 1010, color: 0xcc0000, name: '' }, // the keeper has it already (10 ms off)
+      { slot: 1, ms: 9000, color: 0x00cc00, name: 'Drop' }, // slot taken: the first free one
+      { slot: 4, ms: 20000, color: 0x0000cc, name: '' }, // its own slot
+    ],
+  };
+  const got = carryCues([from], keeper);
+  assert.deepEqual(got.moves, [
+    { slot: 2, value: { ms: 9000, color: 0x00cc00, name: 'Drop' } },
+    { slot: 4, value: { ms: 20000, color: 0x0000cc, name: '' } },
+  ]);
+  assert.equal(got.had, 1);
+  assert.equal(got.full, 0);
+  // a second copy with the same cues adds nothing
+  assert.deepEqual(carryCues([from, from], keeper).moves.length, 2);
+  // a full keeper
+  const full = { cues: new Map([...Array(8).keys()].map((s) => [s, { ms: 100000 + s * 1000, color: 0, name: '' }])), shiftMs: 0, grid: null };
+  assert.deepEqual(carryCues([from], full), { moves: [], had: 0, full: 3 });
+  // shifted into the keeper's time
+  assert.equal(carryCues([{ ...from, shiftMs: 38 }], { cues: new Map(), shiftMs: 0 }).moves[0].value.ms, 1010 - 38);
 });

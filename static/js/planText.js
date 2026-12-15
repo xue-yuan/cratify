@@ -3,7 +3,7 @@
 // current crate names. Plans saved by older versions hold ready-made text (change.label, op.text);
 // that text is shown only where the data to rebuild it is missing.
 import { _, _n, has } from './i18n.js';
-import { cleanTag, colorLabel, cueTime, gridShiftMs, sameGridShape } from './model.js';
+import { PATH_SEP, cleanTag, colorLabel, cueTime, gridShiftMs } from './model.js';
 
 /**
  * Context for naming things: { eff, changes, quality(assetId) → label }.
@@ -26,7 +26,7 @@ export function crateName(ctx, id) {
   if (base.crates.has(id)) {
     const parts = [];
     for (let c = base.crates.get(id); c; c = c.parent === base.rootId ? null : base.crates.get(c.parent)) parts.unshift(c.name);
-    return parts.join(' / ');
+    return parts.join(PATH_SEP);
   }
   return findOp(ctx, (o) => o.type === 'createCrate' && o.id === id)?.name ?? `#${id}`;
 }
@@ -135,8 +135,12 @@ export function gridChangeText(grid, was) {
   const ms = gridShiftMs(grid, was);
   if (ms != null) return gridMoveText(ms);
   if (grid.length !== was.length) return _('grid.markersCount', { from: was.length, to: grid.length });
-  const moved = sameGridShape(grid, was) ? grid.filter((m, i) => Math.fround(m.pos) !== Math.fround(was[i].pos)).length : grid.length;
-  return _n(moved, 'grid.markersMoved');
+  // the same markers: how many of them moved, and the last one's tempo if it was typed
+  const moved = grid.filter((m, i) => Math.fround(m.pos) !== Math.fround(was[i].pos) || (i < grid.length - 1 && m.beats !== was[i].beats)).length;
+  const [a, b] = [was.at(-1).bpm, grid.at(-1).bpm];
+  const tempo = Math.fround(a) !== Math.fround(b) ? _('grid.tempoChange', { from: a.toFixed(2), to: b.toFixed(2) }) : null;
+  if (tempo && !moved) return tempo;
+  return tempo ? `${_n(moved, 'grid.markersMoved')}${_('sep.semicolon')}${tempo}` : _n(moved, 'grid.markersMoved');
 }
 
 /** How far a beatgrid moves: "12.0 ms later", "1.250 s earlier", or "as before". */

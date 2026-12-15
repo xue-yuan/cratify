@@ -103,6 +103,17 @@ class Grid(unittest.TestCase):
         self.assertEqual(ft.read_cues(path)["grid"], one)
         self.assertEqual(self.raw_grid(path), b"\x01\x00" + (1).to_bytes(4, "big") + struct.pack(">ff", 0.5, one[0]["bpm"]) + b"9")
 
+    def test_a_typed_tempo_changes_only_the_tempo_in_place(self):
+        before = mp3(blob(payload()), grid=grid_data(0.046, 125.92))
+        path = self.file("a.mp3", before)
+        plan = self.move(path, [{"pos": 0.046, "bpm": 126.0}])
+        self.assertIsNone(plan.pieces)
+        self.assertEqual(ft.read_cues(path)["grid"], [{"pos": f32(0.046), "bpm": 126.0}])
+        after = Path(path).read_bytes()
+        diff = [i for i, (x, y) in enumerate(zip(before, after)) if x != y]
+        self.assertEqual(len(after), len(before))
+        self.assertLessEqual(max(diff) - min(diff), 3)  # only the four bytes of the tempo
+
     def test_unusable_grids_are_refused(self):
         path = self.file("a.mp3", mp3(blob(payload()), grid=two_markers(0.5, 64, 30.6, 127.5)))
         was = ft.read_cues(path)["grid"]

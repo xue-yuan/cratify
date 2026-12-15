@@ -413,6 +413,13 @@ select.input-sm { flex: none; min-width: 0; }
 .wave-grid-offset { min-width: 62px; text-align: center; font-variant-numeric: tabular-nums; }
 .wave-grid-offset.is-pending { color: #ffb840; }
 .wave-grid-bpm { color: #8a93a3; font-variant-numeric: tabular-nums; margin-right: 2px; }
+/* the tempo is a button: click to type one */
+.wave-grid-tempo {
+  height: 20px; padding: 0 5px; border-radius: 4px; border: 1px dashed rgba(255, 255, 255, .18); background: none; font: inherit; font-size: 11px; cursor: text;
+}
+.wave-grid-tempo:hover { border-color: rgba(255, 255, 255, .45); color: #fff; }
+.wave-grid-tempo.is-pending { color: #ffb840; }
+.wave-grid-tempo-input { width: 64px; height: 20px; padding: 0 5px; font-size: 11px; font-variant-numeric: tabular-nums; }
 .wave-grid-why { color: #8a93a3; padding: 0 4px; }
 .wave-grid-btn.wave-grid-picked { border-color: #4cc2ff; color: #4cc2ff; font-variant-numeric: tabular-nums; }
 .wave-grid-btn.wave-grid-picked:hover { color: #fff; }

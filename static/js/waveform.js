@@ -6,7 +6,7 @@
 // and bar markers (tempo changes, as in Serato's beatgrid editor) are added, picked, dragged and removed.
 // The page decodes the file itself (Web Audio), so this needs no ffmpeg; a worker does the sums.
 import { cueMenu, cueMenuAt, cueOverlay, snapping } from './cuePads.js';
-import { cssColor, gridBeats, gridBpm, gridShiftMs, moveGridMarker, nearestBeat } from './model.js';
+import { cssColor, gridBeats, gridBpm, gridShiftMs, gridStretch, moveGridMarker, nearestBeat } from './model.js';
 import { player } from './player.js';
 import { store } from './store.js';
 import { clear, h, prefs, toast } from './ui.js';
@@ -31,9 +31,9 @@ let gridTools; // its host
 let zoom = Math.min(ZOOMS.length - 1, Math.max(0, prefs.get('wave.zoom', 2)));
 const cache = new Map(); // src -> { wave } | { error } | { loading: true }
 let raf = 0;
-let drag = null; // { x, t, moved, wasPlaying } while the zoomed view is dragged
-let scrub = null; // { t, x, moved, wasPlaying } while the overview is pressed: where the song goes when let go
-let wheelResume = null; // { key, timer } while sideways scrolling has paused a playing song (see pauseForWheel)
+let drag = null; // { x, t, moved, flag, at } while the zoomed view is dragged
+let scrub = null; // { t, x, moved, key } while the overview is pressed: where the song goes when let go
+let wheelTimer = 0; // while sideways scrolling holds a playing song (see holdForWheel)
 const WHEEL_RESUME_MS = 250;
 let flags = []; // the cue flags drawn on the zoomed view: { slot, x0, x1, y1 } (CSS px)
 let handles = []; // the bar markers' handles drawn on it while GRID is on: { i, x0, x1, y0 } (CSS px)
@@ -463,21 +463,16 @@ function drawOverview(wave, t, cues, key) {
 
 // ---------- mouse ----------
 /**
- * Sideways scrolling on the zoomed view moves the song like a drag: a playing song pauses (seeking it while it
- * played, on every wheel event, made it stutter) and plays on WHEEL_RESUME_MS after the last event, unless
- * something else has played or changed the song meanwhile (a hot cue, another song).
+ * Sideways scrolling on the zoomed view moves the song like a drag: a playing song is held (seeking it while it
+ * played, on every wheel event, made it stutter) and plays on WHEEL_RESUME_MS after the last event, unless the user
+ * stopped it or something else played or changed the song meanwhile (a hot cue, another song).
  */
-function pauseForWheel() {
-  if (!wheelResume && !player.playing) return;
-  if (!wheelResume) {
-    wheelResume = { key: player.current?.key, timer: 0 };
-    player.pause();
-  }
-  clearTimeout(wheelResume.timer);
-  wheelResume.timer = setTimeout(() => {
-    const { key } = wheelResume;
-    wheelResume = null;
-    if (player.current?.key === key && !player.playing) player.toggle();
+function holdForWheel() {
+  if (!player.hold()) return;
+  clearTimeout(wheelTimer);
+  wheelTimer = setTimeout(() => {
+    wheelTimer = 0;
+    player.release();
     redraw();
   }, WHEEL_RESUME_MS);
 }
@@ -498,7 +493,7 @@ function bindOverview() {
     const t = timeOf(e);
     if (t == null) return;
     overview.setPointerCapture(e.pointerId);
-    scrub = { t, x: e.clientX, moved: false, wasPlaying: player.playing };
+    scrub = { t, x: e.clientX, moved: false, key: player.current.key };
     redraw();
   });
   overview.addEventListener('pointermove', (e) => {
@@ -506,7 +501,7 @@ function bindOverview() {
     if (!scrub.moved && Math.abs(e.clientX - scrub.x) < 3) return; // a click, not a drag
     if (!scrub.moved) {
       scrub.moved = true;
-      if (scrub.wasPlaying) player.pause();
+      player.hold();
     }
     scrub.t = timeOf(e) ?? scrub.t;
     redraw();
@@ -515,8 +510,8 @@ function bindOverview() {
     if (!scrub) return;
     const s = scrub;
     scrub = null;
-    player.setTime(s.t);
-    if (s.moved && s.wasPlaying && !player.playing) player.toggle();
+    if (player.current?.key === s.key) player.setTime(s.t); // not if another song came meanwhile
+    if (s.moved) player.release();
     redraw();
   };
   overview.addEventListener('pointerup', end);
@@ -555,7 +550,7 @@ function bindMain() {
       return;
     }
     const flag = flagAt(x, y);
-    drag = { x: e.clientX, t: player.time, moved: false, wasPlaying: player.playing, flag, at: x };
+    drag = { x: e.clientX, t: player.time, moved: false, flag, at: x };
   });
   main.addEventListener('pointermove', (e) => {
     if (markerDrag) {
@@ -578,7 +573,7 @@ function bindMain() {
     if (!drag.moved && Math.abs(dx) < 3) return;
     if (!drag.moved) {
       drag.moved = true;
-      if (drag.wasPlaying) player.pause(); // move silently, like a paused deck; it plays on when let go
+      player.hold(); // move silently, like a paused deck; it plays on when let go
       main.style.cursor = 'grabbing';
     }
     player.setTime(drag.t - dx * secPerPx());
@@ -609,7 +604,7 @@ function bindMain() {
       const cue = d.flag && cues?.cues.find((c) => c.slot === d.flag.slot);
       if (cue) player.playFrom(Math.max(0, cue.ms / 1000 - cues.shift));
       else player.setTime(timeAt(d.at, d.t));
-    } else if (d.moved && d.wasPlaying && !player.playing) player.toggle();
+    } else if (d.moved) player.release();
     redraw();
   };
   main.addEventListener('pointerup', end);
@@ -632,7 +627,7 @@ function bindMain() {
       const dx = (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * unit;
       const dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY * unit;
       if (!e.ctrlKey && Math.abs(dx) > Math.abs(dy)) {
-        pauseForWheel();
+        holdForWheel();
         player.setTime(player.time + dx * secPerPx());
       } else {
         zoomAcc += dy * (e.ctrlKey ? 4 : 1);
@@ -725,6 +720,51 @@ function stepMarker(song, dir) {
   player.setTime(Math.max(0, grid[i].pos - shift));
 }
 
+/**
+ * The toolbar's tempo, a button: clicked, it becomes a box to type the tempo of the stretch at `at()` (Serato's
+ * time) in, with that stretch's tempo to start from. Enter or leaving the box sets it, Esc does not.
+ */
+function tempoField(song, at, label, title) {
+  const { grid, fileGrid } = song.cues;
+  const pending = (() => {
+    const i = gridStretch(grid, at());
+    const was = fileGrid?.[Math.min(i, fileGrid.length - 1)];
+    return fileGrid?.length === grid.length && Math.abs(gridBpm(grid, grid[i].pos) - gridBpm(fileGrid, was.pos)) >= 0.005;
+  })();
+  const el = h('button', { class: `wave-grid-bpm wave-grid-tempo ${pending ? 'is-pending' : ''}`, title, onmousedown: (e) => e.preventDefault(), onclick: () => editTempo(song, at(), el) }, label);
+  return el;
+}
+
+function editTempo(song, sec, el) {
+  const now = gridBpm(song.cues.grid, sec);
+  const input = h('input', { class: 'input input-sm wave-grid-tempo-input', type: 'text', inputmode: 'decimal', spellcheck: false, value: now.toFixed(2), 'aria-label': _('grid.tempoHint') });
+  if (bpmEl === el) bpmEl = null; // not updated with the playhead while typing
+  el.replaceWith(input);
+  input.focus();
+  input.select();
+  let done = false;
+  const finish = (save) => {
+    if (done) return;
+    done = true;
+    if (save) {
+      const bpm = Number(input.value.trim().replace(',', '.'));
+      if (input.value.trim() === '' || Math.abs(bpm - now) < 0.005) {
+        // unchanged
+      } else if (!Number.isFinite(bpm) || bpm < 20 || bpm > 400) toast(_('grid.tempoRange'), { tone: 'danger' });
+      else if (!store.setGridTempo(song.id, sec, bpm)) toast(_('grid.tempoNo'), { tone: 'danger' });
+    }
+    renderGridTools();
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') finish(true);
+    else if (e.key === 'Escape') {
+      e.stopPropagation(); // only the box closes
+      finish(false);
+    }
+  });
+  input.addEventListener('blur', () => finish(true));
+}
+
 function renderGridTools() {
   if (!gridTools) return;
   bpmEl = null;
@@ -749,13 +789,14 @@ function renderGridTools() {
   let place;
   if (sel == null) {
     // the whole grid: how far it has moved, the tempo at the playhead, and make a bar start here
-    const offset = gridShiftMs(grid, fileGrid);
+    // a one-marker grid whose tempo was typed has still only moved by its marker
+    const offset = grid.length === 1 && fileGrid?.length === 1 ? Math.round((grid[0].pos - fileGrid[0].pos) * 10000) / 10 : gridShiftMs(grid, fileGrid);
     what = h(
       'span',
       { class: `wave-grid-offset ${gridPending ? 'is-pending' : ''}`, title: _(gridPending ? (offset == null ? 'grid.markersPending' : 'grid.offsetPending') : 'grid.offsetNone') + ' · ' + _('grid.wholeHint') },
       offset == null ? _n(grid.length, 'grid.markersShort') : offset ? _('grid.offset', { ms: `${offset > 0 ? '+' : '−'}${Math.abs(offset).toFixed(1)}` }) : _('grid.offsetZero'),
     );
-    tempo = bpmEl = h('span', { class: 'wave-grid-bpm' }, _('grid.bpm', { bpm: gridBpm(grid, player.time + shift).toFixed(2) }));
+    tempo = bpmEl = tempoField(song, () => player.time + shift, _('grid.bpm', { bpm: gridBpm(grid, player.time + shift).toFixed(2) }), _('grid.tempoHint'));
     place = btn(_('grid.downbeat'), grid.length !== 1 ? _('grid.downbeatTempoChanges') : _(snapping(song.id) ? 'grid.downbeatSnap' : 'grid.downbeatExact'), () => store.setDownbeat(song.id, downbeatAt(song, player.time)), {
       text: true,
       disabled: grid.length !== 1,
@@ -771,7 +812,7 @@ function renderGridTools() {
     );
     const after = gridBpm(grid, m.pos).toFixed(2);
     const before = sel > 0 ? gridBpm(grid, m.pos - 1e-6).toFixed(2) : null;
-    tempo = h('span', { class: 'wave-grid-bpm', title: _('grid.markerBpmHint') }, before ? _('grid.markerBpm', { from: before, to: after }) : _('grid.bpm', { bpm: after }));
+    tempo = tempoField(song, () => m.pos, before ? _('grid.markerBpm', { from: before, to: after }) : _('grid.bpm', { bpm: after }), `${_('grid.markerBpmHint')} · ${_('grid.tempoMarkerHint')}`);
     const toPlayhead = () => {
       const pos = player.time + shift;
       if (moveGridMarker(grid, sel, pos)) store.moveGridMarker(song.id, sel, pos);

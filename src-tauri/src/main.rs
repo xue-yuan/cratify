@@ -6,8 +6,9 @@
 // the app ever dies, via --exit-with-parent). The port is fixed so the page's saved settings
 // (localStorage is per origin) survive restarts.
 //
-// Also: a menu bar that runs page commands (Cratify › Settings… ⌘,; View: ⌘R reload, ⌘1–9 and ⌘⇧[ ⌘⇧] tabs), the window's size and
-// position remembered between launches, and the Dock icon badged with the number of unapplied changes.
+// Also: a menu bar that runs page commands (Cratify › Settings… ⌘,; View: ⌘R reload, ⌘1–9 and ⌘⇧[ ⌘⇧] tabs) and follows
+// the page's language, the window's size and position remembered between launches, and the Dock icon badged with the
+// number of unapplied changes.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::fs::OpenOptions;
@@ -15,7 +16,7 @@ use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -253,8 +254,17 @@ fn start_server(server_dir: &Path, data_dir: &Path) -> Result<Child, String> {
 
 // ---------- menu bar ----------
 
+/// The language the menu bar was built in: 0 = not built yet, 1 = English, 2 = Chinese.
+static MENU_LANG: AtomicU8 = AtomicU8::new(0);
+
+fn menu_lang_code(zh: bool) -> u8 {
+    if zh { 2 } else { 1 }
+}
+
 fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
-    let t = |s: &str| tr(s, &[]);
+    let zh = lang_is_zh();
+    MENU_LANG.store(menu_lang_code(zh), Ordering::SeqCst);
+    let t = |s: &str| text(s, zh, &[]);
     let sep = || PredefinedMenuItem::separator(app);
     let app_menu = Submenu::with_items(
         app,
@@ -311,6 +321,18 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         ],
     )?;
     Menu::with_items(app, &[&app_menu, &edit, &view, &window])
+}
+
+/// Rebuild the menu bar if the page's language is no longer the one it was built in. Switching the language saves it
+/// on the server and reloads the page, so this runs when a page has loaded.
+fn follow_page_language(app: &AppHandle) {
+    if MENU_LANG.load(Ordering::SeqCst) == menu_lang_code(lang_is_zh()) {
+        return;
+    }
+    match build_menu(app).and_then(|menu| app.set_menu(menu)) {
+        Ok(_) => app_log("menu bar rebuilt in the page's language"),
+        Err(e) => app_log(&format!("menu bar not rebuilt: {e}")),
+    }
 }
 
 fn run_page_command(app: &AppHandle, id: &str) {
@@ -490,6 +512,8 @@ fn main() {
                         if payload.url().scheme() != "http" {
                             let _ = window.eval(format!("setStatus({})", js_string(&tr("startup.starting", &[]))));
                             loading_flag.store(true, Ordering::SeqCst);
+                        } else {
+                            follow_page_language(window.app_handle());
                         }
                     }
                 })

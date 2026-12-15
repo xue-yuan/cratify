@@ -1,5 +1,5 @@
 // App state: snapshot (base) + staged plan. Every edit is a "change" holding ops.
-import { applyPlan, changesAfterApply, baseName, buildBase, buildProfiles, classificationRules, cleanCue, cleanGrid, cleanTag, colorKey, colorOf, addGridMarker, cuesOf, dirOf, downbeatGrid, effectivePath, gridOf, gridShiftMs, liveTracks, moveGridMarker, removeGridMarker, onOtherDrive, pathKey, sameCue, sameGrid, shiftGrid, tagOf } from './model.js';
+import { applyPlan, carryCues, changesAfterApply, baseName, buildBase, buildProfiles, classificationRules, cleanCue, cleanGrid, cleanTag, colorKey, colorOf, addGridMarker, cuesOf, dirOf, downbeatGrid, effectivePath, gridOf, gridShiftMs, gridStretch, liveTracks, moveGridMarker, removeGridMarker, onOtherDrive, pathKey, sameCue, sameGrid, setGridTempo, shiftGrid, tagOf } from './model.js';
 import { describeQuality, suspicionOf } from './quality.js';
 import { prefs, toast } from './ui.js';
 import { _, _n } from './i18n.js';
@@ -753,6 +753,45 @@ class Store {
     return this.commit({ fromOp: true }, [{ type: 'setCue', asset: id, slot, value, was }]);
   }
 
+  /** Read the cues of these songs whose files have not been read yet, a few at a time. */
+  async loadCuesOf(ids, { reread = false } = {}) {
+    const todo = [...new Set(ids)].filter((id) => reread || !this.fileCues.has(id));
+    const next = async () => {
+      while (todo.length) await this.loadCues(todo.shift());
+    };
+    await Promise.all(Array.from({ length: Math.min(6, todo.length) }, next));
+  }
+  /**
+   * setCue ops that carry the hot cues of duplicates leaving the library over to the copy kept (see carryCues),
+   * reading the files first. merges: [{ keep, leave: [ids], group }]; each op is tagged with its group and keeper,
+   * so it is undone with the merge. Returns { ops, moved, had, full, blocked: keepers whose file cannot be written }.
+   */
+  async cueCarryOps(merges) {
+    await this.loadCuesOf(merges.flatMap((m) => [m.keep, ...m.leave]), { reread: true });
+    const out = { ops: [], moved: 0, had: 0, full: 0, blocked: 0 };
+    for (const { keep, leave, group } of merges) {
+      const sources = leave
+        .map((id) => ({ id, file: this.fileCues.get(id) }))
+        .filter(({ file: f }) => f && !f.error)
+        .map(({ id, file: f }) => ({ cues: [...this.cuesOf(id)].map(([slot, c]) => ({ slot, ...c })), shiftMs: f.shiftMs, grid: this.gridOf(id) }));
+      if (!sources.some((src) => src.cues.length)) continue;
+      const file = this.fileCues.get(keep);
+      if (!file || file.error || !this.canTag(this.base.tracks.get(keep))) {
+        out.blocked++;
+        continue;
+      }
+      const { moves, had, full } = carryCues(sources, { cues: this.cuesOf(keep), shiftMs: file.shiftMs, grid: this.gridOf(keep) });
+      out.had += had;
+      out.full += full;
+      for (const { slot, value } of moves) {
+        const was = file.cues.find((c) => c.slot === slot);
+        out.ops.push({ type: 'setCue', asset: keep, slot, value, was: was ? { ms: was.ms, color: was.color, name: was.name || '' } : null, group, keeper: keep });
+        out.moved++;
+      }
+    }
+    return out;
+  }
+
   // ---- the beatgrid (setGrid ops; Apply writes it into the music file, as the cues) ----
   /** The song's beatgrid after the plan (Serato's time), once its file was read; null without one. */
   gridOf(id) {
@@ -781,7 +820,7 @@ class Store {
     const last = this.plan.changes.at(-1);
     const run = this.gridRun;
     const key = merge && `${id}:${merge}`;
-    if (key && run?.change === last && run.key === key && last.ops.length === 1 && sameGrid(last.ops[0].was, file.grid)) {
+    if (key && run && last && run.change === last && run.key === key && last.ops.length === 1 && sameGrid(last.ops[0].was, file.grid)) {
       if (sameGrid(value, run.before)) {
         this.plan.changes.pop(); // back to where that change started
         this.gridRun = null;
@@ -829,6 +868,13 @@ class Store {
   removeGridMarker(id, i) {
     const grid = removeGridMarker(this.gridOf(id), i);
     return grid ? this.setGrid(id, grid, { silent: false }) : null;
+  }
+  /** Give the stretch of the song's beatgrid at `sec` (Serato's time) tempo `bpm` (see setGridTempo); typed tempos
+   * for the same stretch one after another are one change. */
+  setGridTempo(id, sec, bpm) {
+    const now = this.gridOf(id);
+    const grid = setGridTempo(now, sec, bpm);
+    return grid ? this.setGrid(id, grid, { silent: false, merge: `tempo:${now ? gridStretch(now, sec) : 0}` }) : null;
   }
   /** Make a bar of the song's (one-tempo) beatgrid start at `sec`, Serato's time. */
   setDownbeat(id, sec) {

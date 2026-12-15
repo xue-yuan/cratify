@@ -847,7 +847,7 @@ class _Writer:
         """For each level the plan reordered: master lists the crates in the expected order, and root agrees."""
         problems = []
         for key, want in expected_order.items():
-            label = key.replace("\x00", " / ") or tr("check.topLevel")
+            label = key.replace("\x00", " › ") or tr("check.topLevel")
             mparent = self._by_path(key)
             if mparent is None:
                 problems.append(tr("check.levelMissing", level=label))
@@ -986,7 +986,7 @@ def apply_changes(lib_dir: Path, changes: list[dict], expected: dict[str, list[i
             actual = w.actual_tree()
             # Songs the plan added are listed by their plan id ("imp-…"): use the id they got.
             want = {k: sorted({w.imported.get(x, x) if isinstance(x, str) else x for x in v}, key=lambda y: (isinstance(y, str), str(y) if isinstance(y, str) else y)) for k, v in expected.items()}
-            show = lambda keys: [k.replace("\x00", " / ") for k in keys]
+            show = lambda keys: [k.replace("\x00", " › ") for k in keys]
             missing = show(sorted(set(want) - set(actual)))
             extra = show(sorted(set(actual) - set(want)))
             wrong = show(sorted(k for k in set(want) & set(actual) if want[k] != actual[k]))

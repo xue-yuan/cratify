@@ -43,7 +43,7 @@ Until a language is chosen, the interface follows the Mac: Traditional Chinese w
 | Overview | Start page: songs left to sort, files left to screen per folder, pending changes (with Apply when Serato is closed), and library health (missing files, duplicates, empty crates, low quality, suspected transcodes). Each card opens the corresponding view |
 | Folders | Scans the music folders and labels each song as sorted, unsorted, not imported, copy, rejected or missing. Shows progress per folder and the actual audio format, and supports screening, adding songs to Serato and opening folders in Finder |
 | Sort | Sorts unsorted songs from a crate under Inbox, a folder, songs in no crate, or recently added songs. Keys 1–9 add to pinned crates, ⇧+number adds to a suggested crate, `/` searches or creates a crate, `X` rejects |
-| Cleanup | Missing files (relocate, or merge into the record that already points to the moved file), duplicates (keep one copy and merge crates), empty crates |
+| Cleanup | Missing files (relocate, or merge into the record that already points to the moved file), duplicates (keep one copy; the others' crates and hot cues move to it), empty crates |
 | Quality | Runs the transcode check and lists suspect files for listening, spectrum review, marking as genuine or rejecting (see [Audio quality](#audio-quality)) |
 | Crates | Edits the crate tree: drag to move or reorder (⌥↑ ⌥↓ and the right-click menu also reorder), rename, merge, delete, add or move selected songs, and mark crates as unsorted |
 | Plan | All pending changes, undo, export, and Apply to Serato |
@@ -64,9 +64,9 @@ A song counts as sorted when it is in at least one crate that is not marked unso
 
 The unsorted-crate editor, available from Folders and Crates, adds or removes unsorted crates, creates crates under Inbox, and consolidates everything unsorted into Inbox. Each crate in Crates also has an "unsorted" checkbox.
 
-These defaults assume one workflow: new music goes into crates under `Inbox` (for example "Inbox / 2026-12 Beatport", or a folder dragged into Serato) and is then sorted into genre or set crates. "Consolidate into Inbox…" moves every unsorted crate under `Inbox` and collects songs in the music folders that are in no crate into "Inbox / Unsorted songs" (named in the interface language; an existing crate in either language is reused). For other workflows, mark or unmark crates as unsorted instead. Nothing is moved unless "Consolidate into Inbox…" is used, and every change goes through the plan.
+These defaults assume one workflow: new music goes into crates under `Inbox` (for example "Inbox › 2026-12 Beatport", or a folder dragged into Serato) and is then sorted into genre or set crates. "Consolidate into Inbox…" moves every unsorted crate under `Inbox` and collects songs in the music folders that are in no crate into "Inbox › Unsorted songs" (named in the interface language; an existing crate in either language is reused). For other workflows, mark or unmark crates as unsorted instead. Nothing is moved unless "Consolidate into Inbox…" is used, and every change goes through the plan.
 
-Crates named by a BPM range (for example "Open Format / 120-129 / All") are recognised: Sort suggests the range that matches the song's BPM.
+Crates named by a BPM range (for example "Open Format › 120-129 › All") are recognised: Sort suggests the range that matches the song's BPM.
 
 ### Screening and the Trash
 
@@ -105,7 +105,7 @@ The result is an estimate. Songs mastered with little high-frequency content can
 
 ### Adding songs to Serato
 
-In Folders, songs that are not in Serato can be added with the button in a folder's screening note, or with right-click → "Add to Serato…". The songs can go into a new crate "Inbox / folder name" (the same result as dragging the folder into Serato), another crate, or the library only. Songs that appear to be in Serato already (same artist and title) are skipped unless that option is cleared. The songs are added to the plan and written when it is applied.
+In Folders, songs that are not in Serato can be added with the button in a folder's screening note, or with right-click → "Add to Serato…". The songs can go into a new crate "Inbox › folder name" (the same result as dragging the folder into Serato), another crate, or the library only. Songs that appear to be in Serato already (same artist and title) are skipped unless that option is cleared. The songs are added to the plan and written when it is applied.
 
 Applying adds the songs the same way Serato's own import does. Serato allows only one song per file, so a song cannot be added twice, including by dragging it into Serato later.
 
@@ -151,11 +151,15 @@ Serato plays an MP3 that starts with a gapless (Xing / Info) header, as LAME and
 
 Serato keeps hot cues only in the music file (its database has no place for them) and reads them whenever it loads the song, so Apply writes cue edits into the file, in Serato's own data there (and in the older copy of the first five cues that some files carry, which Serato keeps in step). A file Serato has never written cues into gets the same data Serato starts with. Files are backed up and read back as described above. Each edit remembers what the file had in that cue; if the cue was changed in Serato before applying, the file's cues are left alone (its other edits are still written), the song is listed after the apply, and the cue edits stay in the plan. Edits not yet applied show with a dashed outline.
 
+Merging duplicates in Cleanup carries the hot cues of the copies that leave over to the copy kept: each goes into its own pad if that is free, else the first free one; a cue the kept copy already has (within 30 ms) is not doubled, and one with no free pad left is not moved (the merge says how many). Copies are lined up by Serato's timeline (the 38 ms above) and, when both have a beatgrid with the same tempo, by their beats, so a few ms of encoder delay between two files do not move the cues off the beat. The rows show how many hot cues each copy has, to help choose which to keep.
+
 ### Beatgrid
 
 **GRID** in the player bar (while the waveform shows) opens tools for moving the song's beatgrid: `◀` `▶` move the whole grid 1 ms at a time (10 ms with ⇧; `⌥←` `⌥→` on the keyboard), and **Bar starts here** starts a bar at the playhead. With SNAP on, the nearest beat starts the bar, so the beats stay where they are and only the bar count changes; with SNAP off, the grid moves so that a bar starts exactly there. The waveform's right-click menu has the same item. Moving the whole grid never changes its tempo, so the BPM Serato lists stays right; Bar starts here needs a grid with one marker.
 
 For songs whose tempo drifts or changes, a grid can have several **bar markers**, as in Serato's beatgrid editor: each marker starts a bar, and the beats between two markers are spread evenly. **+ Marker** (or the waveform's right-click menu) adds one at the bar start nearest the playhead, which leaves every beat where it is. While GRID is on, markers are drawn as strong lines with numbered handles at the bottom of the waveform. Drag a handle to move its marker, or click it to pick the marker and then use `◀` `▶` or **Marker to playhead**; `‹` `›` step from marker to marker. The beats between markers stay, so moving one makes the stretch on one side faster and on the other slower (the tools show both tempos); after the last marker the tempo stays. **Remove marker** removes the picked marker and leaves its neighbours where they are. Serato's database keeps the song's BPM as it was, as Serato does when it edits a grid with markers.
+
+To set a tempo directly, click the BPM in the tools and type it (Enter sets it, Esc does not). With one marker it becomes the song's tempo and the marker stays where it is. With several markers it is the tempo of the stretch at the playhead (or after the picked marker): the last stretch simply takes it; for a stretch in between, the next marker moves and the stretch after it gets faster or slower, while every later marker stays. A typed BPM changes the beatgrid only: the BPM column in Serato's library keeps its number.
 
 A beat line belongs where the kick starts to rise, not on the brightest part of the waveform (the kick at its loudest, 10 to 20 ms later); Serato places its own grids that way, so most songs need no change.
 
@@ -212,7 +216,7 @@ Serato DJ's library database is private and undocumented. Cratify's knowledge of
 - Songs added by Cratify are not analysed. Select them in Serato and choose "Analyze Files"; loading a song on a deck also analyses it.
 - Genres, comments, colors and hot cues are written into MP3, WAV, AIFF and M4A files. FLAC files and files without a tag keep their old values in the file, which Serato may bring back when it loads them.
 - Hot cues are edited one song at a time while it previews; loops and Flips are kept as they are but cannot be edited.
-- A beatgrid's tempo changes only through its bar markers: there is no BPM field to type a new tempo into.
+- A typed BPM changes the beatgrid, not the BPM Serato lists in its library.
 - Only the local Serato Library is supported; streaming playlists are not shown.
 
 ## License

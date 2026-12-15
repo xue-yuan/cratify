@@ -30,7 +30,7 @@ test('songs and crates are named from the library', () => {
   const ctx = context([]);
   assert.equal(trackName(ctx, 1), 'Maren Vos – Night Shift');
   assert.equal(trackName(ctx, 2), 'loop.wav');
-  assert.equal(crateName(ctx, 11), 'House / Opening');
+  assert.equal(crateName(ctx, 11), 'House › Opening');
 });
 
 test('each step names crates as they are at that step of the plan', () => {
@@ -41,30 +41,30 @@ test('each step names crates as they are at that step of the plan', () => {
   const ctx = context(changes);
   const [add, rename] = changes[0].ops;
   const [add2, move, remove] = changes[1].ops;
-  assert.equal(opText(ctx, add), 'Add to "House / Opening": Maren Vos – Night Shift'); // before the rename
+  assert.equal(opText(ctx, add), 'Add to "House › Opening": Maren Vos – Night Shift'); // before the rename
   assert.equal(opText(ctx, rename), 'Rename "House" → "Deep House"');
-  assert.equal(opText(ctx, add2), 'Add to "Deep House / Opening": loop.wav');
-  assert.equal(opText(ctx, move), 'Move "Deep House / Opening" under "Techno"');
-  assert.equal(opText(ctx, remove), 'Remove from "Techno / Opening": loop.wav'); // after the move
+  assert.equal(opText(ctx, add2), 'Add to "Deep House › Opening": loop.wav');
+  assert.equal(opText(ctx, move), 'Move "Deep House › Opening" under "Techno"');
+  assert.equal(opText(ctx, remove), 'Remove from "Techno › Opening": loop.wav'); // after the move
 });
 
 test('a crate the plan deletes or merges away keeps its last known path', () => {
   const changes = [{ id: 'a', ops: [{ type: 'mergeCrate', from: 11, into: 12 }] }];
   const ctx = context(changes);
-  assert.equal(opText(ctx, changes[0].ops[0]), 'Merge "House / Opening" into "Techno"');
+  assert.equal(opText(ctx, changes[0].ops[0]), 'Merge "House › Opening" into "Techno"');
 });
 
 test('a crate created and deleted in the plan is named by its path at that step', () => {
   const changes = [{ id: 'a', ops: [{ type: 'createCrate', id: 'new-x', name: 'Closing', parent: 10 }, { type: 'deleteCrate', crate: 'new-x' }] }];
   const ctx = context(changes);
-  assert.equal(opText(ctx, changes[0].ops[1]), 'Delete crate "House / Closing"');
+  assert.equal(opText(ctx, changes[0].ops[1]), 'Delete crate "House › Closing"');
   assert.equal(crateName(ctx, 'new-x'), 'Closing'); // gone from the final state: named from its creation
 });
 
 test('a moved crate is named where it was, not by the path it moved to', () => {
   const changes = [{ id: 'a', ops: [{ type: 'moveCrate', crate: 11, parent: 12 }, { type: 'moveCrate', crate: 12, parent: 0, before: 10, reorder: true }] }];
   const ctx = context(changes);
-  assert.equal(opText(ctx, changes[0].ops[0]), 'Move "House / Opening" under "Techno"');
+  assert.equal(opText(ctx, changes[0].ops[0]), 'Move "House › Opening" under "Techno"');
   assert.equal(opText(ctx, changes[0].ops[1]), 'Reorder: "Techno" before "House"');
 });
 
@@ -100,4 +100,23 @@ test('plans saved by older versions show their stored text', () => {
   assert.equal(opText(context(renames), renames[0].ops[0]), 'Rename "Techno" → "Tekno"');
   // Other ops are rebuilt from their data, whatever their old text said.
   assert.equal(opText(ctx, { type: 'deleteCrate', crate: 12, text: '刪除 crate「Techno」' }), 'Delete crate "Techno"');
+});
+
+test('a crate whose name has a slash still reads as one crate in a path', () => {
+  const b = buildBase({
+    rootId: 0,
+    tracks: [],
+    crates: [
+      { id: 20, name: 'Open Format', parent: 0, order: 1 },
+      { id: 21, name: 'Dance / Bass', parent: 20, order: 2 },
+      { id: 22, name: 'Dance', parent: 20, order: 3 },
+      { id: 23, name: 'Bass', parent: 22, order: 4 },
+    ],
+    memberships: [],
+    snapshot: {},
+  });
+  const eff = applyPlan(b, []);
+  assert.equal(eff.pathOf(21), 'Open Format › Dance / Bass');
+  assert.equal(eff.pathOf(23), 'Open Format › Dance › Bass');
+  assert.notEqual(eff.pathOf(21), eff.pathOf(23));
 });

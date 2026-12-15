@@ -197,6 +197,58 @@ export function cueMsAt(playerSec, file, snap) {
   return Math.max(0, Math.round((beat ?? sec) * 1000));
 }
 
+// ---------- Hot cues of duplicates (merging copies of a song) ----------
+const CUE_SAME_MS = 30; // a cue this close to one the kept copy has is that one
+const CUE_ALIGN_MAX = 0.05; // s: a grid phase difference above this is not taken as the copies' offset
+/**
+ * How much later (ms) a spot in song `from` is in song `to`, both in Serato's time, for copies of the same audio:
+ * the difference of their shifts (see toSeratoTime), refined by their beatgrids when both have one tempo, the same
+ * one: the copies' beats then line up (an encoder's delay, a few ms of silence). from / to: { shiftMs, grid }.
+ */
+export function cueOffsetMs(from, to) {
+  const base = ((to.shiftMs ?? 0) - (from.shiftMs ?? 0)) / 1000;
+  const [a, b] = [from.grid, to.grid];
+  if (a?.length !== 1 || b?.length !== 1 || Math.abs(a[0].bpm - b[0].bpm) > 0.05) return base * 1000;
+  const beat = 60 / b[0].bpm;
+  let d = (b[0].pos - (a[0].pos + base)) % beat;
+  if (d > beat / 2) d -= beat;
+  else if (d <= -beat / 2) d += beat;
+  return (Math.abs(d) <= CUE_ALIGN_MAX ? base + d : base) * 1000;
+}
+/**
+ * The hot cues of copies that leave the library, carried over to the copy kept (merging duplicates).
+ * sources: [{ cues: [{ slot, ms, color, name }], shiftMs, grid }] in order (the first one's cues win a slot);
+ * keeper: { cues: Map slot → { ms, color, name } (after the plan), shiftMs, grid }.
+ * A cue goes into its own slot, or the first free one when that is taken; one the keeper already has (within
+ * 30 ms, any slot) is left out. Returns { moves: [{ slot, value }], had: cues already there, full: no free slot }.
+ */
+export function carryCues(sources, keeper) {
+  const taken = new Map(keeper.cues);
+  const moves = [];
+  let had = 0;
+  let full = 0;
+  for (const src of sources) {
+    const off = cueOffsetMs(src, keeper);
+    for (const c of [...(src.cues || [])].sort((x, y) => x.slot - y.slot)) {
+      const value = cleanCue({ ms: Math.max(0, Math.round(c.ms + off)), color: c.color, name: c.name });
+      if (!value) continue;
+      if ([...taken.values()].some((k) => Math.abs(k.ms - value.ms) <= CUE_SAME_MS)) {
+        had++;
+        continue;
+      }
+      const own = Number.isInteger(c.slot) && c.slot >= 0 && c.slot < CUE_SLOTS && !taken.has(c.slot);
+      const slot = own ? c.slot : [...Array(CUE_SLOTS).keys()].find((k) => !taken.has(k));
+      if (slot == null) {
+        full++;
+        continue;
+      }
+      taken.set(slot, value);
+      moves.push({ slot, value });
+    }
+  }
+  return { moves, had, full };
+}
+
 // ---------- Beatgrid (setGrid) ----------
 // Serato keeps the beatgrid only in the file too (its database has the BPM and a lock flag). The page reads it with
 // the cues; the plan holds the grid as it should be. Each marker is a bar start (a "bar marker" in Serato's beatgrid
@@ -325,6 +377,18 @@ export function downbeatGrid(grid, sec) {
   if (grid?.length !== 1 || !(grid[0].bpm > 0)) return null;
   const bar = (4 * 60) / grid[0].bpm;
   return [{ ...grid[0], pos: sec + Math.round((grid[0].pos - sec) / bar) * bar }];
+}
+/**
+ * The stretch of the grid at `sec` (Serato's time) given tempo `bpm`, its bar marker staying where it is: after the
+ * last marker its tempo changes (with one marker, the whole song's); between two markers the next one moves, so the
+ * stretch after that gets faster or slower and every later marker stays. null when the tempo is outside 20–400 BPM
+ * or the next marker would pass the one after it.
+ */
+export function setGridTempo(grid, sec, bpm) {
+  if (!grid?.length || !Number.isFinite(bpm) || !tempoOk(bpm)) return null;
+  const i = gridStretch(grid, sec);
+  if (i === grid.length - 1) return grid.map((m, j) => (j === i ? { pos: m.pos, bpm } : { ...m }));
+  return moveGridMarker(grid, i + 1, grid[i].pos + (60 * grid[i].beats) / bpm);
 }
 /** The tempo at `sec` (Serato's time): the last marker's BPM, or the beats between two markers. */
 export function gridBpm(grid, sec = 0) {
@@ -575,7 +639,7 @@ export function applyPlan(base, changes) {
   const pathNow = (id) => {
     const parts = [];
     for (let c = crates.get(id); c; c = crates.get(c.parent)) parts.unshift(c.name);
-    return parts.length ? parts.join(' / ') : null;
+    return parts.length ? parts.join(PATH_SEP) : null;
   };
   const recordNames = (op) => {
     const at = {};
@@ -605,7 +669,7 @@ export function applyPlan(base, changes) {
     if (pathCache.has(id)) return pathCache.get(id);
     const c = crates.get(id);
     if (!c) return _('model.deleted');
-    const p = c.parent === base.rootId || !crates.has(c.parent) ? c.name : `${pathOf(c.parent)} / ${c.name}`;
+    const p = c.parent === base.rootId || !crates.has(c.parent) ? c.name : `${pathOf(c.parent)}${PATH_SEP}${c.name}`;
     pathCache.set(id, p);
     return p;
   };
@@ -627,6 +691,14 @@ export function subtreeIds(eff, id) {
   for (const child of eff.children.get(id) || []) out.push(...subtreeIds(eff, child));
   return out;
 }
+
+/**
+ * Between the crates of a path shown to people ("Open Format › Dance / Bass"). Not "/": crate names often have one
+ * ("Dance / Bass", "Boom Bap/90s Rap"), and a path joined with it could not be read back. Typed paths may use either.
+ */
+export const PATH_SEP = ' › ';
+/** A typed "Parent / Name" or "Parent › Name" split into its crate names. */
+export const splitTypedPath = (s) => s.split(/[/›]/u).map((x) => x.trim()).filter(Boolean);
 
 // ---------- Text normalisation ----------
 export function norm(s) {

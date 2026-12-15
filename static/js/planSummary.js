@@ -1,4 +1,4 @@
-// Plan summary: the staged ops grouped by what they do, e.g. "Inbox / 0425 → 12 songs into Future House".
+// Plan summary: the staged ops grouped by what they do, e.g. "Inbox › 0425 → 12 songs into Future House".
 // Each group lists its items (one song, one duplicate merge, one crate edit…) so any of them can be undone alone.
 // Pure data: takes the plan's changes and the effective library, returns groups for the Plan view.
 import { _, _n } from './i18n.js';
@@ -193,8 +193,9 @@ function itemText(g, it, trackLabel, opText, eff) {
       const keeper = it.ops.find((o) => o.keeper != null)?.keeper;
       const removed = it.ops.filter((o) => o.type === 'removeTrack');
       const trashed = removed.filter((o) => o.deleteFile).length;
+      const cues = it.ops.filter((o) => o.type === 'setCue').length;
       const text = _n(removed.length, 'summary.keepCopy', { keeper: keeper != null ? trackLabel(keeper) : '?' });
-      return trashed ? `${text}${_n(trashed, 'summary.filesToTrash')}` : text;
+      return `${text}${trashed ? _n(trashed, 'summary.filesToTrash') : ''}${cues ? _n(cues, 'summary.cuesCarried') : ''}`;
     }
     case 'import':
       return it.ops[0].path.slice(it.ops[0].path.lastIndexOf('/') + 1);

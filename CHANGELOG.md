@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Type a BPM**: in GRID, click the BPM to type the beatgrid's tempo. With one bar marker it is the song's tempo (the marker stays where it is); with several, the tempo of the stretch at the playhead or after the picked marker. It changes the beatgrid only, not the BPM Serato lists in its library.
+- **Merging duplicates keeps hot cues**: the hot cues of the copies that leave go to the copy kept, into free pads, lined up on its timeline and beatgrid; cues it already has are not doubled. The duplicate rows show how many hot cues each copy has.
+- **Crate paths** read "Parent › Child". Crate names can contain "/" ("Dance / Bass"), so a path joined with " / " could not be told apart from deeper crates. Typing "Parent / Name" to create a crate still works.
+- **The Mac menu bar follows the language** when it is switched, without reopening the app.
+- The waveform: dragging the whole-song strip, or scrolling the zoomed view sideways, no longer stutters while the song plays: the song moves silently and plays on when let go. Space (or ▶) meanwhile stops it instead of letting it play on.
+- Fixed: the first ◀ ▶ (or typed tempo) on a beatgrid did nothing when the plan was empty.
+
 ## 0.1.6
 
 - **Hot cues**: while a Serato song previews, the player bar shows its eight hot cues as pads and marks them on the progress bar. Press an empty pad (or ⌥1–⌥8) to set a cue where the song is, a set pad to play from it, ⇧-click (or ⌥⇧1–8) to remove it; right-click for its name, color and "Move here". With SNAP on, new cues go on the nearest beat of Serato's beatgrid. Apply to Serato writes them into the music files, where Serato keeps them, with the same backup and read-back as tags; a cue changed in Serato meanwhile is not overwritten.

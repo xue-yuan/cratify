@@ -12,6 +12,10 @@ let bar;
 const START_CHOICES = [0, 0.2, 0.3, 0.4, 0.5];
 let startAt = prefs.get('player.startAt', 0.3);
 let pendingSeek = null; // { key, fraction } or { key, seconds }, applied once the new file's duration is known
+// A gesture's short pause (dragging or scrolling through the waveform): the song is paused only so it can be moved
+// silently, and plays on when the gesture ends. To the user it is still playing, so Space or ▶ meanwhile means
+// "stop": that ends the hold and the song stays paused.
+let held = null; // { key } of the song held
 
 audio.addEventListener('loadedmetadata', () => {
   if (pendingSeek && pendingSeek.key === current?.key && Number.isFinite(audio.duration)) {
@@ -54,6 +58,7 @@ export const player = {
    * at: fraction to start from; a new song otherwise starts at the player's start point (30% by default).
    */
   play(track, { at } = {}) {
+    held = null;
     const key = this.playId(track);
     if (current?.key !== key) {
       const src = track.src ?? `/api/audio/${track.id}`;
@@ -70,11 +75,37 @@ export const player = {
   toggle(track) {
     if (track && !this.isCurrent(this.playId(track))) return this.play(track);
     if (!current) return;
+    if (held) {
+      held = null; // it only looked like playing: stopping it means not playing on
+      notify();
+      return;
+    }
     if (audio.paused) audio.play().catch(() => {});
     else audio.pause();
   },
   pause() {
+    held = null;
     audio.pause();
+  },
+  /** Pause a playing song for a gesture (see `held`). False if it was not playing. */
+  hold() {
+    if (held) return true;
+    if (!this.playing) return false;
+    held = { key: current.key };
+    audio.pause();
+    return true;
+  },
+  /** The gesture is over: a held song plays on, unless the user stopped it or another song came meanwhile. */
+  release() {
+    if (!held) return;
+    const { key } = held;
+    held = null;
+    if (current?.key === key && audio.paused) audio.play().catch(() => {});
+    else notify();
+  },
+  /** Playing, or held by a gesture (what the play button shows). */
+  get sounding() {
+    return this.playing || (!!held && held.key === current?.key);
   },
   seekBy(sec) {
     if (current && audio.duration) audio.currentTime = Math.min(audio.duration, Math.max(0, audio.currentTime + sec));
@@ -96,6 +127,7 @@ export const player = {
   /** Play the current song from `sec` seconds (a hot cue). */
   playFrom(sec) {
     if (!current) return;
+    held = null;
     if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(sec, audio.duration);
     else pendingSeek = { key: current.key, seconds: sec };
     audio.play().catch(() => {});
@@ -171,7 +203,7 @@ export function mountPlayerBar(host) {
 
 function renderBar() {
   if (!bar) return;
-  els.btn.textContent = player.playing ? '❚❚' : '▶';
+  els.btn.textContent = player.sounding ? '❚❚' : '▶';
   els.btn.disabled = !current;
   if (!current) {
     clear(els.title, h('span', { class: 'muted' }, _('player.idleHint')));
