@@ -460,6 +460,34 @@ fn watch_plan_for_badge(window: WebviewWindow, plan: PathBuf) {
     });
 }
 
+/// How long quitting waits for the server to stop by itself: it first finishes an Apply in progress (STOP_WAIT in
+/// serato_crates/server.py), so Serato's two databases are never cut off in the middle of a commit.
+const SERVER_STOP_WAIT: Duration = Duration::from_secs(305);
+
+/// Stop the server: ask with SIGTERM, wait until it has stopped, and only kill it if it does not stop in time.
+fn stop_server(child: &mut Child) {
+    let asked = Command::new("/bin/kill")
+        .args(["-TERM", &child.id().to_string()])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false);
+    if asked {
+        let started = Instant::now();
+        while started.elapsed() < SERVER_STOP_WAIT {
+            if let Ok(Some(_)) = child.try_wait() {
+                return;
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+        app_log("the server did not stop in time; killing it");
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
 fn show_error(window: &WebviewWindow, message: &str) {
     let js = format!("showError({})", js_string(message));
     let _ = window.eval(js);
@@ -587,8 +615,7 @@ fn main() {
             }
             if let Some(server) = handle.try_state::<Server>() {
                 if let Some(mut child) = server.0.lock().unwrap().take() {
-                    let _ = child.kill();
-                    let _ = child.wait();
+                    stop_server(&mut child);
                 }
             }
         }
@@ -681,6 +708,22 @@ mod tests {
         assert_eq!(port_in_use_key(Some("Cratify/0.1.1 Python/3.14.7")), "startup.alreadyRunning");
         assert_eq!(port_in_use_key(Some("nginx/1.25")), "startup.portInUse");
         assert_eq!(port_in_use_key(None), "startup.portInUse");
+    }
+
+    #[test]
+    fn quitting_waits_for_the_server_to_finish_instead_of_killing_it() {
+        // A stand-in server: on SIGTERM it finishes its "apply" (0.5 s) and only then exits 0.
+        let dir = temp_dir("stop");
+        let done = dir.join("done");
+        let script = format!("trap 'sleep 0.5; touch \"{}\"; exit 0' TERM; while true; do sleep 0.05; done", done.display());
+        let mut child = Command::new("/bin/sh").args(["-c", &script]).spawn().unwrap();
+        thread::sleep(Duration::from_millis(200)); // the trap is set
+        let started = Instant::now();
+        stop_server(&mut child);
+        assert!(done.exists(), "the work finished before the process went away");
+        assert!(started.elapsed() >= Duration::from_millis(400));
+        assert_eq!(child.try_wait().unwrap().and_then(|s| s.code()), Some(0)); // it exited by itself, not killed
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

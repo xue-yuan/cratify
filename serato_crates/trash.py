@@ -16,6 +16,17 @@ from pathlib import Path
 from .i18n import tr
 
 TRASH_DIR = Path.home() / ".Trash"
+VOLUMES = Path("/Volumes")
+
+
+def trash_dirs(path: str) -> list[Path]:
+    """Where macOS puts `path` when it is trashed: the volume's own .Trashes/<uid> for a file on another drive (an
+    external disk), else the home Trash. Both are returned for a file on a drive, the drive's first."""
+    p = Path(path)
+    dirs = []
+    if len(p.parts) > 2 and p.parts[1] == VOLUMES.name and Path(*p.parts[:3]).is_mount():
+        dirs.append(Path(*p.parts[:3]) / ".Trashes" / str(os.getuid()))
+    return dirs + [TRASH_DIR]
 
 JXA = r"""
 ObjC.import('Foundation');
@@ -90,14 +101,25 @@ def _trashed_entries(log_path: Path) -> dict[str, dict]:
 
 
 def _find_in_trash(path: str, size: int | None) -> Path | None:
+    for trash in trash_dirs(path):
+        try:
+            found = _find_in(trash, path, size)
+        except FileNotFoundError:  # a drive that has never had anything trashed has no .Trashes folder
+            continue
+        if found:
+            return found
+    return None
+
+
+def _find_in(trash: Path, path: str, size: int | None) -> Path | None:
     name = os.path.basename(path)
-    exact = TRASH_DIR / name
+    exact = trash / name
     if exact.is_file() and (size is None or exact.stat().st_size == size):
         return exact
     # A same-named item was already in the Trash, so macOS renamed this one ("name 2.mp3", "name 18.30.12.mp3"...).
     stem, ext = os.path.splitext(name)
     candidates = [
-        e for e in os.scandir(TRASH_DIR)
+        e for e in os.scandir(trash)
         if e.is_file() and e.name.startswith(stem) and e.name.endswith(ext) and (size is None or e.stat().st_size == size)
     ]
     candidates.sort(key=lambda e: e.stat().st_ctime, reverse=True)

@@ -5,11 +5,12 @@ import { prefs, toast } from './ui.js';
 import { _, _n } from './i18n.js';
 import { changeTitle, crateName, opText, trackName } from './planText.js';
 
-async function request(method, url, body) {
+async function request(method, url, body, { keepalive = false } = {}) {
   const res = await fetch(url, {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : {},
     body: body ? JSON.stringify(body) : undefined,
+    keepalive, // still sent when the page goes away right after (flushSaves)
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || `${res.status} ${res.statusText}`), { status: res.status });
@@ -132,11 +133,13 @@ class Store {
    * changed the document, the server refuses and this page stops saving it until it is reloaded,
    * so neither window silently overwrites the other.
    */
-  saveDoc(name, body, failKey) {
-    this._saves[name] = (this._saves[name] || Promise.resolve()).then(async () => {
+  saveDoc(name, body, failKey, { now = false } = {}) {
+    // now: the page is going away, so the request must leave at once (not after the one before it)
+    const after = now ? Promise.resolve() : this._saves[name] || Promise.resolve();
+    this._saves[name] = after.then(async () => {
       if (this.conflicts.has(name)) return this.warnConflict();
       try {
-        const { rev } = await request('PUT', `/api/${name}`, { ...body, rev: this.revs[name] ?? 0 });
+        const { rev } = await request('PUT', `/api/${name}`, { ...body, rev: this.revs[name] ?? 0 }, { keepalive: now });
         this.revs[name] = rev;
       } catch (e) {
         if (e.status !== 409) return toast(_(failKey, { error: e.message }), { tone: 'danger', timeout: 8000 });
@@ -457,7 +460,10 @@ class Store {
     }
     this.notify();
     clearTimeout(this._screenTimer);
-    this._screenTimer = setTimeout(() => this.saveDoc('screen', { reject: [...this.screen.reject], keep: [...this.screen.keep] }, 'store.saveScreenFailed'), 250);
+    this._screenTimer = setTimeout(() => {
+      this._screenTimer = null;
+      this.saveDoc('screen', { reject: [...this.screen.reject], keep: [...this.screen.keep] }, 'store.saveScreenFailed');
+    }, 250);
   }
 
   /** Move files marked reject to the macOS Trash. Returns the server's per-file results. */
@@ -594,9 +600,22 @@ class Store {
     clearTimeout(this._saveTimer);
     this._saveTimer = setTimeout(() => this.savePlanNow(), 250);
   }
-  savePlanNow() {
+  savePlanNow({ now = false } = {}) {
     this._saveTimer = null;
-    return this.saveDoc('plan', { ...this.plan, snapshotTakenAt: this.base?.snapshot?.takenAt }, 'store.savePlanFailed');
+    return this.saveDoc('plan', { ...this.plan, snapshotTakenAt: this.base?.snapshot?.takenAt }, 'store.savePlanFailed', { now });
+  }
+  /** The page is going away (a reload, switching the language, closing): send the saves still waiting out their
+   * 250 ms now, or the last change would be lost. */
+  flushSaves() {
+    if (this._saveTimer) {
+      clearTimeout(this._saveTimer);
+      this.savePlanNow({ now: true });
+    }
+    if (this._screenTimer) {
+      clearTimeout(this._screenTimer);
+      this._screenTimer = null;
+      this.saveDoc('screen', { reject: [...this.screen.reject], keep: [...this.screen.keep] }, 'store.saveScreenFailed', { now: true });
+    }
   }
   /**
    * Whether the plan in this page is the one in plan.json: pending saves are written first. False when

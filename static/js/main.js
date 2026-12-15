@@ -223,6 +223,8 @@ document.addEventListener('keydown', (e) => {
   if (current?.onKey?.(e)) e.preventDefault();
 });
 
+window.addEventListener('pagehide', () => store.flushSaves()); // a reload or language switch right after an edit keeps it
+
 window.addEventListener('hashchange', () => {
   const name = location.hash.slice(1);
   if (name !== currentName && VIEWS[name]) navigate(name);

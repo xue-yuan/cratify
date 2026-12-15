@@ -10,6 +10,7 @@ its data folder (~/Library/Application Support/Cratify).
 
 import argparse
 import os
+import signal
 import threading
 import time
 import webbrowser
@@ -37,7 +38,7 @@ def migrate_from_backstage(data_dir: Path) -> None:
             old_serato.rename(SERATO_BACKUPS)
 
 
-def exit_with_parent() -> None:
+def exit_with_parent(stop) -> None:
     """Stop when the process that started us (the Mac app) goes away, so no server is left behind."""
     parent = os.getppid()
 
@@ -45,9 +46,15 @@ def exit_with_parent() -> None:
         while True:
             time.sleep(1)
             if os.getppid() != parent:
-                os._exit(0)
+                stop()
+                return
 
     threading.Thread(target=watch, daemon=True).start()
+
+
+def stop_on_sigterm(stop) -> None:
+    """SIGTERM (the Mac app quitting) stops the server once no apply is writing to Serato, instead of at once."""
+    signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=stop, daemon=True).start())
 
 
 def main() -> None:
@@ -60,10 +67,11 @@ def main() -> None:
 
     migrate_from_backstage(args.data_dir)
     args.data_dir.mkdir(parents=True, exist_ok=True)
-    if args.exit_with_parent:
-        exit_with_parent()
 
     httpd = serve(args.data_dir, args.port)
+    stop_on_sigterm(httpd.state.stop_when_idle)
+    if args.exit_with_parent:
+        exit_with_parent(httpd.state.stop_when_idle)
     url = f"http://127.0.0.1:{args.port}/"
     print(f"Cratify running at {url}  (Serato is only written when you press Apply to Serato)", flush=True)
     if not args.no_browser:

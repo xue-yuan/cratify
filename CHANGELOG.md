@@ -16,6 +16,9 @@
 - **The Mac menu bar follows the language** when it is switched, without reopening the app.
 - The waveform: dragging the whole-song strip, or scrolling the zoomed view sideways, no longer stutters while the song plays: the song moves silently and plays on when let go. Space (or ▶) meanwhile stops it instead of letting it play on.
 - Fixed: the first ◀ ▶ (or typed tempo) on a beatgrid did nothing when the plan was empty.
+- Quitting Cratify while Apply is writing to Serato no longer cuts it off: the app waits for the apply to finish (the two databases must be committed together) before it stops. Restoring a backup cannot run during an apply either.
+- A change made right before the page reloads (switching the language, say) is no longer lost.
+- Files moved to the Trash from an external drive can be put back too (they go to the drive's own Trash).
 
 ## 0.1.6
 

@@ -62,6 +62,9 @@ def path_key(p: str) -> str:
     return unicodedata.normalize("NFC", p).casefold()
 
 
+STOP_WAIT = 300.0  # s: how long quitting waits for an apply in progress (the Mac app waits as long, see main.rs)
+
+
 class AppState:
     def __init__(self, data_dir: Path):
         self.data_dir = data_dir
@@ -76,6 +79,8 @@ class AppState:
         self.audio_info = AudioInfoProber(data_dir / "audio_info.json")
         ffmpegpath.load(data_dir)  # the ffmpeg chosen in Settings, if any
         self.spectrum = SpectrumProber(data_dir / "spectrum.json")
+        # Held while Serato's databases or music files are written (apply, restore): only one at a time, and quitting
+        # waits for it (stop_when_idle), so the two databases are never cut off in the middle of a commit.
         self.apply_lock = threading.Lock()
         self.documents = documents(data_dir)  # plan, screen, notes, rules, marks (see documents.py)
 
@@ -117,6 +122,24 @@ class AppState:
         if not self.apply_lock.acquire(blocking=False):
             raise ApplyError(tr("server.alreadyApplying"))
         try:
+            result = self._write_serato(changes, expected, expected_order)
+            # 4) Only now, with the database committed, move rejected songs' files to the Trash.
+            # trash() takes a fresh snapshot and refuses any file Serato still uses.
+            doomed = [r["path"] for r in result.get("removed", []) if r.get("deleteFile")]
+            if doomed:
+                try:
+                    result["trashed"] = self.trash(doomed)["results"]
+                except Exception as e:  # the Serato write already succeeded; report, don't fail it
+                    result["trashed"] = [{"path": p, "ok": False, "error": str(e)} for p in doomed]
+            else:
+                self.ensure_library(refresh=True)
+            return result
+        finally:
+            self.apply_lock.release()
+
+    def _write_serato(self, changes: list, expected: dict, expected_order: dict | None) -> dict:
+        """Steps 1–3 of apply: rehearse, back up, write the files and the databases (the caller holds apply_lock)."""
+        try:
             if serato_running():
                 raise ApplyError(tr("server.seratoOpen"))
             busy = files_in_use(SERATO_LIBRARY)
@@ -157,34 +180,34 @@ class AppState:
                 "notWritten": skipped + failed,
                 "noSeratoData": [filetags._who(item) for item, plan in written if "noSeratoData" in plan.warnings],
             }
+            return result
         except OSError as e:  # e.g. the disk is full while copying: the database was not written
             raise ApplyError(tr("applyError.fileError", error=e)) from e
-        finally:
-            self.apply_lock.release()
-        # 4) Only now, with the database committed, move rejected songs' files to the Trash.
-        # trash() takes a fresh snapshot and refuses any file Serato still uses.
-        doomed = [r["path"] for r in result.get("removed", []) if r.get("deleteFile")]
-        if doomed:
-            try:
-                result["trashed"] = self.trash(doomed)["results"]
-            except Exception as e:  # the Serato write already succeeded; report, don't fail it
-                result["trashed"] = [{"path": p, "ok": False, "error": str(e)} for p in doomed]
-        else:
-            self.ensure_library(refresh=True)
-        return result
 
     def restore_serato(self, backup_dir: str) -> dict:
         target = Path(backup_dir).resolve()
         if not target.is_relative_to(SERATO_BACKUPS.resolve()):
             raise ApplyError(tr("server.notABackup"))
-        busy = files_in_use(SERATO_LIBRARY)
-        if busy:
-            raise ApplyError(tr("server.databaseInUse", files=", ".join(busy)))
-        restore_serato(SERATO_LIBRARY, target)
-        # Music files whose tags that apply wrote go back too (their clones are in the backup's files/ folder).
-        restored, failed = filetags.restore_files(target / "files")
+        if not self.apply_lock.acquire(blocking=False):
+            raise ApplyError(tr("server.alreadyApplying"))
+        try:
+            busy = files_in_use(SERATO_LIBRARY)
+            if busy:
+                raise ApplyError(tr("server.databaseInUse", files=", ".join(busy)))
+            restore_serato(SERATO_LIBRARY, target)
+            # Music files whose tags that apply wrote go back too (their clones are in the backup's files/ folder).
+            restored, failed = filetags.restore_files(target / "files")
+        finally:
+            self.apply_lock.release()
         self.ensure_library(refresh=True)
         return {"ok": True, "restoredFrom": str(target), "filesRestored": len(restored), "filesFailed": failed}
+
+    def stop_when_idle(self, timeout: float = STOP_WAIT, exit=os._exit) -> bool:
+        """Quit the server once nothing is being written to Serato (an apply or restore finishes first; none can start
+        meanwhile). After `timeout` seconds it quits anyway. Returns whether it was idle in time (for tests)."""
+        idle = self.apply_lock.acquire(timeout=timeout)
+        exit(0)
+        return idle
 
     # ---- move rejected files to the Trash (only files Serato does not use) ----
     def trash(self, paths: list) -> dict:
@@ -601,4 +624,5 @@ def serve(data_dir: Path, port: int) -> ThreadingHTTPServer:
     state = AppState(data_dir)
     httpd = ThreadingHTTPServer(("127.0.0.1", port), make_handler(state, port))
     httpd.daemon_threads = True
+    httpd.state = state  # app.py stops it through state.stop_when_idle()
     return httpd
