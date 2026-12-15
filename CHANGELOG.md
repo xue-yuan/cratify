@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.7
 
 - **A simpler layout**:
   - Six tabs instead of ten (⌘1–⌘6): Folders and Sort are now **New music**, and Quality sits in **Cleanup** next to the library checks. While one of these two tabs is open, it shows a switch between its views; pressing its ⌘ number again switches too. Notes (⌘7) and the Guide (⌘8) are icons at the top right.
@@ -19,6 +19,10 @@
 - Quitting Cratify while Apply is writing to Serato no longer cuts it off: the app waits for the apply to finish (the two databases must be committed together) before it stops. Restoring a backup cannot run during an apply either.
 - A change made right before the page reloads (switching the language, say) is no longer lost.
 - Files moved to the Trash from an external drive can be put back too (they go to the drive's own Trash).
+
+**Requirements**: macOS 12 or later on Apple silicon and Serato DJ Pro 4.0 (database version 202); optionally ffmpeg for the transcode check. Python is included.
+
+**Not signed by Apple yet**: macOS blocks the first launch. Open System Settings → Privacy & Security and press "Open Anyway" next to Cratify, or run `xattr -dr com.apple.quarantine /Applications/Cratify.app` in Terminal.
 
 ## 0.1.6
 
