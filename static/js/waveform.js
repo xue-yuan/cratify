@@ -11,7 +11,7 @@ import { player } from './player.js';
 import { store } from './store.js';
 import { clear, h, prefs, toast } from './ui.js';
 import { _, _n } from './i18n.js';
-import { waveColor, waveColumn } from './waveData.js';
+import { mixDown, waveColor, waveColumn } from './waveData.js';
 
 const ZOOMS = [2, 4, 8, 16, 32, 64]; // seconds across the zoomed view
 const LONG = 20 * 60; // longer songs (mixes) are decoded at a lower rate, to keep memory down
@@ -32,7 +32,7 @@ let modesEl; // SNAP and GRID, at the top right of the zoomed view
 let zoom = Math.min(ZOOMS.length - 1, Math.max(0, prefs.get('wave.zoom', 2)));
 const cache = new Map(); // src -> { wave } | { error } | { loading: true }
 let raf = 0;
-let drag = null; // { x, t, moved, flag, at } while the zoomed view is dragged
+let drag = null; // { x, t (when pressed), from (the time the drag began from), moved, flag, at } while the zoomed view is dragged
 let scrub = null; // { t, x, moved, key } while the overview is pressed: where the song goes when let go
 let wheelTimer = 0; // while sideways scrolling holds a playing song (see holdForWheel)
 const WHEEL_RESUME_MS = 250;
@@ -41,7 +41,6 @@ let handles = []; // the bar markers' handles drawn on it while GRID is on: { i,
 let picked = null; // the bar marker GRID's tools move: { song, i, n (markers then) }, or null = the whole grid
 let markerDrag = null; // { song, i, x, pos, moved, preview } while a marker's handle is dragged
 let bpmEl = null; // the toolbar's tempo, kept up to date with the playhead
-let lastT = { t: -1, at: 0 };
 let overviewImg = null; // { key, w, h, wave, canvas }: the whole song drawn once
 let mainImg = null; // the zoomed view's pixels, kept between frames
 
@@ -169,20 +168,46 @@ let worker = null;
 let jobs = 0;
 const waiting = new Map(); // job id -> { resolve, reject }
 
-function analyze(channels, sampleRate) {
+const MIX_CHUNK = 1 << 20; // mixed samples per task (a few ms), so mixing a song does not hold up the page
+/**
+ * The waveform of decoded samples, worked out by the worker. It is handed one channel at about 22 kHz (mixed here a
+ * chunk at a time, then moved, not copied: a song decoded to play from takes 100 MB or more), and it is closed once
+ * it has nothing to do, which frees its memory at once (left to itself it kept several songs' worth).
+ */
+async function analyze(channels, sampleRate) {
+  const step = Math.max(1, Math.floor(sampleRate / 22050));
+  const n = Math.floor(channels[0].length / step);
+  const x = new Float32Array(n);
+  for (let i = 0; i < n; i += MIX_CHUNK) {
+    const end = Math.min(n, i + MIX_CHUNK);
+    x.set(mixDown(channels.map((c) => c.subarray(i * step, end * step)), step), i);
+    if (end < n) await new Promise((r) => setTimeout(r));
+  }
   if (!worker) {
-    worker = new Worker(new URL('./waveWorker.js', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data }) => {
+    const w = (worker = new Worker(new URL('./waveWorker.js', import.meta.url), { type: 'module' }));
+    const close = () => {
+      w.terminate();
+      if (worker === w) worker = null;
+    };
+    w.onmessage = ({ data }) => {
       const job = waiting.get(data.id);
       waiting.delete(data.id);
+      if (!waiting.size) close();
       if (data.error) job?.reject(new Error(data.error));
       else job?.resolve(data.wave);
+    };
+    // it failed (out of memory, or would not load): its songs show "failed" instead of loading for ever
+    w.onerror = () => {
+      close();
+      const failed = [...waiting.values()];
+      waiting.clear();
+      for (const job of failed) job.reject(new Error('waveform worker failed'));
     };
   }
   return new Promise((resolve, reject) => {
     const id = ++jobs;
     waiting.set(id, { resolve, reject });
-    worker.postMessage({ id, channels, sampleRate });
+    worker.postMessage({ id, x, sampleRate: sampleRate / step }, [x.buffer]);
   });
 }
 
@@ -202,17 +227,28 @@ function load(src) {
   }
   cache.set(src, { loading: true });
   while (cache.size > CACHE) cache.delete(cache.keys().next().value);
+  // A song no longer in the player by the time its samples are there is not worked out (it is again if it comes
+  // back): holding ↓ through a list while playing queued every song passed, and the one stopped on waited behind them.
+  const gone = () => player.current?.src !== src;
   (async () => {
-    const res = await fetch(src);
-    if (!res.ok) throw new Error(String(res.status));
-    const bytes = await res.arrayBuffer();
-    const ctx = new OfflineAudioContext(1, 1, duration > LONG ? 8000 : 22050);
-    const buf = await ctx.decodeAudioData(bytes);
+    // the player's copy, decoded whole to play from; else (a long song, or no Web Audio) one of our own, at a lower rate
+    let buf = await player.samples(src);
+    if (!buf) {
+      if (gone()) return null;
+      const res = await fetch(src);
+      if (!res.ok) throw new Error(String(res.status));
+      const bytes = await res.arrayBuffer();
+      const ctx = new OfflineAudioContext(1, 1, duration > LONG ? 8000 : 22050);
+      buf = await ctx.decodeAudioData(bytes);
+    }
+    if (gone()) return null;
     const channels = Array.from({ length: Math.min(2, buf.numberOfChannels) }, (_x, i) => buf.getChannelData(i));
     return analyze(channels, buf.sampleRate);
   })().then(
     (wave) => {
-      if (cache.has(src)) cache.set(src, { wave });
+      if (!wave) {
+        if (cache.get(src)?.loading) cache.delete(src);
+      } else if (cache.has(src)) cache.set(src, { wave });
       redraw();
     },
     () => {
@@ -223,20 +259,14 @@ function load(src) {
 }
 
 // ---------- time ----------
-/** The song's position for drawing: between the player's updates it runs on with the clock, so scrolling is smooth. */
+/**
+ * The song's position for drawing: the player's own, never run on with the clock. It moves on every frame already;
+ * on the <audio> element WebKit holds it still for about 0.3 s soon after a jump, and running on with the clock in
+ * that pause drew the waveform ahead, then it jumped back (the player avoids that pause: see player.js).
+ */
 function nowTime() {
   if (scrub) return scrub.t; // the overview is pressed: draw the spot chosen, the song goes there when let go
-  const t = player.time;
-  const at = performance.now();
-  if (!player.playing || drag) {
-    lastT = { t, at };
-    return t;
-  }
-  if (t !== lastT.t) {
-    lastT = { t, at };
-    return t;
-  }
-  return t + Math.min(0.3, (at - lastT.at) / 1000);
+  return player.time;
 }
 
 const span = () => ZOOMS[zoom];
@@ -259,6 +289,7 @@ function frame() {
   const wave = entry?.wave ?? null;
   statusEl.textContent = !cur ? '' : entry?.error ?? (wave ? '' : _('wave.loading'));
   statusEl.hidden = !statusEl.textContent;
+  statusEl.classList.toggle('is-loading', !!cur && !wave && !entry?.error); // a spinner (app.css)
   const t = nowTime();
   let cues = cueOverlay();
   if (cues && markerDrag?.preview && markerDrag.song === cues.id) cues = { ...cues, grid: markerDrag.preview, gridPending: true };
@@ -268,25 +299,55 @@ function frame() {
   if (player.playing || drag) raf = requestAnimationFrame(frame);
 }
 
+const OUTLINE = 0.7; // the peak's outline, as a part of the core's brightness (half was a dark, blurry fringe)
+const COLOR_SPREAD = 2; // px each side: a column takes its neighbours' average color, so colors do not flicker as stripes
+let cols = null; // per pixel column, reused between frames: { w, peak, rms, rgb, ok }
+
 /**
  * Paint the background and waveform columns into `img` (an ImageData the canvas's size) and put it on `ctx`:
- * col(x) gives the waveColumn of pixel column x, or null. A dim outline is the peak, the bright core the loudness.
+ * col(x) gives the waveColumn of pixel column x, or null. The outline is the peak, the bright core the loudness.
  */
 function paintColumns(ctx, img, col) {
   const w = img.width;
   const hgt = img.height;
   const px = new Uint32Array(img.data.buffer);
   px.fill(BG_PX);
-  const mid = hgt / 2;
-  const reach = mid - 1;
+  if (cols?.w !== w) cols = { w, peak: new Float32Array(w), rms: new Float32Array(w), rgb: new Float32Array(w * 3), ok: new Uint8Array(w) };
+  const { peak, rms, rgb, ok } = cols;
   for (let x = 0; x < w; x++) {
     const c = col(x);
-    if (!c || !(c.peak > 0)) continue;
+    ok[x] = c && c.peak > 0 ? 1 : 0;
+    if (!ok[x]) continue;
+    peak[x] = c.peak;
+    rms[x] = c.rms;
     const [r, g, b] = waveColor(c);
-    const outer = (255 << 24) | (Math.round(b * 0.5) << 16) | (Math.round(g * 0.5) << 8) | Math.round(r * 0.5);
-    const inner = (255 << 24) | (b << 16) | (g << 8) | r;
-    const hp = Math.max(1, Math.round(c.peak * reach));
-    const hr = Math.min(hp, Math.round(Math.min(1, c.rms * 1.6) * reach));
+    rgb[x * 3] = r;
+    rgb[x * 3 + 1] = g;
+    rgb[x * 3 + 2] = b;
+  }
+  const mid = hgt / 2;
+  const reach = mid - 1;
+  const pack = (r, g, b) => (255 << 24) | (Math.round(b) << 16) | (Math.round(g) << 8) | Math.round(r);
+  for (let x = 0; x < w; x++) {
+    if (!ok[x]) continue;
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    let k = 0;
+    for (let j = Math.max(0, x - COLOR_SPREAD); j <= Math.min(w - 1, x + COLOR_SPREAD); j++) {
+      if (!ok[j]) continue;
+      r += rgb[j * 3];
+      g += rgb[j * 3 + 1];
+      b += rgb[j * 3 + 2];
+      k++;
+    }
+    r /= k;
+    g /= k;
+    b /= k;
+    const outer = pack(r * OUTLINE, g * OUTLINE, b * OUTLINE);
+    const inner = pack(r, g, b);
+    const hp = Math.max(1, Math.round(peak[x] * reach));
+    const hr = Math.min(hp, Math.round(Math.min(1, rms[x] * 1.6) * reach));
     const top = Math.max(0, Math.round(mid - hp));
     const bottom = Math.min(hgt - 1, Math.round(mid + hp));
     for (let y = top; y <= bottom; y++) px[y * w + x] = Math.abs(y - mid) <= hr ? inner : outer;
@@ -565,7 +626,7 @@ function bindMain() {
       return;
     }
     const flag = flagAt(x, y);
-    drag = { x: e.clientX, t: player.time, moved: false, flag, at: x };
+    drag = { x: e.clientX, t: player.time, from: 0, moved: false, flag, at: x };
   });
   main.addEventListener('pointermove', (e) => {
     if (markerDrag) {
@@ -590,8 +651,11 @@ function bindMain() {
       drag.moved = true;
       player.hold(); // move silently, like a paused deck; it plays on when let go
       main.style.cursor = 'grabbing';
+      // From where the song is now, not where it was when pressed: it played on while the hand rested, and the
+      // picture jumped back by that much as the drag began. (A click still uses the time it was pressed at.)
+      drag.from = player.time + dx * secPerPx();
     }
-    player.setTime(drag.t - dx * secPerPx());
+    player.setTime(drag.from - dx * secPerPx());
     redraw();
   });
   const end = (e) => {

@@ -3,7 +3,7 @@ import './setup.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { analyzeWave, waveColor, waveColumn } = await import('../../static/js/waveData.js');
+const { analyzeWave, mixDown, waveColor, waveColumn } = await import('../../static/js/waveData.js');
 const { gridBeats } = await import('../../static/js/model.js');
 
 const RATE = 22050;
@@ -21,6 +21,15 @@ test('a second of sound makes WAVE_RATE slices, the loudest one at 1', () => {
   assert.ok(Math.abs(wave.duration - 1) < 1e-9);
   assert.ok(Math.abs(wave.peak[150] - 1) < 0.01);
   assert.ok(Math.abs(wave.peak[50] - 0.25) < 0.01); // quieter half: a quarter of the loudest
+});
+
+test('mixDown averages the channels and every step samples, into a new array', () => {
+  const left = Float32Array.from([1, 3, 5, 7, 9]);
+  const right = Float32Array.from([3, 5, 7, 9, 11]);
+  assert.deepEqual([...mixDown([left, right], 2)], [3, 7]); // the odd last sample is left out
+  const one = mixDown([left], 1);
+  assert.deepEqual([...one], [...left]);
+  assert.notEqual(one, left); // a copy: the player plays from the decoded samples, and the copy is handed away
 });
 
 test('bass, mids and highs land in their own band', () => {
