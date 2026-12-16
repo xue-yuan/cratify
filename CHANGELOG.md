@@ -1,8 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.1.8
 
-- Letting go after dragging either waveform no longer starts the song twice: it starts once the song has got to the new spot. The same goes for a hot cue or Q W E R while the song is paused.
+- **Smooth playback, like DJ software**: once a song has been read (in under a second), Cratify plays it the way DJ software does. Jumps (dragging or scrolling the waveform, hot cues, Q W E R, a click) are instant, and the waveform runs smoothly after them instead of stopping for a moment or jumping back. Songs longer than 15 minutes still play as before: after a jump their waveform may pause briefly, but it no longer jumps back.
+- **A sharper waveform**: each hit rises at once and decays smoothly, so kicks and snares stand out as distinct shapes. The outline no longer frays, colors no longer flicker in stripes, and zooming in shows smooth curves instead of steps. A loading indicator shows while it is prepared.
+- **A more polished look** in dark and light mode: softer dividers, Overview cards and folder notes tinted with their color instead of a thick bar, aligned numbers in lists, a redesigned volume slider and hot cue pads, and a consistent focus ring for keyboard navigation.
+- **Clearer Chinese wording** throughout the interface and the Guide, using standard software terminology.
+- Dragging the waveform: letting go no longer starts the song twice, and starting a drag no longer makes the waveform jump back by however long the mouse rested after pressing. A hot cue or Q W E R while the song is paused starts it once, from the right spot.
+- Less memory: playing songs one after another, or moving quickly through a list while a song plays (holding ↓), no longer builds up memory or work. The waveform of the song you stop on appears in about a second instead of several.
+
+**Requirements**: macOS 12 or later on Apple silicon and Serato DJ Pro 4.0 (database version 202); optionally ffmpeg for the transcode check. Python is included.
+
+**Not signed by Apple yet**: macOS blocks the first launch. Open System Settings → Privacy & Security and press "Open Anyway" next to Cratify, or run `xattr -dr com.apple.quarantine /Applications/Cratify.app` in Terminal.
 
 ## 0.1.7
 
