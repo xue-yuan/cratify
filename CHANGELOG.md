@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0
+
+- **A native Mac app**: Cratify is rebuilt as a native app instead of a web page in a window, and plays songs straight through macOS's audio output: jumps and hot cues sound at once and the waveform runs smoothly. Updating keeps your plan, notes and settings.
+- **A new layout**: a sidebar lists every view with its count (files to screen, songs to sort, crates, cleanup, suspect files, plan changes) and narrows to icons in a small window or when hidden. Each view's controls sit in the toolbar at the top, and notifications appear at the bottom of the view, above the player.
+- **Hot cues from every page**: 1–8 set a hot cue of the song in the player at the playhead, or play from it; ⇧1–8 remove one. In Sort, pinned crates move to ⌥1–9 and suggestions to ⌥⇧1–9. Editing the same cue again keeps one change in the plan, and setting it back to what the file has leaves none.
+- **The song's first beat and 8-beat numbering**: the beatgrid is numbered in units of 8 beats from the song's first beat (1; before it −1, −2, …), and the player bar shows where the song is (12.5 is beat 5 of unit 12). **Set first beat** (in the beatgrid tools, or right-click the waveform) makes the playhead the first beat; Apply writes it into the file, so Serato counts bars from there too. Settings can number bars (4 beats) instead.
+- **The waveform works like Serato's**: pressing it holds the song, dragging moves it, and letting go plays on. SNAP is now called **Quantize**.
+- **Long recordings** (over 20 minutes) play at once while they are read; their waveform shows for up to 90 minutes.
+- The snapshot time in the sidebar shows the date.
+
+**Requirements**: macOS 14 or later on Apple silicon and Serato DJ Pro 4.0 (database version 202); optionally ffmpeg for the transcode check. Python is included.
+
+**Not signed by Apple yet**: macOS blocks the first launch. Open System Settings → Privacy & Security and press "Open Anyway" next to Cratify, or run `xattr -dr com.apple.quarantine /Applications/Cratify.app` in Terminal.
+
 ## 0.1.8
 
 - **Smooth playback, like DJ software**: once a song has been read (in under a second), Cratify plays it the way DJ software does. Jumps (dragging or scrolling the waveform, hot cues, Q W E R, a click) are instant, and the waveform runs smoothly after them instead of stopping for a moment or jumping back. Songs longer than 15 minutes still play as before: after a jump their waveform may pause briefly, but it no longer jumps back.
