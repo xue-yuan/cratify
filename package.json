@@ -2,16 +2,12 @@
   "name": "cratify",
   "private": true,
   "type": "module",
-  "version": "0.1.8",
-  "description": "Cratify Mac app shell (Tauri). The app itself is the Python server in app.py + static/.",
+  "version": "0.2.0",
+  "description": "Cratify: the Mac app (src-rune, Rune) around the Python server in app.py.",
   "scripts": {
-    "tauri": "tauri",
-    "app:dev": "sh tools/bundle_python.sh && tauri dev",
-    "app:build": "sh tools/bundle_python.sh && tauri build --bundles app",
+    "app:dev": "cargo run --release --manifest-path src-rune/Cargo.toml",
+    "app:build": "sh src-rune/scripts/bundle.sh",
     "app:release": "sh tools/package_release.sh",
-    "test": "uv run --no-project python -m unittest discover -s tests -t . && node --test tests/js/ && cargo test --quiet --manifest-path src-tauri/Cargo.toml"
-  },
-  "devDependencies": {
-    "@tauri-apps/cli": "2.12.6"
+    "test": "uv run --no-project python -m unittest discover -s tests -t . && node --test tests/js/ && cargo test --quiet --release --manifest-path src-rune/Cargo.toml"
   }
 }

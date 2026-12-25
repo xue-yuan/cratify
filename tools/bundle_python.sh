@@ -1,6 +1,8 @@
 #!/bin/sh
-# Copy a Python runtime into src-tauri/python for the Mac app to bundle (Contents/Resources/python),
-# so users do not need to install Python themselves. `pnpm app:build` and `pnpm app:dev` run it first.
+# Copy a Python runtime into a folder for the Mac app to bundle (Contents/Resources/python), so users
+# do not need to install Python themselves. `pnpm app:build` (src-rune/scripts/bundle.sh) runs it first.
+#
+#   sh tools/bundle_python.sh [folder]     default: src-rune/python
 #
 # The runtime is the uv-managed interpreter (python-build-standalone, which can be moved anywhere)
 # for this Mac's architecture. Parts the server never uses (pip, Tk, IDLE, headers…) are left out.
@@ -10,7 +12,7 @@ cd "$(dirname "$0")/.."
 python=$(uv python find --no-project --managed-python ">=3.12")
 root=$(cd "$(dirname "$(realpath "$python")")/.." && pwd -P)
 version=$("$python" -c 'import sys; print(f"{sys.version_info[0]}.{sys.version_info[1]}")')
-dest=src-tauri/python
+dest=${1:-src-rune/python}
 
 # Empty it but keep .gitkeep: the folder is a resource the app build always needs (a build that
 # skips this script gets an empty folder and falls back to uv).

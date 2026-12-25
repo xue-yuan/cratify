@@ -1,0 +1,28 @@
+[package]
+name = "cratify"
+version = "0.2.0"
+edition = "2024"
+publish = false
+description = "Cratify, the Mac app: Rune views around the local server that reads and writes Serato"
+
+[dependencies]
+# Rune is checked out into vendor/rune at a pinned revision (scripts/fetch-rune.sh).
+rune = { path = "vendor/rune/crates/rune" }
+serde_json = { version = "1", features = ["preserve_order"] }
+indexmap = "2"
+unicode-normalization = "0.1"
+
+[features]
+# `tooling`: the headless flags (--snap, --tree, --script) in release builds, for testing. On for
+# development; the app bundle (scripts/bundle.sh) is built without it.
+default = ["tooling"]
+tooling = ["rune/tooling"]
+
+# The app bundle's build: release, without symbols.
+[profile.dist]
+inherits = "release"
+strip = true
+
+# Its own workspace, apart from Rune's (vendor/rune is a path dependency, not a member).
+[workspace]
+exclude = ["vendor"]

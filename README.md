@@ -12,7 +12,7 @@ Cratify is an independent project and is not affiliated with Serato. It writes t
 
 Requirements:
 
-- macOS 12 or later. Release builds are for Apple silicon.
+- macOS 14 or later. Release builds are for Apple silicon.
 - Serato DJ Pro 4.0. "Apply to Serato" writes only to the database version Cratify has been verified with (version 202) and refuses other versions.
 - Optional: ffmpeg, for the transcode check in Quality (`brew install ffmpeg`). Cratify finds Homebrew's ffmpeg on its own; one installed elsewhere can be chosen in Settings (⌘,).
 
@@ -34,26 +34,26 @@ Folders scans the music folders, and the search for missing files covers them an
 
 ## Language
 
-Until a language is chosen, the interface follows the Mac: Traditional Chinese when Chinese is the first language in System Settings → General → Language & Region, English otherwise. Settings (⌘, or the gear at the top right) switches languages. The choice is remembered and also applies to the Mac app's menu bar, at once, and its messages.
+Until a language is chosen, the interface follows the Mac: Traditional Chinese when Chinese is the first language in System Settings → General → Language & Region, English otherwise. Settings (⌘, or the gear at the bottom of the sidebar) switches languages. The choice is remembered and also applies to the Mac app's menu bar, at once, and its messages.
 
 ## Views
 
-Six tabs (⌘1–⌘6); two of them hold two views each, shown as a switch in the tab while it is open (pressing the tab's ⌘ number again switches too). Notes (⌘7) and the Guide (⌘8) are the icons at the top right, next to Settings.
+The sidebar lists every view, grouped as New music, Library and Serato, with a count beside each (files left to screen, songs left to sort, crates, cleanup items, suspect files, pending changes). In a small window, or when hidden with the button at the left of the toolbar, it narrows to icons. Each view's controls sit in the toolbar at the top of the window. ⌘1–⌘8 open Overview, New music, Crates, Song info, Cleanup, Plan, Notes and the Guide; New music and Cleanup hold two views each, and pressing their ⌘ number again switches between them. Notes, the Guide and Settings are at the bottom of the sidebar.
 
-| Tab | View | Purpose |
+| Group | View | Purpose |
 |---|---|---|
-| Overview | | Start page: songs left to sort, files left to screen per folder, pending changes (with Apply when Serato is closed), and library health (missing files, duplicates, empty crates, low quality, suspected transcodes). Each card opens the corresponding view |
+| | Overview | Start page: songs left to sort, files left to screen per folder, pending changes (with Apply when Serato is closed), and library health (missing files, duplicates, empty crates, low quality, suspected transcodes). Each card opens the corresponding view |
 | New music | Folders | Scans the music folders and labels each song as sorted, unsorted, not imported, copy, rejected or missing. Shows progress per folder and the actual audio format, and supports screening, adding songs to Serato and opening folders in Finder |
-| | Sort | Sorts unsorted songs from a crate under Inbox, a folder, songs in no crate, or recently added songs. Keys 1–9 add to pinned crates, ⇧+number adds to a suggested crate, `/` searches or creates a crate, `X` rejects |
-| Crates | | Edits the crate tree: drag to move or reorder (⌥↑ ⌥↓ and the right-click menu also reorder), and the crate's menu (right-click, or the Crate button above its songs) renames, merges, deletes and marks crates as unsorted; add or move selected songs |
-| Song info | | Genre, comment and color of every song: edit them one by one or many at once, rename or merge a genre everywhere, unify spellings of the same genre, and clear comments left by download sites |
-| Cleanup | Library | Missing files (relocate, or merge into the record that already points to the moved file), duplicates (keep one copy; the others' crates and hot cues move to it), empty crates |
+| | Sort | Sorts unsorted songs from a crate under Inbox, a folder, songs in no crate, or recently added songs. Keys ⌥1–⌥9 add to pinned crates, ⌥⇧+number adds to a suggested crate, `/` searches or creates a crate, `X` rejects |
+| Library | Crates | Edits the crate tree: drag to move or reorder (⌥↑ ⌥↓ and the right-click menu also reorder), and the crate's menu (right-click, or the Crate button above its songs) renames, merges, deletes and marks crates as unsorted; add or move selected songs |
+| | Song info | Genre, comment and color of every song: edit them one by one or many at once, rename or merge a genre everywhere, unify spellings of the same genre, and clear comments left by download sites |
+| | Cleanup | Missing files (relocate, or merge into the record that already points to the moved file), duplicates (keep one copy; the others' crates and hot cues move to it), empty crates |
 | | Quality | Runs the transcode check and lists suspect files for listening, spectrum review, marking as genuine or rejecting (see [Audio quality](#audio-quality)) |
-| Plan | | All pending changes, undo, Apply to Serato; export and clearing are in its ⋯ menu |
-| (icon) | Notes | Notes about songs and songs to find, optionally linked to a library song, with #tags, search and Markdown export |
-| ? | Guide | Usage instructions and the suggested workflow, in the interface language |
+| Serato | Plan | All pending changes, undo, Apply to Serato; export and clearing are in its ⋯ menu |
+| (bottom) | Notes | Notes about songs and songs to find, optionally linked to a library song, with #tags, search and Markdown export |
+| (bottom) | Guide | Usage instructions and the suggested workflow, in the interface language |
 
-Explanations that used to sit on each page are behind the small **i** next to what they explain. Press `?` for the full list of keyboard shortcuts.
+Some explanations are behind a small **i** next to what they explain. Press `?` for the full list of keyboard shortcuts.
 
 ### Unsorted crates and Inbox
 
@@ -145,9 +145,9 @@ For lists that Serato shows sorted by color, Apply also updates Serato's cached 
 
 ### Hot cues
 
-While a Serato song is previewing, the player bar shows its eight hot cues as pads, and the progress bar marks where they are. Above the player bar, a waveform shows the whole song and a zoomed view that scrolls past the playhead, colored like Serato's (bass red, mids green, highs blue), with the song's beatgrid, bar numbers and cues: drag it or scroll sideways to move, scroll up and down to zoom, right-click to set a cue on the spot. The WAVE button hides it. The page decodes the song itself, so the waveform needs no ffmpeg. Press an empty pad (or `⌥1`–`⌥8`) to set a cue where the song is; press a set pad to play from its cue, and ⇧-click it (or `⌥⇧1`–`⌥⇧8`) to remove it. Right-click a pad or a mark to name the cue, change its color (Serato's 18 hot cue colors) or move it to where the song is now. A new cue gets Serato's default color for its pad.
+While a Serato song is previewing, the player bar shows its eight hot cues as pads, and the progress bar marks where they are. Above the player bar, a waveform shows the whole song and a zoomed view that scrolls past the playhead, colored like Serato's (bass red, mids green, highs blue), with the song's beatgrid, its numbering (see [Beatgrid](#beatgrid)) and cues. As in Serato, pressing the zoomed view holds the song, dragging moves it and letting go plays on; scroll sideways to move, scroll up and down (or + −) to zoom, right-click to set a cue on the spot. The WAVE button hides it. Cratify decodes the song with macOS's own decoder, so the waveform needs no ffmpeg. On any page, `1`–`8` set a cue where the song is (or play from it once set) and `⇧1`–`⇧8` remove one; pressing a pad does the same as its number. Right-click a pad or a mark to name the cue, change its color (Serato's 18 hot cue colors), move it to where the song is now or remove it. A new cue gets Serato's default color for its pad. Editing the same cue again keeps one change in the plan, and setting it back to what the file has leaves none.
 
-With **SNAP** on (the default; at the waveform's top right, or in a pad's right-click menu while the waveform is hidden), a new cue goes on the nearest beat of the song's Serato beatgrid, like Serato's Quantize. A song has a beatgrid once Serato has analysed it; without one, the cue goes exactly where the preview is.
+With **QUANTIZE** on (the default; at the waveform's top right, or in a pad's right-click menu while the waveform is hidden), a new cue goes on the nearest beat of the song's Serato beatgrid, like Serato's Quantize. A song has a beatgrid once Serato has analysed it; without one, the cue goes exactly where the preview is.
 
 Serato plays an MP3 that starts with a gapless (Xing / Info) header, as LAME and ffmpeg write, about 38 ms later than macOS's decoder does: measured on a real library, Serato's beatgrid sits that much behind the first sound of such songs and not of others, and DJs moving cues out of Serato report the same. Cratify converts between the two timelines, so the waveform's beats, the cue marks and a cue set by ear line up with Serato. M4A files measured the same in both.
 
@@ -157,7 +157,9 @@ Merging duplicates in Cleanup carries the hot cues of the copies that leave over
 
 ### Beatgrid
 
-**GRID** at the waveform's top right opens tools for moving the song's beatgrid: `◀` `▶` move the whole grid 1 ms at a time (10 ms with ⇧; `⌥←` `⌥→` on the keyboard), and **Bar starts here** starts a bar at the playhead. With SNAP on, the nearest beat starts the bar, so the beats stay where they are and only the bar count changes; with SNAP off, the grid moves so that a bar starts exactly there. The waveform's right-click menu has the same item. Moving the whole grid never changes its tempo, so the BPM Serato lists stays right; Bar starts here needs a grid with one marker.
+The waveform numbers the beatgrid in units of 8 beats from the song's first beat, which is the grid's first marker: 1, 2, 3 … from there and −1, −2 … before it. The first beat is marked with a white 1, and the player bar shows where the song is (12.5 is beat 5 of unit 12). Settings can number bars (4 beats) instead.
+
+**GRID** at the waveform's top right opens tools for moving the song's beatgrid: `◀` `▶` move the whole grid 1 ms at a time (10 ms with ⇧; `⌥←` `⌥→` on the keyboard), and **Set first beat** makes the playhead the song's first beat. With QUANTIZE on, the nearest beat becomes the first beat, so the beats stay where they are and only the count starts there; with QUANTIZE off, the grid moves so that the first beat is exactly at the playhead. The waveform's right-click menu has the same item. Serato counts bars from the first marker too, so once applied its bars start there as well. Moving the whole grid never changes its tempo, so the BPM Serato lists stays right; Set first beat needs a grid with one marker.
 
 For songs whose tempo drifts or changes, a grid can have several **bar markers**, as in Serato's beatgrid editor: each marker starts a bar, and the beats between two markers are spread evenly. **+ Marker** (or the waveform's right-click menu) adds one at the bar start nearest the playhead, which leaves every beat where it is. While GRID is on, markers are drawn as strong lines with numbered handles at the bottom of the waveform. Drag a handle to move its marker, or click it to pick the marker and then use `◀` `▶` or **Marker to playhead**; `‹` `›` step from marker to marker. The beats between markers stay, so moving one makes the stretch on one side faster and on the other slower (the tools show both tempos); after the last marker the tempo stays. **Remove marker** removes the picked marker and leaves its neighbours where they are. Serato's database keeps the song's BPM as it was, as Serato does when it edits a grid with markers.
 

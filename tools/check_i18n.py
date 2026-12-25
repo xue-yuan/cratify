@@ -2,7 +2,7 @@
 
     uv run --no-project tools/check_i18n.py
 
-The front end, the server and the Mac app share the two files. It checks that every key the code
+The front end, the server and the Mac app (src-rune) share the two files. It checks that every key the code
 uses exists, that both files have the same keys and placeholders, that counted texts are used with
 the counted call, and that no key is left unused. Exits with status 1 if anything is wrong.
 """
@@ -208,22 +208,28 @@ def check_py() -> set[str]:
     return used
 
 
-# ---------- Mac app ----------
+# ---------- Mac app (src-rune) ----------
 
 
-def check_rs() -> set[str]:
-    """Report bad key uses in the Mac app; return the keys it uses."""
-    main = (ROOT / "src-tauri/src/main.rs").read_text()
-    used = set(re.findall(r'"([a-z]+\.[A-Za-z0-9]+)"', main))
-    for key in sorted(used - EN.keys()):
-        if re.search(rf'\btr?\(\s*"{re.escape(key)}"', main) or re.search(rf'\(\s*"\w+",\s*"{re.escape(key)}"\s*\)', main):
-            report(f"Mac app: main.rs uses unknown key {key!r}")
+def check_rune() -> set[str]:
+    """Report unknown keys the Rune app asks for (t, tr, trn); return the keys it uses."""
+    used: set[str] = set()
+    for path in sorted((ROOT / "src-rune/src").rglob("*.rs")):
+        # comments (doc examples such as tr("area.name", ..)) are not uses
+        src = "\n".join(line for line in path.read_text().splitlines() if not line.lstrip().startswith("//"))
+        used |= set(re.findall(r'"([a-z]+\.[A-Za-z0-9]+)"', src))
+        for m in re.finditer(r'\btrn?\(\s*(?:[^,()]+,\s*)?"([a-z]+\.[A-Za-z0-9]+)"', src):
+            if m.group(1) not in EN:
+                report(f"Rune app: {path.relative_to(ROOT)} uses unknown key {m.group(1)!r}")
+        for m in re.finditer(r'\bt\(\s*"([a-z]+\.[A-Za-z0-9]+)"', src):
+            if m.group(1) not in EN:
+                report(f"Rune app: {path.relative_to(ROOT)} uses unknown key {m.group(1)!r}")
     return used & EN.keys()
 
 
 def main() -> int:
     compare_tables("locales", EN, ZH)
-    used = check_js() | check_py() | check_rs()
+    used = check_js() | check_py() | check_rune()
     for key in sorted(EN.keys() - used):
         report(f"locales: {key} is not used")
     for p in problems:

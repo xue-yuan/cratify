@@ -1,0 +1,236 @@
+[
+ {
+  "id": "about",
+  "title": "About Cratify",
+  "blocks": [
+   "Cratify organises a Serato DJ library: screening new songs, sorting songs into crates, cleaning up duplicates and missing files, and restructuring crates.",
+   "**Read-only by default.** Cratify works on a copy of the Serato database, so Serato can stay open. Every edit goes into the \"Plan\" first; **only \"Apply to Serato…\" writes to Serato**.",
+   "The only action that moves files is moving them to the Trash. Files are not deleted and can be restored until the Trash is emptied."
+  ]
+ },
+ {
+  "id": "flow",
+  "title": "Suggested workflow",
+  "blocks": [
+   {
+    "steps": [
+     "**Overview**: what is left to do. Each card opens the view that handles it.",
+     "**New music › Folders**: screen new songs that are not in Serato yet. Press X to reject and V to keep, then use \"Review and move to Trash…\". \"Add to Serato…\" puts the kept songs in the plan (for example into a new \"Inbox › folder name\" crate); after applying, run \"Analyze Files\" on them in Serato. Dragging the folder into a crate under Inbox in Serato also works.",
+     "**New music › Sort**: sort the songs in Inbox into permanent crates.",
+     "**Cleanup**: \"Missing files\", \"Duplicates\" and \"Empty crates\".",
+     "**Cleanup › Quality**: check new songs for fake 320k and fake lossless files. The check runs only when started; see \"Fake quality\" below.",
+     "**Crates**: rename, move, merge, delete and reorder crates (drag between two crates, or select one and press ⌥↑ ⌥↓).",
+     "**Song info**: edit genres, comments and colors, for many songs at once, and unify different spellings of the same genre.",
+     "**Plan**: review the changes, quit Serato DJ and press \"Apply to Serato…\"."
+    ]
+   },
+   "The sidebar lists every view and what is waiting in it (⌘1–⌘6; “New music” and “Cleanup” hold two views each, and pressing the same ⌘ number again changes between them). Notes (⌘7), the Guide (⌘8) and Settings (⌘,) are under it; in a narrow window it becomes a row of icons, and the toolbar over each view holds its main controls; the language and where previews start are in Settings (⌘,). Each page’s explanations sit behind the small “i” next to what they explain: click it to read them.",
+   {
+    "go": "home"
+   }
+  ]
+ },
+ {
+  "id": "sort",
+  "title": "New music › Sort",
+  "blocks": [
+   "Choose a source on the left: \"In no crate\", recently added songs, a folder, or one of the Inbox crates. The numbers show **how many songs are left**; a finished source shows ✓.",
+   "**Sorted** means the song is in at least one permanent crate. Inbox and everything under it, and crates created by dragging a whole folder into Serato, count as unsorted. To change which crates count as unsorted, use \"Unsorted…\" in \"Crates\".",
+   {
+    "list": [
+     "**⌥1–9**: add to a pinned crate; press again to undo. Pin crates with \"+ Pin\".",
+     "**⌥⇧1–5**: add to a suggested crate.",
+     "**/**: search other crates; type \"Parent / New name\" to create one.",
+     "**X**: reject the song. Applying the plan removes it from Serato and moves its file to the Trash.",
+     "**⇧X**: remove the song from the Serato library only and keep the file (samples, demo tracks).",
+     "**N**: next crate with songs left."
+    ]
+   },
+   "\"Remove from the source crate when adding\" is on by default for Inbox crates, so sorted songs leave Inbox.",
+   "\"Remove N sorted songs from this crate\" removes songs that are already in a permanent crate but still in the Inbox crate.",
+   "The filter above the song list shows all songs, only unsorted songs, or only sorted songs.",
+   {
+    "go": "inbox"
+   }
+  ]
+ },
+ {
+  "id": "preview",
+  "title": "Previewing songs",
+  "blocks": [
+   "Select a song and press Space. New songs **start at 30%** because DJ edits have long intros; change this in Settings (⌘,).",
+   "Q returns to the start, W E R jump to 25% / 50% / 75%, and ← → skip 10 s (30 s with ⇧)."
+  ]
+ },
+ {
+  "id": "cues",
+  "title": "Hot cues",
+  "blocks": [
+   "While a Serato song is previewing, the player bar shows its 8 hot cues, and the progress bar marks where they are.",
+   {
+    "list": [
+     "**Waveform**: above the player bar (the WAVE button hides it). The top strip is the whole song: click or drag to jump. Below it is a zoomed waveform; the white line is where the song is. Colors are as in Serato: red is bass (kick, bass line), green the mids (vocals, synths), blue the highs (hats). Songs with a beatgrid show every beat and number them in units of 8 beats from the song’s first beat (a white 1; before it −1, −2, …); the player bar shows where the song is (12.5: beat 5 of unit 12), so the start of a phrase is easy to find. Settings can number bars (4 beats) instead.",
+     "**Moving on the waveform**: drag it or scroll sideways to move through the song, scroll up and down or pinch to zoom, click to bring that spot to the white line. Right-click the waveform to set a hot cue right there.",
+     "**Setting**: when you hear the spot, press an empty cue pad (or the number keys 1–8, as in Serato). A set pad plays from its cue; ⇧-click it (or ⇧1–8) to remove it.",
+     "**Quantize**: while QUANTIZE (at the waveform’s top right, or in a pad’s right-click menu when the waveform is hidden) is on, a new cue goes on the nearest beat of Serato’s beatgrid, like Serato’s Quantize. A song has a beatgrid once Serato has analysed it; without one, the cue goes where the song is.",
+     "**Name, color, moving**: right-click a pad or a mark on the progress bar. Colors are Serato’s 18 hot cue colors; a new cue gets Serato’s default color for its pad."
+    ]
+   },
+   "Serato plays most MP3s (those with a LAME or Lavc gapless header) about 38 ms later than the Mac’s player does. Cratify converts between the two, so the beats on the waveform, the cue positions and a cue set by ear all land in the same place in Serato.",
+   "Edits go into the \"Plan\" first (a dashed outline: not in Serato yet). \"Apply to Serato…\" **writes them into the music files**: Serato keeps hot cues only in the file and reads them when it loads the song. Each file is backed up first and read back after writing. If the same cue was changed in Serato before applying, the song’s cues are not written, so nothing is overwritten (other edits to the file still are), and the edits stay in the plan."
+  ]
+ },
+ {
+  "id": "grid",
+  "title": "Beatgrid",
+  "blocks": [
+   "A song Serato has analysed has a beatgrid: where each beat is. Its first marker is the song’s first beat, where the numbering starts. When a grid is off, you can adjust it in Cratify.",
+   {
+    "list": [
+     "**Opening**: while a song previews, press GRID at the waveform’s top right; tools appear at its top left.",
+     "**Moving**: ◀ ▶ move the grid 1 ms per click, 10 ms with ⇧ (keys: ⌥← ⌥→). Next to them: how far it has moved, and the BPM. The whole grid moves; its tempo stays.",
+     "**Set first beat**: make the playhead the song’s first beat (1 in the numbering; the units before it count −1, −2, …); Serato’s bars count from there too. With QUANTIZE on, the nearest beat becomes it: the beats stay where they are, only the numbering starts there. With QUANTIZE off, the grid moves so that the first beat is exactly at the playhead. The waveform’s right-click menu does the same. Only for grids with one marker.",
+     "**Bar markers (tempo changes)**: as in Serato’s beatgrid editor, a grid is made of one or more bar markers, each the start of a bar. For a song whose tempo drifts or changes (a live recording, an older song, a remix that changes speed), + Marker (or the waveform’s right-click menu) adds a marker at the bar start nearest the playhead; adding one leaves every beat where it is. While the grid tools are open, markers are drawn as strong lines with numbered handles at the bottom of the waveform.",
+     "**Typing a BPM**: click the BPM in the tools to type a tempo (Enter sets it, Esc does not). With one marker it is the whole song’s tempo, and the marker stays where it is. With several, it is the tempo of the stretch at the playhead (or after the picked marker): the last stretch simply gets it; for one in between, the next marker moves, the stretch after that gets faster or slower, and every later marker stays.",
+     "**Moving a marker**: drag its handle, or click the handle to pick the marker and then use ◀ ▶, or Marker to playhead (click the waveform where the kick starts first). The beats between two markers stay the same, so the stretch before the marker gets faster and the one after it slower, or the other way round; the tools show the tempo on both sides. After the last marker the tempo stays. ‹ › go to the previous or next marker. Remove marker removes the picked one; the markers next to it stay. Marker i/n ✕ goes back to moving the whole grid.",
+     "**What lined up means**: a beat line belongs where the kick **starts to rise**, not on the brightest, widest part (that is the kick at its loudest, 10–20 ms later). Serato places its own grid that way, so most songs need no change."
+    ]
+   },
+   "A grid moved in Cratify is drawn amber: it is not in Serato yet. Edits go into the \"Plan\"; \"Apply to Serato…\" writes them into the music files, the only place Serato keeps a beatgrid. Its database has the BPM, which stays as it is: moving the whole grid keeps the tempo, and Serato does not change it for a grid with markers either. A typed BPM changes the grid only; the BPM column in Serato’s library keeps its number. Hot cues already set do not move with the grid; cues set with SNAP afterwards go on the new grid. A grid locked in Serato (BPM lock) cannot be moved, and a grid changed in Serato before applying is not written; the edit stays in the plan."
+  ]
+ },
+ {
+  "id": "no-crate",
+  "title": "Songs in no crate",
+  "blocks": [
+   "In \"New music › Sort\", choose \"In no crate\". These songs are usually one of three kinds:",
+   {
+    "list": [
+     "**Regular songs**: sort them into crates as usual.",
+     "**Files that are not music** (rekordbox samples, Pioneer demo tracks, temporary files on the Desktop): press ⇧X to remove them from Serato and keep the files.",
+     "**Songs marked \"Missing file\"**: in \"Cleanup\" › \"Missing files\", relocate them, merge them into another record of the same song, or remove them."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "fake",
+  "title": "Fake quality (fake 320k, fake lossless)",
+  "blocks": [
+   "Some files labelled MP3 320 or WAV were converted from a lower-quality source, for example a 128k MP3 saved again as 320k. The file becomes larger, but the sound does not improve.",
+   "**How it is detected**: encoders cut the highest frequencies, and lower bit rates cut more: about 16.5 kHz at 128k, 19 kHz at 192k and 20 kHz at 320k, while genuine lossless audio reaches 22 kHz. Converting cannot restore what was cut, so an \"MP3 320\" with nothing above 16.5 kHz was made from a 128k file.",
+   "**Checking in \"Cleanup › Quality\"**: to save power, the check **does not run automatically**; press \"Check N new files\" in \"Cleanup › Quality\". Results are kept, so each run checks only new or changed files. Serato writes analysis and cue points into music files without changing the sound; Cratify compares an audio fingerprint and does not check those files again. The speed can be set (power saving checks one file at a time); every speed runs at low priority, does not affect Serato, and can be stopped at any time. Files that look converted get an orange \"Suspect\" mark next to their quality. \"Cleanup › Quality\" lists them all for listening, viewing the spectrum, and marking each one as genuine or rejecting it. When merging duplicates, the copy that is not suspect is preferred.",
+   {
+    "tip": "\"Suspect\" is an automatic estimate, not proof. Always check the spectrum and listen before deleting or replacing a file. Songs with little high-frequency content (old or lo-fi recordings, some jazz) can be marked as well, and an unmarked file is not guaranteed to be genuine. Files marked as genuine are no longer flagged."
+   },
+   "**Checking by hand**:",
+   {
+    "steps": [
+     "Right-click a song → \"Spectrum\" (Sort and each duplicate row also have a \"Spectrum\" button). The free app Spek or the spectrogram view in Audacity also work.",
+     "Look at the **top edge** of the coloured area. A genuine MP3 320 reaches about 20 kHz. A **flat ceiling** across the whole song at about 16 kHz indicates a 128k source; about 19 kHz indicates 192k.",
+     "Look at the **whole song**, not a single part: intros and quiet passages have little high-frequency content anyway. A transcode's limit is a straight line through the whole song; natural high frequencies move with the music.",
+     "The same applies to WAV and AIFF: a flat ceiling between 16 and 20 kHz indicates a \"fake lossless\" file made from an MP3. Mashup packs often combine sources, so the ceiling can change between sections.",
+     "Listen on good headphones to cymbals, hi-hats and sibilants: transcodes often sound dull or have a watery, swirling distortion.",
+     "If still unsure, compare with a copy from a trusted source (a Beatport or Bandcamp preview or purchase)."
+    ]
+   },
+   "**Once confirmed**: buy or download the song again from a trusted source, import it in Serato, then merge in \"Cleanup\" › \"Duplicates\" and keep the new copy (its crates and hot cues move over). The old file can be moved to the Trash at the same time.",
+   "This feature requires ffmpeg (run `brew install ffmpeg` in Terminal). Without it, the Quality check cannot be used, and the Suspect marks and Spectrum buttons are hidden. An ffmpeg installed elsewhere can be chosen in Settings (⌘,).",
+   {
+    "go": "quality"
+   }
+  ]
+ },
+ {
+  "id": "plan",
+  "title": "The plan and undo",
+  "blocks": [
+   "\"Summary\" groups actions by type, for example \"Inbox › 0425 → 12 songs into Future House › Build Up\". Expand a group to undo single items, or undo the whole group.",
+   "\"History\" lists every change in order. ⌘Z undoes the last change.",
+   "The number on the tab is the count of changes not yet applied; the Mac app also shows it on its Dock icon. The plan is saved automatically.",
+   {
+    "go": "plan"
+   }
+  ]
+ },
+ {
+  "id": "apply",
+  "title": "Apply to Serato",
+  "blocks": [
+   {
+    "steps": [
+     "**Quit Serato DJ.** Cratify does not apply while Serato is running.",
+     "In \"Plan\", press \"Apply to Serato…\".",
+     "Cratify tests the changes on a copy, backs up the Serato database, writes, and verifies the result. **If any step fails, nothing is written.**",
+     "Open Serato DJ and check the result. If something is wrong, quit Serato and press \"Restore the backup from before the last apply\" in \"Plan\"."
+    ]
+   },
+   "Backups made before each apply are in `~/Cratify Backups/Serato Library/`. Files of rejected songs are moved to the Trash only after the apply succeeds."
+  ]
+ },
+ {
+  "id": "notes",
+  "title": "Notes",
+  "blocks": [
+   "Notes can hold anything about songs: a good opener, where to mix out, a song heard in someone else's set. Notes are stored by Cratify only (`notes.json`) and **are never written to Serato**.",
+   {
+    "list": [
+     "**Linking a song**: press \"Link a song…\" while writing, or link the song that is playing with one click. Notes can also be added with M in \"New music › Sort\", or by right-clicking a song → \"Add a note…\".",
+     "**Songs not imported yet**: a note about a file in \"New music › Folders\" links itself to the song once the file is imported in Serato (matched by file location).",
+     "**Songs to find**: no link is needed; write \"Artist - Title\". Once the song is imported, press \"Link a song…\": the search starts with the note's first line, so Enter links it.",
+     "**#tags**: write #opener, #transition or #to-buy in the text. Tags appear above the list; click one to show only those notes."
+    ]
+   },
+   "In \"New music › Sort\", the newest notes of the selected song appear on the right. \"Undo\" restores a deleted note, and \"Export\" saves all notes as a Markdown file.",
+   {
+    "go": "notes"
+   }
+  ]
+ },
+ {
+  "id": "tags",
+  "title": "Song info",
+  "blocks": [
+   "Edit the genre, comment and color of songs. Edits go into the \"Plan\"; \"Apply to Serato…\" writes them to Serato's library **and into the music files**: whenever Serato loads a song on a deck, it reads these three from the file and replaces what its library has, so an edit kept only in the library would be undone. Cratify changes only these tags, not the audio; each file is cloned into the backup of that apply first (an APFS clone takes no extra space) and read back after writing, and restoring that backup puts the files back too. Files that cannot be written safely (FLAC, no tag, too little room in the tag area) are left as they are and listed after the apply.",
+   {
+    "list": [
+     "**One by one**: select a song and start typing to edit the current column (switch between genre and comment at the top left). Genres already in the library are suggested; type the first letters and press Enter to use one. Enter saves and moves to the next song, Tab switches to the other column, Esc cancels.",
+     "**Many at once**: select several songs with ⇧ or ⌘ (⌘A selects all), then type or press Enter: every selected song gets the new value. ⌘I opens the full editor, where comments can be replaced, added to at the start or end, searched and replaced, or cleared.",
+     "**By genre**: the left side lists every genre with its number of songs; click one to show those songs. Drag songs onto a genre to give it to them. Double-click a genre to rename it for all its songs; typing an existing genre merges the two.",
+     "**Similar spellings**: \"Similar spellings…\" finds genres that differ only in letter case, spaces or punctuation (such as Hip-Hop and hip hop); choose one spelling and unify them in one step.",
+     "**Comments left by download sites**: with comments selected on the left, \"Web addresses\" lists comments that are web addresses, which can be cleared at once.",
+     "To work on one crate only, use \"One crate…\" at the top right. G in \"New music › Sort\", or G on selected songs in \"Crates\", also edits the genre and comment.",
+     "**Colors**: the colors of Serato's track color picker (18 colors and grey). Switch the left side to \"Color\" to see how many songs have each color, and drag songs onto one. Press Enter in the Color column on selected songs, click a song's color dot, or press C in \"New music › Sort\" or \"Crates\" to open the palette (arrow keys and Enter, or a click); Delete removes the color. In \"New music › Sort\" and \"Crates\", colored songs show a stripe in their color, as in Serato."
+    ]
+   },
+   "If Serato changes the same field of a song after the edit was made, Apply refuses to write it and asks to reload, so changes made in Serato are never overwritten.",
+   {
+    "go": "tags"
+   }
+  ]
+ },
+ {
+  "id": "keys",
+  "title": "Keyboard shortcuts",
+  "blocks": [
+   "**Right-click menus**: right-click (or Control-click) a song, crate or folder for common actions, such as adding to a crate, showing in Finder or expanding everything below.",
+   {
+    "shortcuts": true
+   }
+  ]
+ },
+ {
+  "id": "data",
+  "title": "Where data is stored",
+  "blocks": [
+   {
+    "list": [
+     "Plan, screening marks, notes and settings: `~/Library/Application Support/Cratify/`",
+     "Backups made before applying: `~/Cratify Backups/`"
+    ]
+   },
+   "Cratify changes music files in two cases only: it moves files to the Trash on request or when an applied plan rejects a song, and it writes the genre, comment and color edited in \"Song info\", and hot cues, into the files when the plan is applied (after backing them up).",
+   "**Music folders**: \"New music › Folders\" scans only the selected folders, and missing files are searched for there and in ~/Music. On first launch, Cratify suggests folders based on where the songs in the Serato library are; change them with \"Music folders\" at the top right of \"New music › Folders\"."
+  ]
+ }
+]

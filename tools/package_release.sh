@@ -15,15 +15,15 @@ fail() {
 }
 
 version=$(node -p "require('./package.json').version")
-cargo_version=$(sed -n 's/^version = "\(.*\)"$/\1/p' src-tauri/Cargo.toml | head -n 1)
-lock_version=$(awk '/^name = "cratify"$/ { getline; gsub(/^version = "|"$/, ""); print; exit }' src-tauri/Cargo.lock)
+cargo_version=$(sed -n 's/^version = "\(.*\)"$/\1/p' src-rune/Cargo.toml | head -n 1)
+lock_version=$(awk '/^name = "cratify"$/ { getline; gsub(/^version = "|"$/, ""); print; exit }' src-rune/Cargo.lock)
 [ "$version" = "$cargo_version" ] ||
-  fail "package.json is $version but src-tauri/Cargo.toml is $cargo_version: set both to the same version."
+  fail "package.json is $version but src-rune/Cargo.toml is $cargo_version: set both to the same version."
 [ "$version" = "$lock_version" ] ||
-  fail "src-tauri/Cargo.lock still says $lock_version: run \`pnpm test\` (it updates the lock file), then commit it."
+  fail "src-rune/Cargo.lock still says $lock_version: run \`pnpm test\` (it updates the lock file), then commit it."
 
 if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
-  fail "Tag v$version already exists: this version was released. Set a new version in package.json and src-tauri/Cargo.toml."
+  fail "Tag v$version already exists: this version was released. Set a new version in package.json and src-rune/Cargo.toml."
 fi
 
 mkdir -p dist
@@ -38,7 +38,7 @@ fi
 pnpm test  # includes the translation check
 pnpm app:build
 
-app=src-tauri/target/release/bundle/macos/Cratify.app
+app=src-rune/target/Cratify.app
 zip="dist/Cratify-$version-mac-$(uname -m).zip"
 rm -f "$zip"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"

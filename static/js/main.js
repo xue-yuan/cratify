@@ -33,8 +33,8 @@ const VIEWS = {
   guide: { label: _('tab.guide'), create: createGuideView },
 };
 // The tab bar. A tab can hold more than one view: while it is open they show in it as a switch, and the tab opens
-// the one used last. Notes and the Guide are icons at the right. ⌘1–8 follow NAV (the Mac app's View menu lists the
-// same ids in src-tauri/src/main.rs); pressing a tab's ⌘ number again switches to its next view.
+// the one used last. Notes and the Guide are icons at the right. ⌘1–8 follow NAV (the Mac app uses the same ids,
+// src-rune/src/app.rs); pressing a tab's ⌘ number again switches to its next view.
 const TABS = [
   { id: 'home', views: ['home'] },
   { id: 'new', label: _('tab.newMusic'), views: ['folders', 'inbox'] },

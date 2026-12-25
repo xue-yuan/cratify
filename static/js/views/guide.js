@@ -35,7 +35,7 @@ function zhContent() {
             `**${_('tab.plan')}**：確認變更內容，結束 Serato DJ 後執行${q('common.applyToSeratoMenu')}。`,
           ],
         },
-        `上方共有 6 個分頁（⌘1–⌘6）。「${_('tab.newMusic')}」與「${_('tab.cleanup')}」各包含兩個檢視，開啟後分頁中會顯示切換按鈕，再按一次相同的 ⌘ 數字鍵也可切換。${_('tab.notes')}（⌘7）與${_('tab.guide')}（⌘8）位於右上角的圖示，語言與試聽起點可在設定（⌘,）中調整。各頁的說明收合在「i」圖示中，按一下即可展開。`,
+        `左側導覽列出所有頁面與待處理的數量（⌘1–⌘6 切換；「${_('tab.newMusic')}」與「${_('tab.cleanup')}」各包含兩個頁面，再按一次相同的 ⌘ 數字鍵可在兩者間切換）。${_('tab.notes')}（⌘7）、${_('tab.guide')}（⌘8）與設定（⌘,）位於導覽下方；視窗較窄時導覽收合為圖示。頁面上方的工具列放置該頁的主要操作；語言與試聽起點可在設定中調整。各頁的說明收合在「i」圖示中，按一下即可展開。`,
         { go: 'home' },
       ],
     },
@@ -47,8 +47,8 @@ function zhContent() {
         `**「已分類」的定義**：歌曲至少位於一個正式的 crate 中。Inbox 及其下的 crate，以及整個資料夾拖入所建立的 crate，皆計為未分類。可在${q('tab.crates')}中透過${q('common.unsortedButton')}調整哪些 crate 計為未分類。`,
         {
           list: [
-            `**1–9**：加入釘選的 crate，再按一次可取消。以${q('common.pinButton')}釘選常用的 crate。`,
-            '**⇧1–5**：加入建議的 crate。',
+            `**⌥1–9**：加入釘選的 crate，再按一次可取消。以${q('common.pinButton')}釘選常用的 crate。`,
+            '**⌥⇧1–5**：加入建議的 crate。',
             '**/**：搜尋其他 crate；輸入「上層 / 新名稱」可直接建立新的 crate。',
             '**X**：淘汰此歌曲。套用時從 Serato 移除，並將檔案丟到垃圾桶。',
             '**⇧X**：僅從 Serato 曲庫移除並保留檔案（適用於取樣音效、Demo 歌曲等）。',
@@ -76,10 +76,10 @@ function zhContent() {
         '試聽 Serato 曲庫中的歌曲時，播放列會顯示其 8 個 Hot Cue，並在進度條上標示位置。',
         {
           list: [
-            '**波形**：播放列上方顯示波形（可按播放列的「波形」收合）。上方為整首曲目，按一下或拖曳即可跳至該位置；下方為放大的波形，白線為目前播放位置。配色與 Serato 相同：紅色為低頻（大鼓、bass），綠色為中頻（人聲、合成器），藍色為高頻（hi-hat）。已分析 beatgrid 的歌曲會標示每一拍，每小節以較亮的線標示並附上小節編號，便於尋找樂句起點（通常為 8 或 16 小節）。',
+            '**波形**：播放列上方顯示波形（可按播放列的「波形」收合）。上方為整首曲目，按一下或拖曳即可跳至該位置；下方為放大的波形，白線為目前播放位置。配色與 Serato 相同：紅色為低頻（大鼓、bass），綠色為中頻（人聲、合成器），藍色為高頻（hi-hat）。已分析 beatgrid 的歌曲會標示每一拍，並從歌曲的第一拍起每 8 拍編一個號（第一拍為白底的 1，之前依序為 −1、−2…）；播放列也會顯示目前位置（例如 12.5 表示第 12 個 8 拍的第 5 拍），便於尋找樂句起點。可在設定中改為每小節（4 拍）編號。',
             '**在波形上移動**：拖曳波形或水平捲動可前後移動，垂直捲動或雙指縮放可調整縮放比例，按一下可將該位置移至播放線。在波形上按右鍵，可直接在該位置設定 Hot Cue。',
-            '**設定**：播放到所需位置時，按未設定的 cue 鍵（或 ⌥1–⌥8）。按已設定的 cue 鍵會從該處播放，⇧ 按一下（或 ⌥⇧1–8）則移除。',
-            '**對齊拍點**：開啟波形右上角的「對拍」時（波形收合時位於 cue 鍵的右鍵選單），新的 cue 會對齊 Serato beatgrid 上最近的拍點，與 Serato 的 Quantize 相同。歌曲須先在 Serato 中分析才有 beatgrid；若無 beatgrid，cue 會設在目前播放位置。',
+            '**設定**：播放到所需位置時，按未設定的 cue 鍵（或數字鍵 1–8，與 Serato 相同）。按已設定的 cue 鍵會從該處播放，⇧ 按一下（或 ⇧1–8）則移除。',
+            '**量化（Quantize）**：開啟波形右上角的「量化」時（波形收合時位於 cue 鍵的右鍵選單），新的 cue 會對齊 Serato beatgrid 上最近的拍點，與 Serato 的 Quantize 相同。歌曲須先在 Serato 中分析才有 beatgrid；若無 beatgrid，cue 會設在目前播放位置。',
             '**名稱、顏色、移動**：在 cue 鍵或進度條的標記上按右鍵。顏色使用 Serato Hot Cue 的 18 種顏色，新增的 cue 依編號套用 Serato 的預設顏色。',
           ],
         },
@@ -91,12 +91,12 @@ function zhContent() {
       id: 'grid',
       title: '拍線（beatgrid）',
       blocks: [
-        'Serato 分析過的歌曲具有拍線，記錄每一拍的位置以及小節的起算拍。拍線有偏差時，可在 Cratify 中調整。',
+        'Serato 分析過的歌曲具有拍線，記錄每一拍的位置；拍線的第一個標記即為歌曲的第一拍，編號由此算起。拍線有偏差時，可在 Cratify 中調整。',
         {
           list: [
             '**開啟**：試聽時按波形右上角的「拍線」，工具會顯示在波形左上角。',
             '**整體移動**：◀ ▶ 每按一下移動 1 毫秒，按住 ⇧ 則為 10 毫秒（鍵盤：⌥← ⌥→）。旁邊會顯示位移量與 BPM。整條拍線一起移動，速度不變。',
-            `**${_('grid.downbeat')}**：將小節起點設在播放線位置。開啟「對拍」時使用最近的拍點：拍點位置不變，僅變更小節的起算拍。關閉時，拍線會移動至小節恰好從播放線開始。也可在波形上按右鍵執行。僅適用於只有一個標記的拍線。`,
+            `**${_('grid.firstBeat')}**：將歌曲的第一拍（編號 1）設在播放線位置，之前的單位依序為 −1、−2…，Serato 的小節也從此處起算。開啟「量化」時使用最近的拍點：拍點位置不變，僅變更編號的起點。關閉時，拍線會移動至第一拍恰好位於播放線。也可在波形上按右鍵執行。僅適用於只有一個標記的拍線。`,
             '**拍線標記（變速）**：與 Serato 的拍線編輯器相同，拍線由一個或多個「小節標記」組成，每個標記皆為小節起點。速度有變化的歌曲（現場錄音、老歌、中途變速的 remix），可按「＋標記」（或在波形上按右鍵）在播放線附近的小節起點新增標記，新增時拍點位置不變。拍線工具開啟時，標記以粗線顯示，波形底部會顯示附編號的把手。',
             '**輸入 BPM**：按一下工具列上的 BPM 即可直接輸入速度（Enter 確定，Esc 取消）。只有一個標記時變更整首的速度，標記位置不變；有多個標記時變更播放線所在的段落（若已選取標記，則為該標記之後的段落）：最後一段直接變更速度，中間的段落則移動下一個標記，使再下一段相應變快或變慢，之後的標記位置不變。',
             `**移動標記**：拖曳把手，或按一下把手選取標記後以 ◀ ▶ 微調，或按「${_('grid.markerHere')}」（請先在波形上點選大鼓起始處）。兩個標記之間的拍數不變，因此標記前後兩段會一段變快、一段變慢，工具列會顯示前後的 BPM；最後一個標記之後的速度不變。‹ › 跳至上一個／下一個標記。「${_('grid.markerRemove')}」刪除選取的標記，相鄰標記位置不變。按「標記 i/n ✕」可改回移動整條拍線。`,
@@ -251,7 +251,7 @@ function enContent() {
             `**${_('tab.plan')}**: review the changes, quit Serato DJ and press ${qe('common.applyToSeratoMenu')}.`,
           ],
         },
-        `There are six tabs (⌘1–⌘6). “${_('tab.newMusic')}” and “${_('tab.cleanup')}” hold two views each: while one is open, a switch in the tab changes between them, as does its ⌘ number pressed again. ${_('tab.notes')} (⌘7) and the ${_('tab.guide')} (⌘8) are the icons at the top right; the language and where previews start are in Settings (⌘,). Each page’s explanations sit behind the small “i” next to what they explain: click it to read them.`,
+        `The sidebar lists every view and what is waiting in it (⌘1–⌘6; “${_('tab.newMusic')}” and “${_('tab.cleanup')}” hold two views each, and pressing the same ⌘ number again changes between them). ${_('tab.notes')} (⌘7), the ${_('tab.guide')} (⌘8) and Settings (⌘,) are under it; in a narrow window it becomes a row of icons, and the toolbar over each view holds its main controls; the language and where previews start are in Settings (⌘,). Each page’s explanations sit behind the small “i” next to what they explain: click it to read them.`,
         { go: 'home' },
       ],
     },
@@ -263,8 +263,8 @@ function enContent() {
         `**Sorted** means the song is in at least one permanent crate. Inbox and everything under it, and crates created by dragging a whole folder into Serato, count as unsorted. To change which crates count as unsorted, use ${qe('common.unsortedButton')} in ${qe('tab.crates')}.`,
         {
           list: [
-            `**1–9**: add to a pinned crate; press again to undo. Pin crates with ${qe('common.pinButton')}.`,
-            '**⇧1–5**: add to a suggested crate.',
+            `**⌥1–9**: add to a pinned crate; press again to undo. Pin crates with ${qe('common.pinButton')}.`,
+            '**⌥⇧1–5**: add to a suggested crate.',
             '**/**: search other crates; type "Parent / New name" to create one.',
             '**X**: reject the song. Applying the plan removes it from Serato and moves its file to the Trash.',
             '**⇧X**: remove the song from the Serato library only and keep the file (samples, demo tracks).',
@@ -292,10 +292,10 @@ function enContent() {
         'While a Serato song is previewing, the player bar shows its 8 hot cues, and the progress bar marks where they are.',
         {
           list: [
-            '**Waveform**: above the player bar (the WAVE button hides it). The top strip is the whole song: click or drag to jump. Below it is a zoomed waveform; the white line is where the song is. Colors are as in Serato: red is bass (kick, bass line), green the mids (vocals, synths), blue the highs (hats). Songs with a beatgrid show every beat, a brighter line each bar and the bar numbers, so the start of a phrase (usually 8 or 16 bars) is easy to find.',
+            '**Waveform**: above the player bar (the WAVE button hides it). The top strip is the whole song: click or drag to jump. Below it is a zoomed waveform; the white line is where the song is. Colors are as in Serato: red is bass (kick, bass line), green the mids (vocals, synths), blue the highs (hats). Songs with a beatgrid show every beat and number them in units of 8 beats from the song’s first beat (a white 1; before it −1, −2, …); the player bar shows where the song is (12.5: beat 5 of unit 12), so the start of a phrase is easy to find. Settings can number bars (4 beats) instead.',
             '**Moving on the waveform**: drag it or scroll sideways to move through the song, scroll up and down or pinch to zoom, click to bring that spot to the white line. Right-click the waveform to set a hot cue right there.',
-            '**Setting**: when you hear the spot, press an empty cue pad (or ⌥1–⌥8). A set pad plays from its cue; ⇧-click it (or ⌥⇧1–8) to remove it.',
-            '**Snapping to beats**: while SNAP (at the waveform’s top right, or in a pad’s right-click menu when the waveform is hidden) is on, a new cue goes on the nearest beat of Serato’s beatgrid, like Serato’s Quantize. A song has a beatgrid once Serato has analysed it; without one, the cue goes where the song is.',
+            '**Setting**: when you hear the spot, press an empty cue pad (or the number keys 1–8, as in Serato). A set pad plays from its cue; ⇧-click it (or ⇧1–8) to remove it.',
+            '**Quantize**: while QUANTIZE (at the waveform’s top right, or in a pad’s right-click menu when the waveform is hidden) is on, a new cue goes on the nearest beat of Serato’s beatgrid, like Serato’s Quantize. A song has a beatgrid once Serato has analysed it; without one, the cue goes where the song is.',
             '**Name, color, moving**: right-click a pad or a mark on the progress bar. Colors are Serato’s 18 hot cue colors; a new cue gets Serato’s default color for its pad.',
           ],
         },
@@ -307,12 +307,12 @@ function enContent() {
       id: 'grid',
       title: 'Beatgrid',
       blocks: [
-        'A song Serato has analysed has a beatgrid: where each beat is, and which beat each bar starts on. When a grid is off, you can adjust it in Cratify.',
+        'A song Serato has analysed has a beatgrid: where each beat is. Its first marker is the song’s first beat, where the numbering starts. When a grid is off, you can adjust it in Cratify.',
         {
           list: [
             '**Opening**: while a song previews, press GRID at the waveform’s top right; tools appear at its top left.',
             '**Moving**: ◀ ▶ move the grid 1 ms per click, 10 ms with ⇧ (keys: ⌥← ⌥→). Next to them: how far it has moved, and the BPM. The whole grid moves; its tempo stays.',
-            '**Bar starts here**: start a bar at the playhead. With SNAP on, the nearest beat starts it: the beats stay where they are, only the bars are counted from there. With SNAP off, the grid moves so that a bar starts exactly at the playhead. The waveform’s right-click menu does the same. Only for grids with one marker.',
+            `**${_('grid.firstBeat')}**: make the playhead the song’s first beat (1 in the numbering; the units before it count −1, −2, …); Serato’s bars count from there too. With QUANTIZE on, the nearest beat becomes it: the beats stay where they are, only the numbering starts there. With QUANTIZE off, the grid moves so that the first beat is exactly at the playhead. The waveform’s right-click menu does the same. Only for grids with one marker.`,
             '**Bar markers (tempo changes)**: as in Serato’s beatgrid editor, a grid is made of one or more bar markers, each the start of a bar. For a song whose tempo drifts or changes (a live recording, an older song, a remix that changes speed), + Marker (or the waveform’s right-click menu) adds a marker at the bar start nearest the playhead; adding one leaves every beat where it is. While the grid tools are open, markers are drawn as strong lines with numbered handles at the bottom of the waveform.',
             '**Typing a BPM**: click the BPM in the tools to type a tempo (Enter sets it, Esc does not). With one marker it is the whole song’s tempo, and the marker stays where it is. With several, it is the tempo of the stretch at the playhead (or after the picked marker): the last stretch simply gets it; for one in between, the next marker moves, the stretch after that gets faster or slower, and every later marker stays.',
             '**Moving a marker**: drag its handle, or click the handle to pick the marker and then use ◀ ▶, or Marker to playhead (click the waveform where the kick starts first). The beats between two markers stay the same, so the stretch before the marker gets faster and the one after it slower, or the other way round; the tools show the tempo on both sides. After the last marker the tempo stays. ‹ › go to the previous or next marker. Remove marker removes the picked one; the markers next to it stay. Marker i/n ✕ goes back to moving the whole grid.',

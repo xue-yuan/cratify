@@ -195,13 +195,17 @@
   .pin.hit { background: color-mix(in srgb, var(--ok) 13%, transparent); }
   .pin.hit::after { content: "✓"; margin-left: auto; color: var(--ok); font-weight: 700; }
   .sugg { color: var(--muted); font-size: 11px; padding-left: 30px; margin-top: -2px; }
+  .side .src { padding: 4px 8px; }
+  .side-group { font: 600 9.5px/1 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 10px 8px 4px; }
+  .side .badge { font: 600 10px/1 var(--f-mono); background: var(--coral); color: #fff; border-radius: 999px; padding: 2px 6px; }
+  .tabs .src-pick { border: 1px solid var(--line); color: var(--ink); }
   .sample-note { position: absolute; right: 10px; bottom: 8px; font: 500 10px/1 var(--f-mono); color: var(--muted); opacity: 0.8; }
   @media (max-width: 640px) {
     .win-body { grid-template-columns: minmax(0, 1fr); }
     .pane.src-pane { display: none; }
     .pane + .pane { border-left: 0; border-top: 1px solid var(--line); }
   }
-  /* Narrow two-column hero: three panes get too cramped, so drop the source list here too. */
+  /* Narrow two-column hero: three panes get too cramped, so drop the sidebar here too. */
   @media (min-width: 901px) and (max-width: 1100px) {
     .win-body { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
     .pane.src-pane { display: none; }
@@ -407,31 +411,34 @@
           </a>
           <a class="btn btn-ghost" href="https://github.com/xue-yuan/cratify" target="_blank" rel="noopener"><span class="en">Source code</span><span class="zh">原始碼</span></a>
         </div>
-        <p class="meta"><span class="en"><span data-release="shown" hidden><span class="nw">Version <span data-release="version"></span>&nbsp;·</span> </span><span class="nw">macOS 12 or later (Apple silicon)&nbsp;·</span> <span class="nw">Serato DJ Pro 4&nbsp;·</span> <span class="nw">MIT License</span></span><span class="zh"><span data-release="shown" hidden><span class="nw">版本 <span data-release="version"></span>・</span><wbr></span><span class="nw">macOS 12 以上（Apple 晶片）・</span><wbr><span class="nw">Serato DJ Pro 4・</span><wbr><span class="nw">MIT 授權</span></span></p>
+        <p class="meta"><span class="en"><span data-release="shown" hidden><span class="nw">Version <span data-release="version"></span>&nbsp;·</span> </span><span class="nw">macOS 14 or later (Apple silicon)&nbsp;·</span> <span class="nw">Serato DJ Pro 4&nbsp;·</span> <span class="nw">MIT License</span></span><span class="zh"><span data-release="shown" hidden><span class="nw">版本 <span data-release="version"></span>・</span><wbr></span><span class="nw">macOS 14 以上（Apple 晶片）・</span><wbr><span class="nw">Serato DJ Pro 4・</span><wbr><span class="nw">MIT 授權</span></span></p>
       </div>
 
       <figure class="win" style="margin:0" aria-label="Cratify Sort view with sample songs">
         <div class="win-bar">
           <div class="lights"><i></i><i></i><i></i></div>
           <div class="tabs">
-            <span class="en">Overview</span><span class="zh">總覽</span>
-            <span class="on en">New music › Sort</span><span class="on zh">新歌 › 分類</span>
-            <span class="en">Crates</span><span class="zh">Crate 結構</span>
-            <span class="en">Cleanup</span><span class="zh">清理</span>
-            <span class="en">Plan<b class="badge">12</b></span><span class="zh">變更計畫<b class="badge">12</b></span>
+            <span class="on en">Sort</span><span class="on zh">分類</span>
+            <span class="src-pick">Inbox › 2026-11 Beatport ▾</span>
+            <span class="en">7 of 24 left</span><span class="zh">剩餘 7 / 24 首</span>
           </div>
         </div>
         <div class="win-body">
-          <div class="pane src-pane">
-            <div class="pane-label"><span class="en">Source</span><span class="zh">來源</span></div>
-            <div class="src on"><span>Inbox › 2026-11 Beatport</span><span class="n">24</span></div>
-            <div class="src"><span>Inbox › Promo pool</span><span class="n">9</span></div>
-            <div class="src"><span class="en">In no crate</span><span class="zh">不在任何 crate</span><span class="n">18</span></div>
-            <div class="src"><span class="en">Last 14 days</span><span class="zh">最近 14 天</span><span class="n">31</span></div>
-            <div class="src"><span>Inbox › Vinyl rips</span><span class="n">✓</span></div>
+          <div class="pane src-pane side">
+            <div class="src"><span class="en">Overview</span><span class="zh">總覽</span></div>
+            <div class="side-group"><span class="en">New music</span><span class="zh">新歌</span></div>
+            <div class="src"><span class="en">Folders</span><span class="zh">資料夾</span><span class="n">45</span></div>
+            <div class="src on"><span class="en">Sort</span><span class="zh">分類</span><span class="n">24</span></div>
+            <div class="side-group"><span class="en">Library</span><span class="zh">曲庫</span></div>
+            <div class="src"><span class="en">Crates</span><span class="zh">Crate 結構</span><span class="n">86</span></div>
+            <div class="src"><span class="en">Song info</span><span class="zh">歌曲資訊</span></div>
+            <div class="src"><span class="en">Cleanup</span><span class="zh">清理</span><span class="n">5</span></div>
+            <div class="src"><span class="en">Quality</span><span class="zh">音質</span></div>
+            <div class="side-group">Serato</div>
+            <div class="src"><span class="en">Plan</span><span class="zh">變更計畫</span><b class="badge">12</b></div>
           </div>
           <div class="pane">
-            <div class="pane-label"><span class="en">7 of 24 left</span><span class="zh">剩餘 7 / 24 首</span></div>
+            <div class="pane-label"><span class="en">Now playing</span><span class="zh">試聽中</span></div>
             <div class="song-title">Night Shift (Extended Mix)</div>
             <div class="song-artist">Maren Vos</div>
             <div class="chips">
@@ -439,19 +446,19 @@
             </div>
             <div class="wave"><canvas id="wave" aria-hidden="true"></canvas><div class="playhead"></div></div>
             <div class="keys-row">
-              <span><kbd>1–9</kbd><span class="en">pinned crate</span><span class="zh">釘選的 crate</span></span>
-              <span><kbd>/</kbd><span class="en">search</span><span class="zh">搜尋</span></span>
+              <span><kbd>⌥1–9</kbd><span class="en">pinned crate</span><span class="zh">釘選的 crate</span></span>
+              <span><kbd>1–8</kbd><span class="en">hot cue</span><span class="zh">Hot Cue</span></span>
               <span><kbd>X</kbd><span class="en">reject</span><span class="zh">淘汰</span></span>
             </div>
           </div>
           <div class="pane">
             <div class="pane-label"><span class="en">Pinned crates</span><span class="zh">釘選的 crate</span></div>
-            <div class="pin"><kbd>1</kbd><span>House › Opening</span></div>
-            <div class="pin hit"><kbd>2</kbd><span>House › Build Up</span></div>
-            <div class="pin"><kbd>3</kbd><span>Tech House › Peak</span></div>
-            <div class="pin"><kbd>4</kbd><span>Disco › Edits</span></div>
+            <div class="pin"><kbd>⌥1</kbd><span>House › Opening</span></div>
+            <div class="pin hit"><kbd>⌥2</kbd><span>House › Build Up</span></div>
+            <div class="pin"><kbd>⌥3</kbd><span>Tech House › Peak</span></div>
+            <div class="pin"><kbd>⌥4</kbd><span>Disco › Edits</span></div>
             <div class="pane-label" style="margin-top:14px"><span class="en">Suggestions</span><span class="zh">建議</span></div>
-            <div class="pin"><kbd>⇧1</kbd><span>Open Format › 120-129 › All</span></div>
+            <div class="pin"><kbd>⌥⇧1</kbd><span>Open Format › 120-129 › All</span></div>
             <div class="sugg"><span class="en">BPM 124 in 120–129</span><span class="zh">BPM 124，位於 120–129</span></div>
           </div>
         </div>
@@ -583,7 +590,7 @@
     <div class="wrap">
       <div class="head"><h2><span class="en">Other features</span><span class="zh">其他功能</span></h2></div>
       <div class="grid6">
-        <div><h3><span class="en">Hot cues and beatgrid</span><span class="zh">Hot Cue 與拍線</span></h3><p><span class="en">Set, name and color hot cues on a waveform like Serato's, snapped to the beat. Fix a beatgrid or type its BPM, with bar markers for tempo changes. Written into the music files.</span><span class="zh">在和 Serato 一樣的波形上設定 Hot Cue、命名、選顏色，可對齊拍點。調整拍線或直接輸入 BPM，變速的歌可以加拍線標記。寫進音樂檔。</span></p></div>
+        <div><h3><span class="en">Hot cues and beatgrid</span><span class="zh">Hot Cue 與拍線</span></h3><p><span class="en">Set, name and color hot cues on a waveform like Serato's, snapped to the beat, with 1–8 from any page. Fix a beatgrid or type its BPM, with bar markers for tempo changes, and set the song's first beat: the grid is numbered in 8-beat units from it. Written into the music files.</span><span class="zh">在和 Serato 一樣的波形上設定 Hot Cue、命名、選顏色，可對齊拍點，任何頁面都能按 1–8。調整拍線或直接輸入 BPM，變速的歌可以加拍線標記；也能設定歌曲的第一拍，拍線從第一拍起每 8 拍編號。寫進音樂檔。</span></p></div>
         <div><h3><span class="en">Genre and comment</span><span class="zh">曲風與 Comment</span></h3><p><span class="en">Edit one song or many at once, rename or merge a genre everywhere. Written to Serato and into the music files.</span><span class="zh">逐首或一次編輯多首，整批重新命名或合併曲風。寫入 Serato，也寫進音樂檔。</span></p></div>
         <div><h3><span class="en">Song colors</span><span class="zh">歌曲顏色</span></h3><p><span class="en">Serato's track colors, from a palette or by dragging songs onto a color.</span><span class="zh">Serato 的歌曲顏色，可從色盤選擇，或把歌曲拖到顏色上。</span></p></div>
         <div><h3><span class="en">Tidy tags</span><span class="zh">整理標籤</span></h3><p><span class="en">Unify spellings of a genre ("K-Pop" / "k-pop") and clear comments left by download sites.</span><span class="zh">統一同一曲風的不同寫法（K-Pop／k-pop），清除下載網站留下的 Comment。</span></p></div>

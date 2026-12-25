@@ -4,7 +4,7 @@
     uv run --no-project app.py            # opens http://127.0.0.1:8765
     uv run --no-project app.py --port 9000 --no-browser
 
-The Mac app (src-tauri/) starts this same server in the background and shares
+The Mac app (src-rune/) starts this same server in the background and shares
 its data folder (~/Library/Application Support/Cratify).
 """
 

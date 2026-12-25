@@ -1,0 +1,3 @@
+[toolchain]
+# The default stable toolchain (Rune itself pins 1.99.1; newer stable compiles it too).
+channel = "stable"
