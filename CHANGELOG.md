@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1
+
+- **Pages slide in**: switching views slides the new page in from the side of the sidebar it comes from, instead of fading.
+- The sidebar shows the Cratify logo in color again (0.3.0 showed a white square), larger and with a larger name. Settings has a gear icon.
+- Clearer messages when a data file was changed by another program, and the Guide uses the current names (Quantize, the sidebar).
+
+**Requirements**: macOS 14 or later on Apple silicon and Serato DJ Pro 4.0 (database version 202); optionally ffmpeg for the transcode check.
+
+**Not signed by Apple yet**: macOS blocks the first launch. Open System Settings → Privacy & Security and press "Open Anyway" next to Cratify, or run `xattr -dr com.apple.quarantine /Applications/Cratify.app` in Terminal.
+
 ## 0.3.0
 
 - **Smaller and lighter**: Cratify is now a single program. The Python server it ran in the background is gone, so the download is about half the size (17 MB instead of 36 MB) and the app takes 31 MB instead of 81 MB. It opens without waiting for a server to start and uses less memory, also because the Chinese system font is no longer copied into memory.
