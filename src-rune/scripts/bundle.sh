@@ -3,11 +3,10 @@
 # Run from anywhere: sh src-rune/scripts/bundle.sh
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd -P)
-repo=$(cd "$here/.." && pwd -P)
 cd "$here"
 
-version=$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$repo/package.json" | head -1)
-[ -n "$version" ] || { echo "no version in package.json" >&2; exit 1; }
+version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$here/Cargo.toml" | head -1)
+[ -n "$version" ] || { echo "no version in src-rune/Cargo.toml" >&2; exit 1; }
 
 [ -d "$here/vendor/rune" ] || { echo "Rune is missing: run sh src-rune/scripts/fetch-rune.sh first" >&2; exit 1; }
 

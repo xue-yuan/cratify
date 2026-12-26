@@ -5,7 +5,7 @@
 # It builds only committed code, so the zip is exactly what the tag will point to, and prints the
 # commands that tag and publish it; it publishes nothing itself.
 #
-#   pnpm app:release
+#   sh tools/package_release.sh
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -14,16 +14,14 @@ fail() {
   exit 1
 }
 
-version=$(node -p "require('./package.json').version")
-cargo_version=$(sed -n 's/^version = "\(.*\)"$/\1/p' src-rune/Cargo.toml | head -n 1)
+version=$(sed -n 's/^version = "\(.*\)"$/\1/p' src-rune/Cargo.toml | head -n 1)
 lock_version=$(awk '/^name = "cratify"$/ { getline; gsub(/^version = "|"$/, ""); print; exit }' src-rune/Cargo.lock)
-[ "$version" = "$cargo_version" ] ||
-  fail "package.json is $version but src-rune/Cargo.toml is $cargo_version: set both to the same version."
+[ -n "$version" ] || fail "No version in src-rune/Cargo.toml."
 [ "$version" = "$lock_version" ] ||
-  fail "src-rune/Cargo.lock still says $lock_version: run \`pnpm test\` (it updates the lock file), then commit it."
+  fail "src-rune/Cargo.lock still says $lock_version: run \`cargo test --release\` in src-rune (it updates the lock file), then commit it."
 
 if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
-  fail "Tag v$version already exists: this version was released. Set a new version in package.json and src-rune/Cargo.toml."
+  fail "Tag v$version already exists: this version was released. Set a new version in src-rune/Cargo.toml."
 fi
 
 mkdir -p dist
@@ -35,8 +33,8 @@ if [ -n "$(git status --porcelain)" ]; then
   fail "Uncommitted changes (above): commit the version and the release notes first, so the build matches the tag."
 fi
 
-pnpm test  # includes the translation check
-pnpm app:build
+cargo test --quiet --release --manifest-path src-rune/Cargo.toml  # includes the translation check
+sh src-rune/scripts/bundle.sh
 
 app=src-rune/target/Cratify.app
 zip="dist/Cratify-$version-mac-$(uname -m).zip"

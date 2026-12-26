@@ -114,7 +114,7 @@ pub fn serato_library() -> PathBuf {
     crate::server::home().join("Library/Application Support/Serato/Library")
 }
 
-/// The app's version (the same number as package.json; the release script checks they match).
+/// The app's version (src-rune/Cargo.toml: the bundle, the release notes and the tag use it too).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 impl Backend {
