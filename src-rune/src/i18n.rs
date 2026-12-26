@@ -1,5 +1,5 @@
-//! Interface text, from the same tables as the web front end and the server
-//! (static/locales/en.json and zh-Hant.json): `tr("area.name", args)` and counted `trn(n, ..)`.
+//! Interface text, from the translation tables
+//! (assets/locales/en.json and zh-Hant.json): `tr("area.name", args)` and counted `trn(n, ..)`.
 //! A counted English entry is { one, other }; {name} placeholders are filled from the arguments.
 //! The language is the one chosen in the app (saved by the server in settings.json), else the Mac's
 //! first preferred language, and can be switched while the app runs.
@@ -10,8 +10,8 @@ use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-const EN_JSON: &str = include_str!("../../static/locales/en.json");
-const ZH_JSON: &str = include_str!("../../static/locales/zh-Hant.json");
+const EN_JSON: &str = include_str!("../assets/locales/en.json");
+const ZH_JSON: &str = include_str!("../assets/locales/zh-Hant.json");
 
 static ZH: AtomicBool = AtomicBool::new(false);
 

@@ -1,6 +1,6 @@
 //! Genre, comment, color, hot cues and beatgrids written into music files built byte by byte in the
 //! layouts found in a real library (MP3 / WAV / AIFF with ID3 tags, and M4A), from
-//! tests/test_filetags.py, tests/test_cues.py and tests/test_grid.py (the file part).
+//! test_filetags.py, test_cues.py and test_grid.py (the file part).
 
 use super::serato::{CUE_NAME_MAX, CUE_SLOTS, Cue, CueEdits, Marker, entries, s32_decode, s32_encode};
 use super::*;

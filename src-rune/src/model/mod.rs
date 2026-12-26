@@ -1,6 +1,6 @@
 //! The library model, from the web front end's model.js: the Serato snapshot (base) and the staged
 //! plan of changes, the library as it will be after Apply (`apply::Eff`), and the analysis the views
-//! use. Pure data: no UI, so the shared plan cases test it (tests/cases/plan_cases.json).
+//! use. Pure data: no UI, so the shared plan cases test it (testdata/plan_cases.json).
 
 pub mod analysis;
 pub mod apply;
@@ -224,7 +224,7 @@ pub fn on_other_drive(path: &str) -> bool {
     path.starts_with("/Volumes/")
 }
 
-/// Plan ops Apply to Serato can write (serato_crates/apply.py).
+/// Plan ops Apply to Serato can write (backend/apply).
 pub const APPLY_SUPPORTED: [&str; 14] = [
     "createCrate",
     "renameCrate",

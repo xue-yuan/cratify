@@ -1,5 +1,5 @@
-//! The shared plan cases (tests/cases/plan_cases.json) applied by Apply to Serato to a fresh library,
-//! from tests/test_plan_cases.py.
+//! The shared plan cases (testdata/plan_cases.json) applied by Apply to Serato to a fresh library,
+//! from test_plan_cases.py.
 
 use super::writer::Writer;
 use super::connect;
@@ -20,7 +20,7 @@ struct Fixture {
 }
 
 fn cases() -> Value {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/cases/plan_cases.json");
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata/plan_cases.json");
     serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
 }
 

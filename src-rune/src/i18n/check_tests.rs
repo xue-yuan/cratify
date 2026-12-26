@@ -1,19 +1,18 @@
-//! The translation files (static/locales/en.json, zh-Hant.json) match the code that uses them, from
-//! tests/test_translations.py (tools/check_i18n.py): both have the same keys, forms and placeholders,
-//! every key the app asks for (t, tr, trn) exists, and no key is left unused. While the web front end
-//! (static/js) and the Python server (serato_crates/, app.py) are still in the repository, the keys
-//! they name count as used too; their own calls are checked by tools/check_i18n.py.
+//! The translation files (assets/locales/en.json, zh-Hant.json) match the code that uses them: both
+//! have the same keys, forms and placeholders, every key the app (t, tr, trn) or the Guide's text
+//! (assets/guide.mjs) asks for exists, and no key is left unused.
 
 use serde_json::{Map, Value};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+/// src-rune/
 fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf()
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
 fn table(name: &str) -> Map<String, Value> {
-    serde_json::from_slice(&std::fs::read(root().join("static/locales").join(name)).unwrap()).unwrap()
+    serde_json::from_slice(&std::fs::read(root().join("assets/locales").join(name)).unwrap()).unwrap()
 }
 
 /// The {name} placeholders of a text (or of each form of a counted one).
@@ -36,8 +35,7 @@ fn placeholders(v: &Value) -> BTreeSet<String> {
 }
 
 /// Key-shaped string literals ("area.name", "applyError.name") with their offset:
-/// `[a-z][A-Za-z0-9]*\.[A-Za-z0-9]+` between matching quotes (any of " ' `). (tools/check_i18n.py
-/// took only lowercase areas in the app and counted the others through the Python server's calls.)
+/// `[a-z][A-Za-z0-9]*\.[A-Za-z0-9]+` between matching quotes (any of " ' `).
 fn keys_in(src: &str, quotes: &[u8]) -> Vec<(usize, String)> {
     let b = src.as_bytes();
     let mut out = Vec::new();
@@ -124,7 +122,7 @@ fn translations_are_consistent() {
     let root = root();
     let mut used = BTreeSet::new();
     let mut rust = Vec::new();
-    files(&root.join("src-rune/src"), "rs", &mut rust);
+    files(&root.join("src"), "rs", &mut rust);
     rust.sort();
     for path in &rust {
         // comments (doc examples such as tr("area.name", ..)) are not uses
@@ -140,20 +138,12 @@ fn translations_are_consistent() {
         }
     }
     // The Guide's text, which names buttons and views by their labels.
-    let guide = std::fs::read_to_string(root.join("src-rune/assets/guide.mjs")).unwrap();
+    let guide = std::fs::read_to_string(root.join("assets/guide.mjs")).unwrap();
     for (at, key) in keys_in(&guide, b"'\"`") {
         if called_with(&guide, at, &GUIDE_CALLS).is_some() && !en.contains_key(&key) {
             problems.push(format!("Guide: src-rune/assets/guide.mjs uses unknown key {key:?}"));
         }
         used.insert(key);
-    }
-    // The web front end and the Python server, while they are still here.
-    let mut others = Vec::new();
-    files(&root.join("static/js"), "js", &mut others);
-    files(&root.join("serato_crates"), "py", &mut others);
-    others.push(root.join("app.py"));
-    for path in others.iter().filter(|p| p.exists()) {
-        used.extend(keys_in(&std::fs::read_to_string(path).unwrap(), b"\"'`").into_iter().map(|(_, k)| k));
     }
     for key in en.keys().filter(|k| !used.contains(*k)) {
         problems.push(format!("locales: {key} is not used"));

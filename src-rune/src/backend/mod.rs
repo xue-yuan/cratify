@@ -1,12 +1,11 @@
-//! The local backend: what the Python server (serato_crates/) does, in the app's own process. It
-//! answers the same requests (`handle(method, "/api/...", body)`) with the same JSON, so the views
-//! do not change. Serato's databases are only written by Apply to Serato, as before.
+//! The app's backend: Serato's library read from a private snapshot, the music-folder scan, the
+//! quality checks, the Trash, tags, hot cues and beatgrids in the music files, and Apply to Serato.
+//! The views reach it by route (`handle(method, "/api/...", body)`, JSON in and out; see http.rs).
+//! Serato's databases are only written by Apply to Serato and its restore.
 //!
-//! Each part was checked against the Python server it replaces (same inputs, same answers and the
-//! same bytes written): see difftest.rs.
+//! It began as a port of the Python server of versions up to 0.2.0 and was checked against it,
+//! answer for answer and byte for byte; the files in the data folder keep that server's formats.
 
-#[cfg(test)]
-mod difftest;
 #[cfg(test)]
 pub mod testlib;
 #[cfg(test)]
@@ -94,8 +93,6 @@ pub struct Backend {
     check_serato: bool,
     /// Held while Serato's databases or music files are written (apply, restore).
     apply_lock: Mutex<()>,
-    /// The time Apply writes (tests fix it; None: the clock).
-    fixed_now: Option<i64>,
 }
 
 /// Backups of Serato's databases (one folder per apply) and of the music files it wrote.
@@ -146,7 +143,6 @@ impl Backend {
             backups_dir: serato_backups(),
             check_serato: true,
             apply_lock: Mutex::new(()),
-            fixed_now: None,
         }
     }
 

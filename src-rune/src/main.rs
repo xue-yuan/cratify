@@ -1,7 +1,5 @@
-//! Cratify, the Mac app: Rune views around the local Python server (app.py) that reads and writes
-//! Serato. On launch it starts the server on a fixed local port (CRATIFY_ATTACH=1: uses one already
-//! running), shows the app once the server answers, and stops it when the app quits, after an Apply
-//! in progress has finished.
+//! Cratify, the Mac app: Rune views and the backend that reads and writes Serato (backend/), in one
+//! process. Quitting waits for an Apply in progress to finish.
 
 mod app;
 mod apply;

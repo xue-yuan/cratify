@@ -212,7 +212,7 @@ fn restore_from(paths: &[String], log_path: &Path, dirs: &dyn Fn(&str) -> Vec<Pa
 #[cfg(test)]
 mod tests {
     //! Putting trashed files back: from the home Trash, and from an external drive's own Trash
-    //! (.Trashes/<uid>), from tests/test_trash.py (on folders of the test's own).
+    //! (.Trashes/<uid>), from test_trash.py (on folders of the test's own).
 
     use super::*;
     use crate::backend::testlib::tmp_dir;

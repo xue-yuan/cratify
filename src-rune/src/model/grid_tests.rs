@@ -1,4 +1,4 @@
-//! The beatgrid functions, from tests/js/grid.test.mjs (the plan-text parts move with planText).
+//! The beatgrid functions, from grid.test.mjs (the plan-text parts move with planText).
 
 use super::grid::*;
 use super::{apply_plan, build_base};
@@ -187,7 +187,7 @@ fn a_typed_tempo() {
     assert_eq!(set_grid_tempo(&two, 10.0, 30.0), None);
 }
 
-/// From tests/js/wave.test.mjs: the beats the waveform draws, and Serato's time against the player's.
+/// From wave.test.mjs: the beats the waveform draws, and Serato's time against the player's.
 #[test]
 fn the_beats_of_a_one_marker_grid_go_back_to_0_and_on_past_the_marker() {
     let grid = vec![last(1.0, 120.0)]; // a beat every 0.5 s, first marker at 1 s

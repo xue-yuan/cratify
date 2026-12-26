@@ -1,5 +1,5 @@
-//! The shared plan cases (tests/cases/plan_cases.json), as tests/js/plan_cases.test.mjs runs them
-//! through the web model and tests/test_plan_cases.py through Apply.
+//! The shared plan cases (testdata/plan_cases.json) through the plan model;
+//! backend/apply/plan_cases_tests.rs runs the same cases through Apply.
 
 use super::analysis::{color_of, tag_of};
 use super::grid::grid_to_value;
@@ -72,7 +72,7 @@ fn translate(op: &Value, lib: &Lib) -> Value {
 #[test]
 fn shared_plan_cases() {
     crate::i18n::set_zh(false);
-    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/cases/plan_cases.json")).unwrap();
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/plan_cases.json")).unwrap();
     let cases: Value = serde_json::from_str(&text).unwrap();
     let mut failures = Vec::new();
     for c in cases["cases"].as_array().unwrap() {

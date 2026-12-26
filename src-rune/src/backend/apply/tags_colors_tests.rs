@@ -1,6 +1,6 @@
 //! Apply to Serato sets a song's genre and comment (setTag) and color (setColor) in both files, and
 //! changes nothing else about the song; colors also go into Serato's lists sorted by color. From
-//! tests/test_tags.py and tests/test_colors.py.
+//! test_tags.py and test_colors.py.
 
 use super::connect;
 use super::text::NO_COLOR_SORT;

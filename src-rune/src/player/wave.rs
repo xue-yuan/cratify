@@ -1,4 +1,4 @@
-//! A song's waveform: the same analysis and look as Cratify's (static/js/waveData.js and
+//! A song's waveform: the same analysis and look as Cratify's (waveData.js and
 //! waveform.js), ported so the two can be compared side by side. Per slice of time: the peak,
 //! the loudness, and how much of it is bass, mids and highs (drawn as colour).
 //!
@@ -511,7 +511,7 @@ mod tests {
         }
     }
 
-    /// From tests/js/wave.test.mjs: the analysis on test tones, at 22,050 Hz as there (the rate it
+    /// From wave.test.mjs: the analysis on test tones, at 22,050 Hz as there (the rate it
     /// analyses at, so no samples are averaged first: that would also dull an 8 kHz tone by cos(π·8000/44100)).
     const RATE: u32 = 22_050;
 
@@ -521,7 +521,7 @@ mod tests {
 
     #[test]
     fn samples_are_mixed_to_mono_averaging_the_channels_and_every_step_frames() {
-        // From mixDown in tests/js/wave.test.mjs: at 44.1 kHz every 2 frames make one sample at 22,050 Hz.
+        // From mixDown in wave.test.mjs: at 44.1 kHz every 2 frames make one sample at 22,050 Hz.
         let mut b = Builder::new(44_100);
         b.push_f32(&[1.0, 3.0, 3.0, 5.0, 5.0, 7.0, 7.0, 9.0, 9.0, 11.0]);
         assert_eq!((b.n, b.cnt), (2, 1)); // (1+3+3+5)/4 = 3 and (5+7+7+9)/4 = 7; the odd last frame waits

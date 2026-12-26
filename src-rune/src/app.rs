@@ -1,18 +1,17 @@
 //! The app's state and its life: starting (waiting for the server), loading the library and the
 //! documents, then the window with the tab bar, the current view and the player.
 
-use crate::i18n::{self, t, tr};
-use crate::server;
+use crate::i18n::{self, t};
 use crate::store::{self, Store, StoreMsg, ToastAction};
 use crate::theme::{self, Theme};
 use rune::{Color, Cursor, Cx, El, Key, KeyEvent, Tx, Waker, col, el, text};
 use std::sync::{OnceLock, mpsc};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 /// What `server::start` said, for the window to show.
 pub static START: OnceLock<Result<(), String>> = OnceLock::new();
 
-/// Every view, as the web front end's VIEWS (static/js/main.js).
+/// Every view, as the web front end's VIEWS (main.js).
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub enum ViewId {
     Home,
@@ -110,7 +109,7 @@ pub fn tab_of(view: ViewId) -> Option<&'static Tab> {
 }
 
 pub enum Boot {
-    /// Waiting for the server, then reading the library and the documents.
+    /// Reading the library and the documents.
     Starting,
     Ready,
     Failed(String),
@@ -258,7 +257,7 @@ fn wake(w: &Option<Waker>) {
     }
 }
 
-/// Waits for the server, then reads the library and the documents, off the UI thread.
+/// Reads the library and the documents, off the UI thread.
 pub fn start_loading(s: &mut State) {
     if matches!(s.boot, Boot::Failed(_)) && START.get().is_some_and(Result::is_err) {
         return; // the server could not start: nothing to load from
@@ -266,17 +265,6 @@ pub fn start_loading(s: &mut State) {
     s.boot = Boot::Starting;
     let (tx, w) = (s.tx.clone(), s.waker.clone());
     std::thread::spawn(move || {
-        // An attached Python server (development) may still be starting.
-        let started = Instant::now();
-        while server::attach() && !server::port_open() {
-            if started.elapsed() > Duration::from_secs(20) {
-                let log = server::data_dir().join("server.log");
-                let _ = tx.send(Msg::Loaded(Err(tr("startup.timeout", &[("path", &log.display())]))));
-                wake(&w);
-                return;
-            }
-            std::thread::sleep(Duration::from_millis(100));
-        }
         let r = store::load().map(Box::new);
         let _ = tx.send(Msg::Loaded(r));
         wake(&w);

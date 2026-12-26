@@ -1,5 +1,5 @@
 //! The backend's routes on a temporary data folder, and quitting never cutting off an apply. From
-//! tests/test_server.py and tests/test_shutdown.py.
+//! test_server.py and test_shutdown.py.
 //!
 //! Not carried over, as there is nothing of the kind in the app: the web page and its static files
 //! (the app draws its own views; the locale table it embeds is checked below), and SIGTERM to the

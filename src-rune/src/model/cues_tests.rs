@@ -1,4 +1,4 @@
-//! Hot cues in the plan, from tests/js/cues.test.mjs: snapping to Serato's beatgrid, the cues a song
+//! Hot cues in the plan, from cues.test.mjs: snapping to Serato's beatgrid, the cues a song
 //! has after the plan, their text, and carrying cues when duplicates are merged.
 
 use super::analysis::cues_of;

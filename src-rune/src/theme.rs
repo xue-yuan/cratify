@@ -1,4 +1,4 @@
-//! Colours and type, from the web front end's tokens (static/css/app.css), for dark and light. The
+//! Colours and type, from the web front end's tokens (app.css), for dark and light. The
 //! waveform stays dark in both, as in the web version.
 
 use rune::{Color, TextStyle};

@@ -1,4 +1,4 @@
-//! planText, from tests/js/plan_text.test.mjs.
+//! planText, from plan_text.test.mjs.
 
 use super::plan_text::*;
 use super::{Base, apply_plan, build_base};
@@ -159,7 +159,7 @@ fn a_crate_created_and_deleted_in_the_plan_keeps_the_name_it_was_created_with() 
     assert_eq!(crate_name(&ctx, &json!("new-x")), "Closing"); // gone from the final state: named from its creation
 }
 
-/// From tests/js/grid.test.mjs: a beatgrid edit's text and its place in the plan summary.
+/// From grid.test.mjs: a beatgrid edit's text and its place in the plan summary.
 #[test]
 fn a_grid_edit_says_how_far_it_moves_and_counts_once_per_song() {
     use super::grid::{Marker, grid_to_value, shift_grid};

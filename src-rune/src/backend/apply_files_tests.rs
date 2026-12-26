@@ -1,6 +1,6 @@
 //! Apply to Serato writes genre, comment, color, hot cues and beatgrids into the music files too,
 //! backs them up, and puts them back when the database write fails or the backup is restored. From
-//! tests/test_apply_files.py, and the Apply parts of tests/test_cues.py and tests/test_grid.py.
+//! test_apply_files.py, and the Apply parts of test_cues.py and test_grid.py.
 //!
 //! Each test works on a fresh library in a temporary folder (make_library); Serato's own files are
 //! never opened.

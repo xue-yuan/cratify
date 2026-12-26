@@ -3,11 +3,11 @@
   "private": true,
   "type": "module",
   "version": "0.2.0",
-  "description": "Cratify: the Mac app (src-rune, Rune) around the Python server in app.py.",
+  "description": "Cratify: a Mac app (src-rune, Rune) that organizes a Serato DJ library.",
   "scripts": {
     "app:dev": "cargo run --release --manifest-path src-rune/Cargo.toml",
     "app:build": "sh src-rune/scripts/bundle.sh",
     "app:release": "sh tools/package_release.sh",
-    "test": "uv run --no-project python -m unittest discover -s tests -t . && node --test tests/js/ && cargo test --quiet --release --manifest-path src-rune/Cargo.toml"
+    "test": "cargo test --quiet --release --manifest-path src-rune/Cargo.toml"
   }
 }

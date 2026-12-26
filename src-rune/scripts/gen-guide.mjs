@@ -9,7 +9,7 @@ import { guide } from '../assets/guide.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 function translator(locale) {
-  const table = JSON.parse(readFileSync(join(root, `static/locales/${locale}.json`), 'utf8'));
+  const table = JSON.parse(readFileSync(join(root, `src-rune/assets/locales/${locale}.json`), 'utf8'));
   return (key, params = {}) => {
     let s = table[key] ?? key;
     if (typeof s === "object") s = s.other ?? Object.values(s)[0];

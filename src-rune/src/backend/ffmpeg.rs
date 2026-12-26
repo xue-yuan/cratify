@@ -154,7 +154,7 @@ pub fn ask() -> Option<String> {
 #[cfg(test)]
 mod tests {
     //! Which ffmpeg is used: chosen in Settings, else found on its own (with stand-in ffmpeg
-    //! scripts), from tests/test_ffmpegpath.py.
+    //! scripts), from test_ffmpegpath.py.
 
     use super::*;
     use crate::backend::testlib::tmp_dir;

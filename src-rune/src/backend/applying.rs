@@ -10,10 +10,6 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 impl Backend {
-    fn now_secs(&self) -> i64 {
-        self.fixed_now.unwrap_or_else(super::clock::now_secs)
-    }
-
     fn serato_running(&self) -> bool {
         self.check_serato && serato::running()
     }
@@ -78,7 +74,7 @@ impl Backend {
                 Ok(())
             })();
             let r = copied.map_err(os).and_then(|_| {
-                let opts = apply::Options { expected: Some(expected), expected_order: order, dry_run: false, file_sizes: &[], now: self.now_secs(), details: &details };
+                let opts = apply::Options { expected: Some(expected), expected_order: order, dry_run: false, file_sizes: &[], now: super::clock::now_secs(), details: &details };
                 apply::apply_changes(&rehearsal, changes, &opts)
             });
             let _ = std::fs::remove_dir_all(&rehearsal); // a copy of the whole library: not left behind
@@ -98,7 +94,7 @@ impl Backend {
         }
         // 3) Write the databases (one transaction, verified before commit). If that fails, the files go back.
         let sizes: Vec<(i64, u64)> = written.iter().filter(|(_, p)| p.pieces.is_some()).filter_map(|(item, p)| Some((item.get("asset")?.as_i64()?, p.size))).collect();
-        let opts = apply::Options { expected: Some(expected), expected_order: order, dry_run: false, file_sizes: &sizes, now: self.now_secs(), details: &details };
+        let opts = apply::Options { expected: Some(expected), expected_order: order, dry_run: false, file_sizes: &sizes, now: super::clock::now_secs(), details: &details };
         let mut result = match apply::apply_changes(&self.serato_dir, changes, &opts) {
             Ok(r) => r,
             Err(e) => {

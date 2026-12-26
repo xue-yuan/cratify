@@ -3,7 +3,7 @@ name = "cratify"
 version = "0.2.0"
 edition = "2024"
 publish = false
-description = "Cratify, the Mac app: Rune views around the local server that reads and writes Serato"
+description = "Cratify, the Mac app: Rune views and the backend that reads and writes Serato"
 
 [dependencies]
 # Rune is checked out into vendor/rune at a pinned revision (scripts/fetch-rune.sh).

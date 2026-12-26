@@ -1,4 +1,4 @@
-//! Formatting shared by the views, as the web front end's `fmt` (static/js/ui.js).
+//! Formatting shared by the views, as the web front end's `fmt` (ui.js).
 
 /// 330_000 ms → "5:30" ("–" for none).
 pub fn duration(ms: f64) -> String {

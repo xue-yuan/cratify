@@ -67,9 +67,7 @@ pub fn edit_music_folders(s: &mut State) {
 
 /// On the first start (folders never confirmed), shows the suggestion once so the user sees what is scanned.
 pub fn ask_once(s: &mut State) {
-    if crate::server::port_open() {
-        send(s, || SettingsMsg::Folders(crate::http::get("/api/music-folders").map_err(err), true));
-    }
+    send(s, || SettingsMsg::Folders(crate::http::get("/api/music-folders").map_err(err), true));
 }
 
 fn settings(s: &mut State) -> Option<&mut SettingsDialog> {

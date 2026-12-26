@@ -1,5 +1,5 @@
 //! The Sort view's data (sort_sources.rs) and the folder helpers (folder_report.rs), from
-//! tests/js/sort_sources.test.mjs.
+//! sort_sources.test.mjs.
 
 use super::analysis::{Rules, classification_rules};
 use super::folder_report::{Counts, FileEntry, Node as Folder, Report, Status, file_matches};

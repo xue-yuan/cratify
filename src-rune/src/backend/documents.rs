@@ -170,7 +170,7 @@ mod tests {
         assert!(dir.join("notes.prev.json").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
-    // ---- from tests/test_documents.py ----
+    // ---- from test_documents.py ----
 
     use crate::backend::testlib::tmp_dir;
 
