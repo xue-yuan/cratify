@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- **Smaller and lighter**: Cratify is now a single program. The Python server it ran in the background is gone, so the download is about half the size (17 MB instead of 36 MB) and the app takes 31 MB instead of 81 MB. It opens without waiting for a server to start and uses less memory, also because the Chinese system font is no longer copied into memory.
+- Everything else works as before: reading the Serato library, the folder scan and quality checks, hot cues, beatgrids and tags in the music files, and Apply to Serato with its rehearsal, backups and checks. Each part was compared with the previous version on copies of the data. Updating keeps your plan, notes and settings.
+
+**Requirements**: macOS 14 or later on Apple silicon and Serato DJ Pro 4.0 (database version 202); optionally ffmpeg for the transcode check.
+
+**Not signed by Apple yet**: macOS blocks the first launch. Open System Settings → Privacy & Security and press "Open Anyway" next to Cratify, or run `xattr -dr com.apple.quarantine /Applications/Cratify.app` in Terminal.
+
 ## 0.2.0
 
 - **A native Mac app**: Cratify is rebuilt as a native app instead of a web page in a window, and plays songs straight through macOS's audio output: jumps and hot cues sound at once and the waveform runs smoothly. Updating keeps your plan, notes and settings.
