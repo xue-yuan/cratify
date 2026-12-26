@@ -40,10 +40,15 @@ pub fn overlay(s: &State, th: &Theme) -> Option<El> {
     }
 }
 
+/// How pages come and go: in from the side the sidebar moved to (below: the right), out the other.
+pub fn page_transition(s: &State) -> rune::Transition {
+    rune::Transition::push(if s.view_dir >= 0 { rune::Edge::Trailing } else { rune::Edge::Leading })
+}
+
 pub fn view(s: &State, th: &Theme, cx: &mut Cx<State>) -> El {
     let _ = cx;
     let w = crate::shell::content_w(s);
-    match s.view {
+    let page = match s.view {
         ViewId::Home => overview::view(s, th, w),
         ViewId::Plan => plan::view(s, th),
         ViewId::Inbox => inbox::view(s, th),
@@ -54,7 +59,8 @@ pub fn view(s: &State, th: &Theme, cx: &mut Cx<State>) -> El {
         ViewId::Quality => qualitycheck::view(s, th),
         ViewId::Notes => notesview::view(s, th),
         ViewId::Guide => guide::view(s, th),
-    }
+    };
+    page.transition(page_transition(s))
 }
 
 /// Keys for the open view (none of them while a text field has focus).

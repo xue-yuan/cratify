@@ -137,6 +137,9 @@ pub struct Toast {
 pub struct State {
     pub boot: Boot,
     pub view: ViewId,
+    /// Which way the last change of view went in the sidebar's order (1 down, -1 up): pages slide
+    /// in from that side.
+    pub view_dir: i8,
     /// The view each multi-view tab opens next (the one used last).
     pub tab_last: Vec<(&'static str, ViewId)>,
     pub store: Option<Box<Store>>,
@@ -214,6 +217,7 @@ pub fn init() -> State {
             _ => Boot::Starting,
         },
         view,
+        view_dir: 1,
         tab_last,
         store: None,
         tx,
@@ -520,6 +524,10 @@ fn undo_last(s: &mut State) {
 pub fn navigate(s: &mut State, view: ViewId) {
     if s.view == ViewId::Notes && view != ViewId::Notes {
         crate::views::notesview::leave(s);
+    }
+    let at = |v: ViewId| ALL_VIEWS.iter().position(|x| *x == v).unwrap_or(0);
+    if view != s.view {
+        s.view_dir = if at(view) > at(s.view) { 1 } else { -1 };
     }
     s.view = view;
     s.prefs.set_str("view", view.id());

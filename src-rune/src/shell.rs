@@ -38,7 +38,7 @@ icon_svg!(I_QUALITY, "nav-quality", "<path d='M3 12h3l2.5-7 4 14 3-9 1.5 2H21'/>
 icon_svg!(I_PLAN, "nav-plan", "<path d='M4 6.5l1.8 1.8L9 5M4 13.5l1.8 1.8L9 12M12.5 7h7.5M12.5 14h7.5M4 19.5h16'/>");
 icon_svg!(I_NOTES, "nav-notes", "<path d='M14 3.5H6.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V9z'/><path d='M14 3.5V9h5.5M8.5 13h7M8.5 16.5h4.5'/>");
 icon_svg!(I_GUIDE, "nav-guide", "<circle cx='12' cy='12' r='8.5'/><path d='M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7M12 17.2v.1'/>");
-icon_svg!(I_SETTINGS, "nav-settings", "<circle cx='12' cy='12' r='3'/><path d='M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M5.5 18.5l1.9-1.9M16.6 7.4l1.9-1.9'/>");
+icon_svg!(I_SETTINGS, "nav-settings", "<path d='M10.16 5.14L10.39 2.84A9.3 9.3 0 0 1 13.61 2.84L13.84 5.14A7.1 7.1 0 0 1 15.55 5.85L17.33 4.38A9.3 9.3 0 0 1 19.62 6.67L18.15 8.45A7.1 7.1 0 0 1 18.86 10.16L21.16 10.39A9.3 9.3 0 0 1 21.16 13.61L18.86 13.84A7.1 7.1 0 0 1 18.15 15.55L19.62 17.33A9.3 9.3 0 0 1 17.33 19.62L15.55 18.15A7.1 7.1 0 0 1 13.84 18.86L13.61 21.16A9.3 9.3 0 0 1 10.39 21.16L10.16 18.86A7.1 7.1 0 0 1 8.45 18.15L6.67 19.62A9.3 9.3 0 0 1 4.38 17.33L5.85 15.55A7.1 7.1 0 0 1 5.14 13.84L2.84 13.61A9.3 9.3 0 0 1 2.84 10.39L5.14 10.16A7.1 7.1 0 0 1 5.85 8.45L4.38 6.67A9.3 9.3 0 0 1 6.67 4.38L8.45 5.85A7.1 7.1 0 0 1 10.16 5.14Z'/><circle cx='12' cy='12' r='3'/>");
 icon_svg!(I_SIDEBAR, "nav-sidebar", "<rect x='3.5' y='4.5' width='17' height='15' rx='2.5'/><path d='M9.5 4.5v15'/>");
 icon_svg!(I_RELOAD, "nav-reload", "<path d='M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4'/>");
 
@@ -279,11 +279,11 @@ fn sidebar(s: &State, th: &Theme) -> El {
             row()
                 .key("brand")
                 .px(18.0)
-                .pb(6.0)
-                .gap(9.0)
+                .pb(12.0)
+                .gap(10.0)
                 .items_center()
-                .child(icon(&crate::header::LOGO, 20.0))
-                .child(text("Cratify").font(TextStyle::new(15.0, 700.0)).color(th.text)),
+                .child(crate::header::logo(28.0))
+                .child(text("Cratify").font(TextStyle::new(19.0, 700.0)).color(th.text)),
         )
         .child(col().w_full().grow(1.0).min_h(0.0).px(10.0).scroll(rune::ScrollSpec { stick_bottom: false }).child(nav))
         .child(
@@ -406,7 +406,14 @@ pub fn toolbar(s: &State, th: &Theme, leading: Vec<El>, trailing: Vec<El>) -> El
 /// and the player bar.
 pub fn frame(s: &State, th: &Theme, toolbar: El, content: El) -> El {
     let rule = || el().w_full().h(1.0).fill(th.border_soft);
-    let area = col().key("content-area").w_full().grow(1.0).min_h(0.0).on_layout(|s: &mut State, r: [f32; 4]| s.content_box = r).child(content.grow(1.0).min_h(0.0));
+    let area = col()
+        .key("content-area")
+        .w_full()
+        .grow(1.0)
+        .min_h(0.0)
+        .clip_rounded(0.0) // a page sliding in or out stays inside
+        .child_exit(crate::views::page_transition(s))
+        .on_layout(|s: &mut State, r: [f32; 4]| s.content_box = r).child(content.grow(1.0).min_h(0.0));
     let mut body = col().key("body").grow(1.0).min_w(0.0).min_h(0.0).fill(th.bg).child(area);
     if s.player.show_wave && s.player.current.is_some() {
         body = body.child(rule()).child(crate::player::panel::wave_view(s, th));
