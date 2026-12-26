@@ -1,6 +1,5 @@
 #!/bin/sh
-# Builds src-rune/target/Cratify.app: the Rune app with the Python server and a Python runtime inside,
-# (Contents/Resources/server, Contents/Resources/python), ad-hoc signed.
+# Builds src-rune/target/Cratify.app: the Rune app (which reads and writes Serato itself), ad-hoc signed.
 # Run from anywhere: sh src-rune/scripts/bundle.sh
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd -P)
@@ -12,21 +11,13 @@ version=$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$repo/package.json" | he
 
 [ -d "$here/vendor/rune" ] || { echo "Rune is missing: run sh src-rune/scripts/fetch-rune.sh first" >&2; exit 1; }
 
-# The Python runtime the server runs on (uv's managed Python, trimmed), staged in src-rune/python.
-sh "$repo/tools/bundle_python.sh" "$here/python"
-
 cargo build --profile dist --no-default-features
 
 app="$here/target/Cratify.app"
 rm -rf "$app"
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/server/serato_crates"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp target/dist/cratify "$app/Contents/MacOS/cratify"
 cp "$here/assets/icon.icns" "$app/Contents/Resources/icon.icns"
-cp "$repo/app.py" "$repo/package.json" "$app/Contents/Resources/server/"
-cp "$repo"/serato_crates/*.py "$app/Contents/Resources/server/serato_crates/"
-# Of static/, the server only reads the translations (the web page there is not used by the app).
-rsync -a --exclude ".DS_Store" "$repo/static/locales/" "$app/Contents/Resources/server/static/locales/"
-rsync -a --exclude ".gitkeep" "$here/python/" "$app/Contents/Resources/python/"
 
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

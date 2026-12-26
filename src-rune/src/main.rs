@@ -5,6 +5,7 @@
 
 mod app;
 mod apply;
+mod backend;
 mod derived;
 mod fmt;
 mod header;
@@ -46,9 +47,9 @@ fn saved_size(p: &prefs::Prefs) -> (f32, f32) {
 }
 
 fn main() {
+    server::migrate_from_backstage();
     i18n::init();
-    // Headless runs (snapshots, scripted tests) never start a server of their own.
-    let started = if rune::is_headless() { Ok(()) } else { server::start() };
+    let started = server::start();
     if let Err(e) = &started {
         server::app_log(&format!("server not started: {e}"));
     }

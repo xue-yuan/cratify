@@ -1,5 +1,5 @@
-//! Requests to the local server (blocking: call them off the UI thread). Bodies are JSON; an error
-//! answer carries {"error": "..."}, which becomes the message.
+//! Requests to the backend (blocking: call them off the UI thread): the app's own (backend/), or with
+//! CRATIFY_ATTACH=1 a Python server on CRATIFY_PORT. Bodies are JSON; an error carries a message.
 
 use serde_json::Value;
 use std::io::{Read, Write};
@@ -22,6 +22,12 @@ impl std::fmt::Display for ApiError {
 pub type ApiResult = Result<Value, ApiError>;
 
 fn request(method: &str, path: &str, body: Option<&Value>, timeout: Duration) -> ApiResult {
+    if !crate::server::attach() {
+        return match crate::server::backend().handle(method, path, body)? {
+            crate::backend::Reply::Json(v) => Ok(v),
+            crate::backend::Reply::Bytes(_) => Err(ApiError { status: 0, message: "not JSON".into() }),
+        };
+    }
     let port = crate::server::port();
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
     let unreachable = |e: std::io::Error| ApiError { status: 0, message: e.to_string() };
@@ -65,6 +71,12 @@ pub fn put(path: &str, body: &Value) -> ApiResult {
 /// Raw bytes of a GET (images such as spectrograms).
 #[allow(dead_code)]
 pub fn get_bytes(path: &str) -> Result<Vec<u8>, ApiError> {
+    if !crate::server::attach() {
+        return match crate::server::backend().handle("GET", path, None)? {
+            crate::backend::Reply::Bytes(b) => Ok(b),
+            crate::backend::Reply::Json(_) => Err(ApiError { status: 0, message: "not bytes".into() }),
+        };
+    }
     let port = crate::server::port();
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
     let unreachable = |e: std::io::Error| ApiError { status: 0, message: e.to_string() };

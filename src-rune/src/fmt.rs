@@ -37,17 +37,18 @@ pub fn short_path(p: &str) -> String {
 }
 
 #[repr(C)]
-struct Tm {
-    sec: i32,
-    min: i32,
-    hour: i32,
-    mday: i32,
-    mon: i32,
-    year: i32,
+pub(crate) struct Tm {
+    pub(crate) sec: i32,
+    pub(crate) min: i32,
+    pub(crate) hour: i32,
+    pub(crate) mday: i32,
+    pub(crate) mon: i32,
+    pub(crate) year: i32,
     wday: i32,
     yday: i32,
     isdst: i32,
-    gmtoff: i64,
+    /// Seconds east of UTC.
+    pub(crate) gmtoff: i64,
     zone: *const i8,
 }
 
@@ -55,7 +56,8 @@ unsafe extern "C" {
     fn localtime_r(time: *const i64, out: *mut Tm) -> *mut Tm;
 }
 
-fn local(secs: i64) -> Tm {
+/// Seconds since 1970 → the local date and time.
+pub(crate) fn local(secs: i64) -> Tm {
     // SAFETY: Tm is plain old data (integers and a pointer); all zeros is a valid value.
     let mut tm: Tm = unsafe { std::mem::zeroed() };
     unsafe { localtime_r(&secs, &mut tm) };

@@ -27,9 +27,16 @@ rune = { path = "vendor/rune/crates/rune", default-features = false, features = 
     "partial-damage",
     "accessibility",
 ] }
-serde_json = { version = "1", features = ["preserve_order"] }
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 indexmap = "2"
 unicode-normalization = "0.1"
+# The backend: SQLite for Serato's databases (built in, so every Mac runs the same version) and
+# BLAKE2b for the folder scan's copy detection (the hashes the Python server stored).
+rusqlite = { version = "0.44", features = ["bundled", "functions"] }
+blake2 = "0.11"
+# Serato's search text drops marks by Unicode general category (Mn, Sk, Lm), as Python's unicodedata does.
+unicode-general-category = "1.1"
 
 [features]
 # `tooling`: the headless flags (--snap, --tree, --script) in release builds, for testing. On for

@@ -269,14 +269,9 @@ pub fn start_loading(s: &mut State) {
     s.boot = Boot::Starting;
     let (tx, w) = (s.tx.clone(), s.waker.clone());
     std::thread::spawn(move || {
+        // An attached Python server (development) may still be starting.
         let started = Instant::now();
-        while !server::port_open() {
-            if let Some(status) = server::exited() {
-                let log = server::data_dir().join("server.log");
-                let _ = tx.send(Msg::Loaded(Err(tr("startup.serverExited", &[("status", &status), ("path", &log.display())]))));
-                wake(&w);
-                return;
-            }
+        while server::attach() && !server::port_open() {
             if started.elapsed() > Duration::from_secs(20) {
                 let log = server::data_dir().join("server.log");
                 let _ = tx.send(Msg::Loaded(Err(tr("startup.timeout", &[("path", &log.display())]))));
