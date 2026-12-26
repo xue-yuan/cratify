@@ -570,7 +570,7 @@
           <li><span class="en">Both database files are written in one transaction. If any check fails, nothing is written.</span><span class="zh">兩個資料庫檔案在同一筆交易中寫入，任一項檢查未通過即不寫入。</span></li>
           <li><span class="en">The database is backed up before each apply and can be restored from Plan.</span><span class="zh">每次套用前自動備份，可在「變更計畫」還原。</span></li>
           <li><span class="en">Writing is supported only for database version 202 (Serato DJ Pro 4.0).</span><span class="zh">僅支援寫入資料庫版本 202（Serato DJ Pro 4.0）。</span></li>
-          <li><span class="en">Genres, comments, colors, hot cues and beatgrids you edit are also written into the music files (only these, never the audio). Each file is backed up first and restored with the database.</span><span class="zh">編輯的曲風、Comment、顏色、Hot Cue 與拍線也會寫進音樂檔（只改這些，不動聲音）。每個檔案都會先備份，並可與資料庫一起還原。</span></li>
+          <li><span class="en">Genres, comments, colors, hot cues and beatgrids you edit are also written into the music files (only these, never the audio). Each file is backed up first and restored with the database.</span><span class="zh">編輯的曲風、Comment、顏色、Hot Cue 與拍線也會寫入音樂檔（僅修改這些標籤，不變更音訊）。每個檔案寫入前都會先備份，並可與資料庫一併還原。</span></li>
         </ul>
       </div>
       <div class="log" aria-label="Example of the checks run by Apply to Serato">
@@ -590,12 +590,12 @@
     <div class="wrap">
       <div class="head"><h2><span class="en">Other features</span><span class="zh">其他功能</span></h2></div>
       <div class="grid6">
-        <div><h3><span class="en">Hot cues and beatgrid</span><span class="zh">Hot Cue 與拍線</span></h3><p><span class="en">Set, name and color hot cues on a waveform like Serato's, snapped to the beat, with 1–8 from any page. Fix a beatgrid or type its BPM, with bar markers for tempo changes, and set the song's first beat: the grid is numbered in 8-beat units from it. Written into the music files.</span><span class="zh">在和 Serato 一樣的波形上設定 Hot Cue、命名、選顏色，可對齊拍點，任何頁面都能按 1–8。調整拍線或直接輸入 BPM，變速的歌可以加拍線標記；也能設定歌曲的第一拍，拍線從第一拍起每 8 拍編號。寫進音樂檔。</span></p></div>
-        <div><h3><span class="en">Genre and comment</span><span class="zh">曲風與 Comment</span></h3><p><span class="en">Edit one song or many at once, rename or merge a genre everywhere. Written to Serato and into the music files.</span><span class="zh">逐首或一次編輯多首，整批重新命名或合併曲風。寫入 Serato，也寫進音樂檔。</span></p></div>
-        <div><h3><span class="en">Song colors</span><span class="zh">歌曲顏色</span></h3><p><span class="en">Serato's track colors, from a palette or by dragging songs onto a color.</span><span class="zh">Serato 的歌曲顏色，可從色盤選擇，或把歌曲拖到顏色上。</span></p></div>
+        <div><h3><span class="en">Hot cues and beatgrid</span><span class="zh">Hot Cue 與拍線</span></h3><p><span class="en">Set, name and color hot cues on a waveform like Serato's, snapped to the beat, with 1–8 from any page. Fix a beatgrid or type its BPM, with bar markers for tempo changes, and set the song's first beat: the grid is numbered in 8-beat units from it. Written into the music files.</span><span class="zh">在與 Serato 相同的波形上設定 Hot Cue 的位置、名稱與顏色，可對齊拍點，任何頁面皆可按 1–8 設定。可調整拍線或直接輸入 BPM，變速的歌曲可加入拍線標記；也可設定歌曲的第一拍，拍線從第一拍起每 8 拍編號。修改會寫入音樂檔。</span></p></div>
+        <div><h3><span class="en">Genre and comment</span><span class="zh">曲風與 Comment</span></h3><p><span class="en">Edit one song or many at once, rename or merge a genre everywhere. Written to Serato and into the music files.</span><span class="zh">可逐首或一次編輯多首，並整批重新命名或合併曲風。修改會寫入 Serato 曲庫與音樂檔。</span></p></div>
+        <div><h3><span class="en">Song colors</span><span class="zh">歌曲顏色</span></h3><p><span class="en">Serato's track colors, from a palette or by dragging songs onto a color.</span><span class="zh">使用 Serato 的歌曲顏色，可從色盤選擇，或將歌曲拖曳至顏色上。</span></p></div>
         <div><h3><span class="en">Tidy tags</span><span class="zh">整理標籤</span></h3><p><span class="en">Unify spellings of a genre ("K-Pop" / "k-pop") and clear comments left by download sites.</span><span class="zh">統一同一曲風的不同寫法（K-Pop／k-pop），清除下載網站留下的 Comment。</span></p></div>
         <div><h3><span class="en">Crates</span><span class="zh">Crate 結構</span></h3><p><span class="en">Rename, move, merge, delete and reorder crates.</span><span class="zh">重新命名、移動、合併、刪除 crate 及調整順序。</span></p></div>
-        <div><h3><span class="en">Duplicates</span><span class="zh">重複曲目</span></h3><p><span class="en">Matched by artist and title. The copy with the best quality is preselected; the others' crates and hot cues move to it.</span><span class="zh">依歌手與歌名比對，預設保留音質最佳的版本，其他版本的 crate 和 Hot Cue 會搬過去。</span></p></div>
+        <div><h3><span class="en">Duplicates</span><span class="zh">重複曲目</span></h3><p><span class="en">Matched by artist and title. The copy with the best quality is preselected; the others' crates and hot cues move to it.</span><span class="zh">依歌手與歌名比對，預設保留音質最佳的版本，其他版本的 crate 與 Hot Cue 會移至保留的版本。</span></p></div>
         <div><h3><span class="en">Missing files</span><span class="zh">遺失的檔案</span></h3><p><span class="en">Relocate to a file with the same name, or merge into an existing record.</span><span class="zh">重新指定為同名檔案，或合併到現有記錄。</span></p></div>
         <div><h3><span class="en">Add to Serato</span><span class="zh">加入 Serato</span></h3><p><span class="en">Add songs from New music › Folders in the same way as Serato's import.</span><span class="zh">從「新歌 › 資料夾」將歌曲加入 Serato，方式與 Serato 匯入相同。</span></p></div>
         <div><h3><span class="en">Notes</span><span class="zh">筆記</span></h3><p><span class="en">Notes on songs, with #tags and Markdown export. Stored in Cratify only.</span><span class="zh">歌曲筆記，支援 #標籤與 Markdown 匯出，僅儲存於 Cratify。</span></p></div>
@@ -610,7 +610,7 @@
         <div>
           <h3><span class="en">System requirements</span><span class="zh">系統需求</span></h3>
           <ul class="reqs">
-            <li><span>macOS</span><span><span class="en">12 or later, Apple silicon</span><span class="zh">12 以上，Apple 晶片</span></span></li>
+            <li><span>macOS</span><span><span class="en">14 or later, Apple silicon</span><span class="zh">14 以上，Apple 晶片</span></span></li>
             <li><span>Serato DJ Pro</span><span>4.0</span></li>
             <li><span>ffmpeg</span><span><span class="en">Optional, for the transcode check</span><span class="zh">選用，轉檔檢查需要</span></span></li>
             <li><span><span class="en">License</span><span class="zh">授權</span></span><span>MIT</span></li>

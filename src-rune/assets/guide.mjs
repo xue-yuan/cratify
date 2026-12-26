@@ -112,7 +112,7 @@ function zhContent() {
             '**對齊的標準**：拍線應位於大鼓**開始起音**之處，而非最亮、最粗的位置（那是大鼓最響的時刻，約晚 10–20 毫秒）。Serato 本身的拍線也是如此放置，因此多數歌曲無須調整。',
           ],
         },
-        `移動過的拍線以橘色顯示，表示尚未寫入 Serato。修改會先加入${q('tab.plan')}，執行${q('common.applyToSeratoMenu')}時寫入音樂檔：Serato 的拍線僅儲存在檔案中，資料庫只記錄 BPM。資料庫中的 BPM 不會變更：整體移動時速度不變；加入標記的拍線，Serato 本身也不會變更資料庫的 BPM；輸入的 BPM 也僅變更拍線，Serato 曲庫的 BPM 欄位維持原值。已設定的 Hot Cue 不會隨拍線移動；之後在「對拍」開啟時設定的 cue 會對齊新的拍線。在 Serato 中鎖定（BPM lock）的拍線無法調整；套用前已在 Serato 中修改的拍線不會寫入，修改會保留在計畫中。`,
+        `移動過的拍線以橘色顯示，表示尚未寫入 Serato。修改會先加入${q('tab.plan')}，執行${q('common.applyToSeratoMenu')}時寫入音樂檔：Serato 的拍線僅儲存在檔案中，資料庫只記錄 BPM。資料庫中的 BPM 不會變更：整體移動時速度不變；加入標記的拍線，Serato 本身也不會變更資料庫的 BPM；輸入的 BPM 也僅變更拍線，Serato 曲庫的 BPM 欄位維持原值。已設定的 Hot Cue 不會隨拍線移動；之後在${q('cues.snapLabel')}開啟時設定的 cue 會對齊新的拍線。在 Serato 中鎖定（BPM lock）的拍線無法調整；套用前已在 Serato 中修改的拍線不會寫入，修改會保留在計畫中。`,
       ],
     },
     {
@@ -159,7 +159,7 @@ function zhContent() {
       blocks: [
         `${q('common.summary')}依動作類型分組，例如「Inbox › 0425 → 12 首分類至 Future House › 延伸」。展開群組可個別復原，也可整組復原。`,
         `${q('common.history')}依時間列出所有變更。⌘Z 可復原最後一個變更。`,
-        '分頁上的數字為尚未套用的變更數，Mac app 的 Dock 圖示也會顯示。變更計畫會自動儲存，關閉 app 後仍會保留。',
+        `側邊欄${q('tab.plan')}旁的數字為尚未套用的變更數，Dock 圖示也會顯示。變更計畫會自動儲存，結束 Cratify 後仍會保留。`,
         { go: 'plan' },
       ],
     },
@@ -185,7 +185,7 @@ function zhContent() {
         '可記錄任何與歌曲相關的內容，例如適合開場的歌曲、從第二段 drop 混出、在他人 set 中聽到並想尋找的歌曲。筆記只儲存在 Cratify（`notes.json`），**不會寫入 Serato**。',
         {
           list: [
-            `**連結歌曲**：撰寫筆記時按${q('common.linkSongMenu')}，或一鍵連結正在播放的歌曲。也可在${q('tab.sort')}按 M，或在歌曲上按右鍵 →${q('common.addNote')}。`,
+            `**連結歌曲**：撰寫筆記時按${q('common.linkSongMenu')}，或直接連結正在播放的歌曲。也可在${q('tab.sort')}按 M，或在歌曲上按右鍵 →${q('common.addNote')}。`,
             `**尚未匯入的歌曲**：在${q('tab.folders')}中為尚未匯入的檔案撰寫筆記，於 Serato 匯入後，筆記會依檔案位置自動連結到該歌曲。`,
             `**想尋找的歌曲**：無須連結，直接寫下「歌手 - 歌名」。匯入後按${q('common.linkSongMenu')}，搜尋框會自動帶入筆記第一行，按 Enter 即可連結。`,
             '**#標籤**：在內容中寫入 #開場、#轉場、#待購 等標籤，列表上方會顯示對應的標籤，點選即可篩選。',
@@ -328,7 +328,7 @@ function enContent() {
             '**What lined up means**: a beat line belongs where the kick **starts to rise**, not on the brightest, widest part (that is the kick at its loudest, 10–20 ms later). Serato places its own grid that way, so most songs need no change.',
           ],
         },
-        `A grid moved in Cratify is drawn amber: it is not in Serato yet. Edits go into the ${qe('tab.plan')}; ${qe('common.applyToSeratoMenu')} writes them into the music files, the only place Serato keeps a beatgrid. Its database has the BPM, which stays as it is: moving the whole grid keeps the tempo, and Serato does not change it for a grid with markers either. A typed BPM changes the grid only; the BPM column in Serato’s library keeps its number. Hot cues already set do not move with the grid; cues set with SNAP afterwards go on the new grid. A grid locked in Serato (BPM lock) cannot be moved, and a grid changed in Serato before applying is not written; the edit stays in the plan.`,
+        `A grid moved in Cratify is drawn amber: it is not in Serato yet. Edits go into the ${qe('tab.plan')}; ${qe('common.applyToSeratoMenu')} writes them into the music files, the only place Serato keeps a beatgrid. Its database has the BPM, which stays as it is: moving the whole grid keeps the tempo, and Serato does not change it for a grid with markers either. A typed BPM changes the grid only; the BPM column in Serato’s library keeps its number. Hot cues already set do not move with the grid; cues set with ${qe('cues.snapLabel')} on afterwards go on the new grid. A grid locked in Serato (BPM lock) cannot be moved, and a grid changed in Serato before applying is not written; the edit stays in the plan.`,
       ],
     },
     {
@@ -375,7 +375,7 @@ function enContent() {
       blocks: [
         `${qe('common.summary')} groups actions by type, for example "Inbox › 0425 → 12 songs into Future House › Build Up". Expand a group to undo single items, or undo the whole group.`,
         `${qe('common.history')} lists every change in order. ⌘Z undoes the last change.`,
-        'The number on the tab is the count of changes not yet applied; the Mac app also shows it on its Dock icon. The plan is saved automatically.',
+        `The number beside ${qe('tab.plan')} in the sidebar is the count of changes not yet applied; the Dock icon shows it too. The plan is saved automatically.`,
         { go: 'plan' },
       ],
     },

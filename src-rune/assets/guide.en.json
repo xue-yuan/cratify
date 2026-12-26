@@ -96,7 +96,7 @@
      "**What lined up means**: a beat line belongs where the kick **starts to rise**, not on the brightest, widest part (that is the kick at its loudest, 10–20 ms later). Serato places its own grid that way, so most songs need no change."
     ]
    },
-   "A grid moved in Cratify is drawn amber: it is not in Serato yet. Edits go into the \"Plan\"; \"Apply to Serato…\" writes them into the music files, the only place Serato keeps a beatgrid. Its database has the BPM, which stays as it is: moving the whole grid keeps the tempo, and Serato does not change it for a grid with markers either. A typed BPM changes the grid only; the BPM column in Serato’s library keeps its number. Hot cues already set do not move with the grid; cues set with SNAP afterwards go on the new grid. A grid locked in Serato (BPM lock) cannot be moved, and a grid changed in Serato before applying is not written; the edit stays in the plan."
+   "A grid moved in Cratify is drawn amber: it is not in Serato yet. Edits go into the \"Plan\"; \"Apply to Serato…\" writes them into the music files, the only place Serato keeps a beatgrid. Its database has the BPM, which stays as it is: moving the whole grid keeps the tempo, and Serato does not change it for a grid with markers either. A typed BPM changes the grid only; the BPM column in Serato’s library keeps its number. Hot cues already set do not move with the grid; cues set with \"QUANTIZE\" on afterwards go on the new grid. A grid locked in Serato (BPM lock) cannot be moved, and a grid changed in Serato before applying is not written; the edit stays in the plan."
   ]
  },
  {
@@ -147,7 +147,7 @@
   "blocks": [
    "\"Summary\" groups actions by type, for example \"Inbox › 0425 → 12 songs into Future House › Build Up\". Expand a group to undo single items, or undo the whole group.",
    "\"History\" lists every change in order. ⌘Z undoes the last change.",
-   "The number on the tab is the count of changes not yet applied; the Mac app also shows it on its Dock icon. The plan is saved automatically.",
+   "The number beside \"Plan\" in the sidebar is the count of changes not yet applied; the Dock icon shows it too. The plan is saved automatically.",
    {
     "go": "plan"
    }
