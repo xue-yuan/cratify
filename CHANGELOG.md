@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.2
+
+- **A shortcut for every view**, in the sidebar's order: ⌘1 Overview, ⌘2 Folders, ⌘3 Sort, ⌘4 Crates, ⌘5 Song info, ⌘6 Cleanup, ⌘7 Quality, ⌘8 Plan, ⌘9 Notes and ⌘0 the Guide. Folders and Sort no longer share ⌘2 (nor Cleanup and Quality ⌘5), and ⌘⇧] / ⌘⇧[ go through the views in the same order.
+- Pages slide in from the right side when going down the sidebar and from the left when going up, also to and from Cleanup, Quality and Song info.
+
+**Requirements**: macOS 14 or later on Apple silicon and Serato DJ Pro 4.0 (database version 202); optionally ffmpeg for the transcode check.
+
+**Not signed by Apple yet**: macOS blocks the first launch. Open System Settings → Privacy & Security and press "Open Anyway" next to Cratify, or run `xattr -dr com.apple.quarantine /Applications/Cratify.app` in Terminal.
+
 ## 0.3.1
 
 - **Pages slide in**: switching views slides the new page in from the side of the sidebar it comes from, instead of fading.
