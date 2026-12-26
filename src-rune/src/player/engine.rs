@@ -361,10 +361,3 @@ impl Engine {
         self.suspended = false;
     }
 }
-
-impl Engine {
-    /// The output's latency (audio rendered but not heard yet), for the timing test.
-    pub fn latency_ms(&self) -> f64 {
-        self.out.as_ref().map_or(0.0, Output::latency_ms)
-    }
-}

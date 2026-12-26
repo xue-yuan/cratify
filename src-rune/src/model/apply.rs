@@ -15,7 +15,6 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 #[derive(Clone, Debug)]
 pub struct Import {
     pub id: Value,
-    pub path: String,
     pub crate_id: Option<Id>,
 }
 
@@ -340,7 +339,7 @@ impl Run<'_> {
                 self.max_order += 1.0;
                 self.crates.insert(
                     id.clone(),
-                    CrateRec { id: id.clone(), parent, name, order: self.max_order, color: None, added_at: None, status: Status { created: true, ..Status::default() } },
+                    CrateRec { id: id.clone(), parent, name, order: self.max_order, status: Status { created: true, ..Status::default() } },
                 );
                 self.members.insert(id, Vec::new());
             }
@@ -409,7 +408,7 @@ impl Run<'_> {
                 {
                     return Err(t("model.crateGone"));
                 }
-                self.imports.insert(k, Import { id, path, crate_id });
+                self.imports.insert(k, Import { id, crate_id });
             }
             Op::DeleteCrate { crate_id } => {
                 let cid = crate_id.filter(|c| self.crates.contains_key(c)).ok_or_else(|| t("model.crateGone"))?;

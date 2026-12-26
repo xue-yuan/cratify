@@ -235,7 +235,7 @@ pub fn analyze(pcm: &Pcm) -> Option<Wave> {
 pub enum NoWave {
     Cancelled,
     TooLong,
-    Failed(String),
+    Failed,
 }
 
 /// The waveform of a long song, from a pass of its own over the file (the song is kept only around
@@ -253,14 +253,14 @@ pub fn analyze_file(path: &Path, pcm: &Pcm) -> Result<Wave, NoWave> {
             b.push_f32(block);
         }
     })
-    .map_err(NoWave::Failed)?;
+    .map_err(|_| NoWave::Failed)?;
     if pcm.cancelled() {
         return Err(NoWave::Cancelled);
     }
     if too_long {
         return Err(NoWave::TooLong);
     }
-    b.finish().ok_or(NoWave::Failed("no samples".into()))
+    b.finish().ok_or(NoWave::Failed)
 }
 
 /// A 2nd-order Butterworth low- or high-pass filter (RBJ cookbook): [b0, b1, b2, a1, a2].
@@ -317,10 +317,6 @@ impl Wave {
         }
         let f = |v: u8| f32::from(v) / 255.0;
         Some(Column { peak: f(m[0]), rms: f(m[1]), low: f(m[2]), mid: f(m[3]), high: f(m[4]) })
-    }
-
-    pub fn bytes(&self) -> usize {
-        self.len * 5
     }
 }
 

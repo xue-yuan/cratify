@@ -1,7 +1,6 @@
 //! The app's state and its life: starting (waiting for the server), loading the library and the
 //! documents, then the window with the tab bar, the current view and the player.
 
-use crate::header;
 use crate::i18n::{self, t, tr};
 use crate::server;
 use crate::store::{self, Store, StoreMsg, ToastAction};
@@ -92,17 +91,16 @@ pub const ALL_VIEWS: [ViewId; 10] = [
 /// the Guide are icons at the right. ⌘1–8 follow NAV.
 pub struct Tab {
     pub id: &'static str,
-    pub label: Option<&'static str>,
     pub views: &'static [ViewId],
 }
 
 pub const TABS: [Tab; 6] = [
-    Tab { id: "home", label: None, views: &[ViewId::Home] },
-    Tab { id: "new", label: Some("tab.newMusic"), views: &[ViewId::Folders, ViewId::Inbox] },
-    Tab { id: "structure", label: None, views: &[ViewId::Structure] },
-    Tab { id: "tags", label: None, views: &[ViewId::Tags] },
-    Tab { id: "cleanup", label: Some("tab.cleanup"), views: &[ViewId::Cleanup, ViewId::Quality] },
-    Tab { id: "plan", label: None, views: &[ViewId::Plan] },
+    Tab { id: "home", views: &[ViewId::Home] },
+    Tab { id: "new", views: &[ViewId::Folders, ViewId::Inbox] },
+    Tab { id: "structure", views: &[ViewId::Structure] },
+    Tab { id: "tags", views: &[ViewId::Tags] },
+    Tab { id: "cleanup", views: &[ViewId::Cleanup, ViewId::Quality] },
+    Tab { id: "plan", views: &[ViewId::Plan] },
 ];
 
 pub const NAV: [&str; 8] = ["home", "new", "structure", "tags", "cleanup", "plan", "notes", "guide"];
@@ -112,9 +110,8 @@ pub fn tab_of(view: ViewId) -> Option<&'static Tab> {
 }
 
 pub enum Boot {
-    /// Waiting for the server to answer.
+    /// Waiting for the server, then reading the library and the documents.
     Starting,
-    Loading,
     Ready,
     Failed(String),
 }
@@ -727,7 +724,6 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
     s.window_h.set(cx.window_size().1);
     match &s.boot {
         Boot::Starting => centered(&th, vec![text(t("startup.starting")).font(theme::body()).color(th.muted)]),
-        Boot::Loading => centered(&th, vec![text(t("app.loading")).font(theme::body()).color(th.muted)]),
         Boot::Failed(e) => centered(
             &th,
             vec![

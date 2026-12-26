@@ -25,7 +25,8 @@ pub const START_CHOICES: [f64; 5] = [0.0, 0.2, 0.3, 0.4, 0.5];
 pub const GRID_UNITS: [i64; 2] = [8, 4];
 
 pub enum PlayerMsg {
-    Playable(u64),
+    /// The song can start: only wakes the UI to draw again.
+    Playable,
     Decoded(u64),
     Wave(u64, Arc<Wave>),
     /// No waveform for this song: why (too long, unreadable).
@@ -162,7 +163,7 @@ pub fn play(s: &mut State, item: Item, at: Option<f64>) {
         Path::new(&item.path),
         fraction,
         move || {
-            let _ = tx1.send(Msg::Player(PlayerMsg::Playable(ticket)));
+            let _ = tx1.send(Msg::Player(PlayerMsg::Playable));
             wake(&w1);
         },
         move |pcm| {
@@ -215,7 +216,7 @@ fn long_wave(tx: std::sync::mpsc::Sender<Msg>, waker: Option<rune::Waker>, ticke
             Ok(w) => PlayerMsg::Wave(ticket, Arc::new(w)),
             Err(wave::NoWave::Cancelled) => return,
             Err(wave::NoWave::TooLong) => PlayerMsg::NoWave(ticket, t("wave.tooLong")),
-            Err(wave::NoWave::Failed(_)) => PlayerMsg::NoWave(ticket, t("wave.failed")),
+            Err(wave::NoWave::Failed) => PlayerMsg::NoWave(ticket, t("wave.failed")),
         };
         let _ = tx.send(Msg::Player(msg));
         wake(&waker);
@@ -226,7 +227,7 @@ pub fn on_msg(s: &mut State, m: PlayerMsg) {
     let p = &mut s.player;
     let current = |p: &Player, ticket: u64| p.current.as_ref().is_some_and(|c| c.ticket == ticket);
     match m {
-        PlayerMsg::Playable(_) => {}
+        PlayerMsg::Playable => {}
         PlayerMsg::Decoded(ticket) => {
             if current(p, ticket)
                 && let Some(c) = &mut p.current

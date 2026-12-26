@@ -120,7 +120,6 @@ fn folder_children_files_and_search() {
         name: name.into(),
         size: 0.0,
         mtime: 0.0,
-        group: None,
         node,
         status: Status::NotImported,
         asset_id: None,

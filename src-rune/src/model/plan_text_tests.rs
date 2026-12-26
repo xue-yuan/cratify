@@ -163,7 +163,7 @@ fn a_crate_created_and_deleted_in_the_plan_keeps_the_name_it_was_created_with() 
 #[test]
 fn a_grid_edit_says_how_far_it_moves_and_counts_once_per_song() {
     use super::grid::{Marker, grid_to_value, shift_grid};
-    use super::plan_summary::{Ctx as SummaryCtx, Kind, summarize_plan};
+    use super::plan_summary::{Ctx as SummaryCtx, summarize_plan};
     crate::i18n::set_zh(false);
     let b = build_base(&json!({ "rootId": 0, "tracks": [{ "id": 1, "title": "A", "artist": "B", "fileName": "a.mp3", "path": "/m/a.mp3" }], "crates": [], "memberships": [], "snapshot": {} }));
     let file = vec![Marker { pos: 0.029, beats: 0, bpm: Some(126.0) }];
@@ -182,7 +182,7 @@ fn a_grid_edit_says_how_far_it_moves_and_counts_once_per_song() {
     let label = |_: i64| "B – A".to_string();
     let ot = |ci: usize, oi: usize| op_text(&ctx, &changes[ci]["ops"][oi], None);
     let groups = summarize_plan(&SummaryCtx { changes: &changes, base: &b, eff: &eff, skip: &skip, track_label: &label, op_text: &ot });
-    let grids = groups.iter().find(|g| matches!(g.kind, Kind::Grids)).expect("a beatgrid group");
+    let grids = groups.iter().find(|g| g.key == "grids").expect("a beatgrid group");
     assert_eq!(grids.items.len(), 1); // one item per song
     assert!(grids.items[0].text.contains("12.0 ms"), "{}", grids.items[0].text);
     let earlier = vec![json!({ "id": "c", "at": 1, "ops": [{ "type": "setGrid", "asset": 1, "value": grid_to_value(&shift_grid(&file, -1.25)), "was": fv }] })];

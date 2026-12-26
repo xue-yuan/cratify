@@ -3,7 +3,7 @@
 
 use super::{Store, ToastAction, ToastReq, now_ms, uid};
 use crate::i18n::tr;
-use crate::model::analysis::{color_of, cues_of, live_tracks, tag_of};
+use crate::model::analysis::{color_of, cues_of, grid_of, live_tracks, tag_of};
 use crate::model::grid::{
     self, Grid, add_grid_marker, clean_grid, first_beat_grid, grid_shift_ms, grid_stretch, grid_to_value, move_grid_marker, remove_grid_marker, same_grid,
     set_grid_tempo, shift_grid,
@@ -362,7 +362,7 @@ impl Store {
 
     /// The song's beatgrid after the plan (Serato's time), once its file was read.
     pub fn grid_of(&self, id: i64) -> Option<Grid> {
-        self.eff.grids.get(&id).cloned().or_else(|| self.media.file_cues.get(&id).and_then(|f| f.grid.clone()))
+        grid_of(&self.eff, id, self.media.file_cues.get(&id).and_then(|f| f.grid.as_ref())).cloned()
     }
 
     /// Why the song's beatgrid cannot be moved here, or None when it can.

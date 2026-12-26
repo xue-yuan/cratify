@@ -58,9 +58,14 @@ fn keys_in(src: &str, quotes: &[u8]) -> Vec<(usize, String)> {
     out
 }
 
-/// The function a key literal at `at` is passed to as its first argument, or (trn) after one
-/// argument: `t("k")`, `tr("k", …)`, `trn(n, "k", …)`.
-fn called_with(src: &str, at: usize) -> Option<&str> {
+/// The app's functions that take a key.
+const RUST_CALLS: [&str; 3] = ["t", "tr", "trn"];
+/// The Guide's (assets/guide.mjs): a label, a quoted Chinese one, a quoted English one.
+const GUIDE_CALLS: [&str; 3] = ["_", "q", "qe"];
+
+/// The function of `names` a key literal at `at` is passed to as its first argument, or (trn)
+/// after one argument: `t("k")`, `tr("k", …)`, `trn(n, "k", …)`.
+fn called_with<'a>(src: &'a str, at: usize, names: &[&str]) -> Option<&'a str> {
     let before = src[..at].trim_end();
     let open = if let Some(b) = before.strip_suffix('(') {
         b
@@ -71,7 +76,7 @@ fn called_with(src: &str, at: usize) -> Option<&str> {
     };
     let name_len = open.bytes().rev().take_while(|c| c.is_ascii_alphanumeric() || *c == b'_').count();
     let name = &open[open.len() - name_len..];
-    ["t", "tr", "trn"].contains(&name).then_some(name)
+    names.contains(&name).then_some(name)
 }
 
 fn files(dir: &Path, ext: &str, out: &mut Vec<PathBuf>) {
@@ -126,13 +131,21 @@ fn translations_are_consistent() {
         let src: String = std::fs::read_to_string(path).unwrap().lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n");
         let rel = path.strip_prefix(&root).unwrap().display();
         for (at, key) in keys_in(&src, b"\"") {
-            match called_with(&src, at) {
+            match called_with(&src, at, &RUST_CALLS) {
                 Some(_) if !en.contains_key(&key) => problems.push(format!("Rune app: {rel} uses unknown key {key:?}")),
                 Some("trn") if !en[&key].is_object() => problems.push(format!("Rune app: {rel} counts {key}, which has no one/other forms")),
                 _ => {}
             }
             used.insert(key);
         }
+    }
+    // The Guide's text, which names buttons and views by their labels.
+    let guide = std::fs::read_to_string(root.join("src-rune/assets/guide.mjs")).unwrap();
+    for (at, key) in keys_in(&guide, b"'\"`") {
+        if called_with(&guide, at, &GUIDE_CALLS).is_some() && !en.contains_key(&key) {
+            problems.push(format!("Guide: src-rune/assets/guide.mjs uses unknown key {key:?}"));
+        }
+        used.insert(key);
     }
     // The web front end and the Python server, while they are still here.
     let mut others = Vec::new();
@@ -152,7 +165,7 @@ fn translations_are_consistent() {
 fn the_checks_helpers() {
     assert_eq!(placeholders(&serde_json::json!({"one": "{n} song", "other": "{n} songs in {crate}"})), ["crate", "n"].map(String::from).into());
     let src = r#"let a = tr("check.missing", &[]); trn(n, "check.gridsPassed", &[]); x("tab.plan"); t( "tab.sort" ); f(a, "tab.x"); "a.mp3"; tr("applyError.database", &[])"#;
-    let found: Vec<(Option<&str>, String)> = keys_in(src, b"\"").into_iter().map(|(at, k)| (called_with(src, at), k)).collect();
+    let found: Vec<(Option<&str>, String)> = keys_in(src, b"\"").into_iter().map(|(at, k)| (called_with(src, at, &RUST_CALLS), k)).collect();
     assert_eq!(found, vec![
         (Some("tr"), "check.missing".into()),
         (Some("trn"), "check.gridsPassed".into()),
@@ -161,5 +174,14 @@ fn the_checks_helpers() {
         (None, "tab.x".into()),
         (None, "a.mp3".into()),
         (Some("tr"), "applyError.database".into()),
+    ]);
+    let guide = "`In ${q('tab.sort')}:` + qe('tab.cleanup') + _('common.undo') + seq('tab.x') + 'a.mp3'";
+    let found: Vec<(Option<&str>, String)> = keys_in(guide, b"'\"`").into_iter().map(|(at, k)| (called_with(guide, at, &GUIDE_CALLS), k)).collect();
+    assert_eq!(found, vec![
+        (Some("q"), "tab.sort".into()),
+        (Some("qe"), "tab.cleanup".into()),
+        (Some("_"), "common.undo".into()),
+        (None, "tab.x".into()),
+        (None, "a.mp3".into()),
     ]);
 }

@@ -73,9 +73,7 @@ pub struct Track {
     pub path: String,
     pub file_name: String,
     pub format: String,
-    pub size: f64,
     pub bit_rate: f64,
-    pub sample_rate: f64,
     pub title: String,
     pub artist: String,
     pub remixer: String,
@@ -86,12 +84,8 @@ pub struct Track {
     pub length_ms: f64,
     pub added_at: i64,
     pub comments: String,
-    pub grouping: String,
-    pub label: String,
     pub color: Option<u32>,
-    pub year: String,
     pub plays: i64,
-    pub last_played: Option<i64>,
     pub exists: bool,
 }
 
@@ -114,9 +108,7 @@ impl Track {
             path: s(v, "path"),
             file_name: s(v, "fileName"),
             format: s(v, "format"),
-            size: f(v, "size"),
             bit_rate: f(v, "bitRate"),
-            sample_rate: f(v, "sampleRate"),
             title: s(v, "title"),
             artist: s(v, "artist"),
             remixer: s(v, "remixer"),
@@ -127,12 +119,8 @@ impl Track {
             length_ms: f(v, "lengthMs"),
             added_at: v.get("addedAt").and_then(Value::as_i64).unwrap_or(0),
             comments: s(v, "comments"),
-            grouping: s(v, "grouping"),
-            label: s(v, "label"),
             color: v.get("color").and_then(Value::as_u64).map(|c| c as u32),
-            year: s(v, "year"),
             plays: v.get("plays").and_then(Value::as_i64).unwrap_or(0),
-            last_played: v.get("lastPlayed").and_then(Value::as_i64),
             exists: v.get("exists").and_then(Value::as_bool).unwrap_or(true),
         })
     }
@@ -167,8 +155,6 @@ pub struct CrateRec {
     pub parent: Id,
     pub name: String,
     pub order: f64,
-    pub color: Option<i64>,
-    pub added_at: Option<i64>,
     pub status: Status,
 }
 
@@ -180,7 +166,6 @@ pub struct Base {
     pub members: IndexMap<Id, Vec<i64>>,
     pub base_crates_of: HashMap<i64, Vec<Id>>,
     pub snapshot: Value,
-    pub read_only: bool,
 }
 
 pub fn build_base(lib: &Value) -> Base {
@@ -200,8 +185,6 @@ pub fn build_base(lib: &Value) -> Base {
                 parent,
                 name: s(c, "name"),
                 order: f(c, "order"),
-                color: c.get("color").and_then(Value::as_i64),
-                added_at: c.get("addedAt").and_then(Value::as_i64),
                 status: Status::default(),
             },
         );
@@ -226,7 +209,6 @@ pub fn build_base(lib: &Value) -> Base {
         members,
         base_crates_of,
         snapshot: lib.get("snapshot").cloned().unwrap_or(Value::Null),
-        read_only: lib.get("readOnly").and_then(Value::as_bool).unwrap_or(false),
     }
 }
 

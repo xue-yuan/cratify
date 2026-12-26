@@ -119,10 +119,6 @@ pub struct Item {
 
 pub struct Group {
     pub key: String,
-    pub kind: Kind,
-    pub from: Option<Value>,
-    pub to: Option<Value>,
-    pub crate_id: Option<Value>,
     pub title: String,
     pub meta: String,
     pub at: i64,
@@ -261,7 +257,7 @@ pub fn summarize_plan(c: &Ctx) -> Vec<Group> {
         }
         let (title, meta) = group_title(c, &g, &items);
         let issues = items.iter().filter(|i| i.issue.is_some()).count();
-        out.push(Group { key, kind: g.kind, from: g.from, to: g.to, crate_id: g.crate_id, title, meta, at: g.at, items, issues });
+        out.push(Group { key, title, meta, at: g.at, items, issues });
     }
     out.sort_by(|a, b| b.at.cmp(&a.at));
     out

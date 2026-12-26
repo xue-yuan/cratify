@@ -6,10 +6,10 @@ use crate::app::State;
 use crate::apply;
 use crate::i18n::{t, tr, trn};
 use crate::modal::{self, Action};
-use crate::model::plan_summary::{self, Ctx, OpRef, dependent_ops, summarize_plan};
+use crate::model::plan_summary::{Ctx, OpRef, dependent_ops, summarize_plan};
 use crate::theme::{self, Theme};
 use crate::ui::{self, Kind, Size};
-use rune::{Color, Cursor, El, PopupItem, PopupMenu, TextStyle, Tx, col, el, row, text};
+use rune::{Cursor, El, PopupItem, PopupMenu, TextStyle, Tx, col, el, row, text};
 use std::collections::HashSet;
 
 #[derive(Default)]
@@ -332,7 +332,5 @@ pub fn view(s: &State, th: &Theme) -> El {
             .child(text(if m == "summary" { t("plan.summaryHint") } else { t("plan.historyHint") }).font(theme::small()).color(th.muted).wrap().mb(10.0))
             .child(if m == "summary" { summary(s, th) } else { history(s, th) });
     }
-    let _ = plan_summary::paired_remove;
-    let _ = Color::TRANSPARENT;
     col().key("view-plan").w_full().grow(1.0).min_h(0.0).scroll(rune::ScrollSpec { stick_bottom: false }).child(inner)
 }

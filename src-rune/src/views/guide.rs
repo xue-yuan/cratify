@@ -1,5 +1,5 @@
-//! Guide (guide.js): how Cratify works and the suggested workflow. The text comes from
-//! assets/guide.{zh,en}.json, generated from static/js/views/guide.js by scripts/gen-guide.mjs.
+//! Guide: how Cratify works and the suggested workflow. The text comes from
+//! assets/guide.{zh,en}.json, which scripts/gen-guide.mjs writes from assets/guide.mjs.
 
 use crate::app::{State, ViewId};
 use crate::i18n::{t, tr};

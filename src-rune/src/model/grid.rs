@@ -344,10 +344,6 @@ pub fn grid_beats(grid: &[Marker], from: f64, to: f64, max: usize) -> Vec<(f64, 
 
 /// Serato plays most MP3s (those with a gapless Info header) ~38 ms later than Apple's decoder:
 /// `shift_ms` (from api.cues) says by how much. Cues and the grid are in Serato's time.
-pub fn to_player_time(serato_sec: f64, shift_ms: f64) -> f64 {
-    serato_sec - shift_ms / 1000.0
-}
-
 pub fn to_serato_time(player_sec: f64, shift_ms: f64) -> f64 {
     player_sec + shift_ms / 1000.0
 }

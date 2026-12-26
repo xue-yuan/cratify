@@ -378,10 +378,6 @@ pub fn find_duplicates(base: &Base, eff: &Eff, quality: &dyn Fn(&Track) -> Optio
     out
 }
 
-pub fn find_missing<'a>(base: &'a Base, eff: &'a Eff) -> Vec<&'a Track> {
-    live_tracks(base, eff).filter(|t| !t.exists).collect()
-}
-
 pub fn find_empty_crates(eff: &Eff) -> Vec<Id> {
     eff.crates.keys().filter(|id| eff.members_of(id).is_empty() && eff.children_of(id).is_empty()).cloned().collect()
 }

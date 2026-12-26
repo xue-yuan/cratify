@@ -209,10 +209,9 @@ fn a_cue_set_by_ear_goes_into_seratos_time() {
     let grid = vec![last(0.5, 120.0)]; // Serato hears a beat at 10.0 s where the player is at 9.962 s
     assert_eq!(cue_ms_at(9.962, 38.0, Some(&grid), false), 10000);
     assert_eq!(cue_ms_at(9.9, 38.0, Some(&grid), true), 10000); // snapped in Serato's time: 9.938 → beat 10.0
-    close(to_player_time(10.0, 38.0), 9.962, 1e-9);
-    close(to_serato_time(to_player_time(3.21, 38.0), 38.0), 3.21, 1e-9);
+    close(to_serato_time(9.962, 38.0), 10.0, 1e-9);
     assert_eq!(cue_ms_at(12.3456, 0.0, None, true), 12346); // no grid: where it was heard
-    assert_eq!(to_player_time(5.0, 0.0), 5.0);
+    assert_eq!(to_serato_time(5.0, 0.0), 5.0);
     assert_eq!(cue_ms_at(0.01, 38.0, Some(&grid), false), 48);
     assert_eq!(cue_ms_at(-1.0, 0.0, None, false), 0);
 }

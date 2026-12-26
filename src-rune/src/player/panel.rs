@@ -147,10 +147,6 @@ impl Panel {
     }
 }
 
-fn wave_of(s: &State) -> Option<&Arc<Wave>> {
-    s.player.current.as_ref().and_then(|c| c.wave.as_ref())
-}
-
 fn duration(s: &State) -> f64 {
     s.player.duration()
 }

@@ -20,8 +20,6 @@ use std::time::Duration;
 pub struct FileData {
     pub cues: Vec<FileCue>,
     pub grid: Option<Grid>,
-    /// Serato has written cue data into the file.
-    pub block: bool,
     pub grid_locked: bool,
     pub grid_editable: bool,
     /// How much later Serato's timeline runs than the player's (MP3s with an Info header).
@@ -52,7 +50,6 @@ impl FileData {
         FileData {
             cues,
             grid: v.get("grid").and_then(grid_from_value).filter(|g| !g.is_empty()),
-            block: v.get("block").and_then(Value::as_bool).unwrap_or(false),
             grid_locked: v.get("gridLocked").and_then(Value::as_bool).unwrap_or(false),
             grid_editable: v.get("gridEditable").and_then(Value::as_bool).unwrap_or(false),
             shift_ms: v.get("shiftMs").and_then(Value::as_f64).unwrap_or(0.0),
@@ -300,7 +297,7 @@ impl Store {
     pub fn load_cues(&mut self, id: i64) {
         let post = self.post();
         std::thread::spawn(move || {
-            let data = http::get(&format!("/api/cues/{id}")).unwrap_or_else(|e| json!({ "cues": [], "grid": null, "block": false, "error": e.message }));
+            let data = http::get(&format!("/api/cues/{id}")).unwrap_or_else(|e| json!({ "cues": [], "grid": null, "error": e.message }));
             post(StoreMsg::Cues { id, data });
         });
     }
@@ -319,7 +316,7 @@ impl Store {
             std::thread::spawn(move || {
                 loop {
                     let Some(id) = queue.lock().ok().and_then(|mut q| q.pop()) else { break };
-                    let data = http::get(&format!("/api/cues/{id}")).unwrap_or_else(|e| json!({ "cues": [], "grid": null, "block": false, "error": e.message }));
+                    let data = http::get(&format!("/api/cues/{id}")).unwrap_or_else(|e| json!({ "cues": [], "grid": null, "error": e.message }));
                     post(StoreMsg::Cues { id, data });
                 }
             });

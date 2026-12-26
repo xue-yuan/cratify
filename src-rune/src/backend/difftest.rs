@@ -623,7 +623,7 @@ fn filetags_writing() {
     // Both put their files back from the backups: each must be the original again.
     let (restored, rfailed) = super::filetags::restore_files(&dest_rs, None);
     assert!(rfailed.is_empty(), "{rfailed:?}");
-    let mut child = Command::new("uv").args(["run", "--no-project", "python", "-c", "import sys, json; sys.path.insert(0, '.'); from pathlib import Path; from serato_crates import filetags as ft; print(json.dumps(ft.restore_files(Path(sys.argv[1]))))", &dest_py.to_string_lossy()]).current_dir(repo()).stdout(Stdio::piped()).spawn().unwrap();
+    let child = Command::new("uv").args(["run", "--no-project", "python", "-c", "import sys, json; sys.path.insert(0, '.'); from pathlib import Path; from serato_crates import filetags as ft; print(json.dumps(ft.restore_files(Path(sys.argv[1]))))", &dest_py.to_string_lossy()]).current_dir(repo()).stdout(Stdio::piped()).spawn().unwrap();
     let py_restore: Value = serde_json::from_slice(&child.wait_with_output().unwrap().stdout).unwrap();
     assert_eq!(py_restore[0].as_array().map(Vec::len), Some(restored.len()));
     for (i, src) in originals.iter().enumerate() {

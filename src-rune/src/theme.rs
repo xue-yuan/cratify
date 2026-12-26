@@ -122,14 +122,6 @@ pub fn small() -> TextStyle {
     TextStyle::new(12.0, 400.0)
 }
 
-pub fn label() -> TextStyle {
-    TextStyle::new(11.0, 600.0)
-}
-
-pub fn title() -> TextStyle {
-    TextStyle::new(15.0, 600.0)
-}
-
 /// Numbers that line up (tabular figures).
 pub fn nums(style: TextStyle) -> TextStyle {
     style.features("'tnum' 1")

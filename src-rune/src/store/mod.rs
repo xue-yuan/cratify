@@ -515,12 +515,6 @@ impl Store {
         plan_text::op_text(&ctx, op, self.eff.step_names.get(&(ci, oi)))
     }
 
-    /// Text of an op not (yet) in the plan.
-    pub fn loose_op_text(&self, op: &Value) -> String {
-        let q = |id: i64| self.quality_label(id);
-        plan_text::op_text(&self.text_ctx(&q), op, None)
-    }
-
     pub fn track_label(&self, id: i64) -> String {
         let q = |id: i64| self.quality_label(id);
         plan_text::track_name(&self.text_ctx(&q), &json!(id))

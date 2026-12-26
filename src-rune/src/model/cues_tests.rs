@@ -3,7 +3,7 @@
 
 use super::analysis::cues_of;
 use super::grid::{CueSource, Marker, carry_cues, cue_offset_ms, nearest_beat};
-use super::plan_summary::{Ctx as SummaryCtx, Kind, summarize_plan};
+use super::plan_summary::{Ctx as SummaryCtx, summarize_plan};
 use super::plan_text::{Ctx, op_text};
 use super::{Cue, FileCue, apply_plan, build_base, changes_after_apply, clean_cue, cue_time};
 use serde_json::{Value, json};
@@ -87,7 +87,7 @@ fn the_plans_cues_lay_over_the_files_slot_by_slot() {
     let label = |_: i64| "B – A".to_string();
     let ot = |ci: usize, oi: usize| op_text(&ctx, &changes[ci]["ops"][oi], None);
     let groups = summarize_plan(&SummaryCtx { changes: &changes, base: &base, eff: &eff, skip: &skip, track_label: &label, op_text: &ot });
-    let cues = groups.iter().find(|g| matches!(g.kind, Kind::Cues)).expect("a hot cue group");
+    let cues = groups.iter().find(|g| g.key == "cues").expect("a hot cue group");
     assert_eq!(cues.items.len(), 1); // one item per song
     let t = &cues.items[0].text;
     let one = t.find("1 →").expect("slot 1");
