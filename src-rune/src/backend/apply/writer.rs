@@ -933,7 +933,7 @@ impl<'c> Writer<'c> {
     }
 
     /// Master id of the crate at this path ("" is the top level).
-    fn by_path(&self, key: &str) -> Result<Option<i64>, AErr> {
+    pub(super) fn by_path(&self, key: &str) -> Result<Option<i64>, AErr> {
         let mut mid = self.mroot;
         if key.is_empty() {
             return Ok(Some(mid));

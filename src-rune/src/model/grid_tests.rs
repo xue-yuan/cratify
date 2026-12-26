@@ -186,3 +186,33 @@ fn a_typed_tempo() {
     assert_eq!(set_grid_tempo(&two, 70.0, 127.0).unwrap()[2], last(62.0, 127.0));
     assert_eq!(set_grid_tempo(&two, 10.0, 30.0), None);
 }
+
+/// From tests/js/wave.test.mjs: the beats the waveform draws, and Serato's time against the player's.
+#[test]
+fn the_beats_of_a_one_marker_grid_go_back_to_0_and_on_past_the_marker() {
+    let grid = vec![last(1.0, 120.0)]; // a beat every 0.5 s, first marker at 1 s
+    assert_eq!(grid_beats(&grid, 0.0, 2.2, 10_000), vec![(0.0, -2), (0.5, -1), (1.0, 0), (1.5, 1), (2.0, 2)]);
+    assert_eq!(grid_beats(&[], 0.0, 10.0, 10_000), vec![]);
+}
+
+#[test]
+fn a_grid_with_several_markers_counts_beats_across_them() {
+    let grid = vec![m(1.0, 4), last(3.0, 60.0)]; // 1 → 3: four beats of 0.5 s, then a beat a second
+    let beats = grid_beats(&grid, 2.6, 6.1, 10_000);
+    assert_eq!(beats, vec![(3.0, 4), (4.0, 5), (5.0, 6), (6.0, 7)]);
+    assert_eq!(beats.iter().filter(|b| b.1 % 4 == 0).count(), 1); // the second marker starts bar 2
+    assert_eq!(grid_beats(&grid, 0.0, 100.0, 10).len(), 10); // capped
+}
+
+#[test]
+fn a_cue_set_by_ear_goes_into_seratos_time() {
+    let grid = vec![last(0.5, 120.0)]; // Serato hears a beat at 10.0 s where the player is at 9.962 s
+    assert_eq!(cue_ms_at(9.962, 38.0, Some(&grid), false), 10000);
+    assert_eq!(cue_ms_at(9.9, 38.0, Some(&grid), true), 10000); // snapped in Serato's time: 9.938 → beat 10.0
+    close(to_player_time(10.0, 38.0), 9.962, 1e-9);
+    close(to_serato_time(to_player_time(3.21, 38.0), 38.0), 3.21, 1e-9);
+    assert_eq!(cue_ms_at(12.3456, 0.0, None, true), 12346); // no grid: where it was heard
+    assert_eq!(to_player_time(5.0, 0.0), 5.0);
+    assert_eq!(cue_ms_at(0.01, 38.0, Some(&grid), false), 48);
+    assert_eq!(cue_ms_at(-1.0, 0.0, None, false), 0);
+}

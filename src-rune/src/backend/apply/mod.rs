@@ -26,6 +26,10 @@
 
 mod text;
 mod writer;
+#[cfg(test)]
+mod plan_cases_tests;
+#[cfg(test)]
+mod tags_colors_tests;
 
 use crate::i18n::{tr, trn};
 use rusqlite::Connection;

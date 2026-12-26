@@ -41,6 +41,11 @@ fn home() -> PathBuf {
 /// Where macOS puts `path` when it is trashed: the drive's own .Trashes/<uid> for a file on another
 /// drive, else the home Trash (both for a file on a drive, the drive's first).
 fn trash_dirs(path: &str) -> Vec<PathBuf> {
+    trash_dirs_in(path, &home().join(".Trash"), is_mount)
+}
+
+/// trash_dirs with the home Trash and the mount check given (tests use their own).
+fn trash_dirs_in(path: &str, home_trash: &Path, is_mount: impl Fn(&Path) -> bool) -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     let parts: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
     if parts.len() >= 2 && parts[0] == "Volumes" {
@@ -50,7 +55,7 @@ fn trash_dirs(path: &str) -> Vec<PathBuf> {
             dirs.push(drive.join(".Trashes").join(unsafe { getuid() }.to_string()));
         }
     }
-    dirs.push(home().join(".Trash"));
+    dirs.push(home_trash.to_path_buf());
     dirs
 }
 
@@ -128,8 +133,8 @@ enum Find {
     NoPermission,
 }
 
-fn find_in_trash(path: &str, size: Option<u64>) -> Find {
-    for trash in trash_dirs(path) {
+fn find_in_trash(dirs: Vec<PathBuf>, path: &str, size: Option<u64>) -> Find {
+    for trash in dirs {
         match find_in(&trash, path, size) {
             Ok(Some(p)) => return Find::Found(p),
             Ok(None) => {}
@@ -166,6 +171,11 @@ fn find_in(trash: &Path, path: &str, size: Option<u64>) -> std::io::Result<Optio
 }
 
 pub fn restore(paths: &[String], log_path: &Path) -> Vec<Value> {
+    restore_from(paths, log_path, &trash_dirs)
+}
+
+/// restore, looking in the Trash folders `dirs` gives for each file.
+fn restore_from(paths: &[String], log_path: &Path, dirs: &dyn Fn(&str) -> Vec<PathBuf>) -> Vec<Value> {
     let trashed = trashed_entries(log_path);
     let mut results = Vec::new();
     for p in paths {
@@ -177,7 +187,7 @@ pub fn restore(paths: &[String], log_path: &Path) -> Vec<Value> {
             results.push(json!({"path": p, "ok": false, "error": t("trash.nameTaken")}));
             continue;
         }
-        let found = match find_in_trash(p, entry.get("size").and_then(Value::as_u64)) {
+        let found = match find_in_trash(dirs(p), p, entry.get("size").and_then(Value::as_u64)) {
             Find::Found(f) => f,
             Find::NoPermission => {
                 results.push(json!({"path": p, "ok": false, "error": t("trash.noPermission")}));
@@ -197,4 +207,73 @@ pub fn restore(paths: &[String], log_path: &Path) -> Vec<Value> {
     let ok: Vec<Value> = results.iter().filter(|r| r["ok"] == json!(true)).cloned().collect();
     log(log_path, "restore", &ok);
     results
+}
+
+#[cfg(test)]
+mod tests {
+    //! Putting trashed files back: from the home Trash, and from an external drive's own Trash
+    //! (.Trashes/<uid>), from tests/test_trash.py (on folders of the test's own).
+
+    use super::*;
+    use crate::backend::testlib::tmp_dir;
+
+    fn uid() -> String {
+        // SAFETY: getuid has no preconditions.
+        unsafe { getuid() }.to_string()
+    }
+
+    /// Pretends macOS moved `original` to `place` (renamed to `name` if given), logged as the app does.
+    fn trashed(log_path: &Path, original: &Path, place: &Path, name: Option<&str>) {
+        std::fs::create_dir_all(place).unwrap();
+        let name = name.map_or_else(|| original.file_name().unwrap().to_string_lossy().into_owned(), str::to_string);
+        std::fs::write(place.join(name), b"audio").unwrap();
+        let mut text = std::fs::read_to_string(log_path).unwrap_or_default();
+        text.push_str(&format!("{}\n", json!({"action": "trash", "path": original.to_string_lossy(), "ok": true, "size": 5})));
+        std::fs::write(log_path, text).unwrap();
+    }
+
+    #[test]
+    fn from_the_home_trash_also_when_macos_renamed_it() {
+        let root = tmp_dir("trash");
+        let (home_trash, log_path) = (root.join("home-trash"), root.join("trash_log.jsonl"));
+        let song = root.join("music").join("a.mp3");
+        trashed(&log_path, &song, &home_trash, Some("a 2.mp3"));
+        let p = song.to_string_lossy().into_owned();
+        assert_eq!(restore_from(&[p.clone()], &log_path, &|_| vec![home_trash.clone()]), vec![json!({"path": p, "ok": true})]);
+        assert_eq!(std::fs::read(&song).unwrap(), b"audio");
+    }
+
+    #[test]
+    fn from_an_external_drives_own_trash() {
+        let root = tmp_dir("trash");
+        let (home_trash, log_path) = (root.join("home-trash"), root.join("trash_log.jsonl"));
+        std::fs::create_dir_all(&home_trash).unwrap();
+        let drive = root.join("Volumes").join("DJ SSD");
+        let song = drive.join("Music").join("b.mp3");
+        let drive_trash = drive.join(".Trashes").join(uid());
+        trashed(&log_path, &song, &drive_trash, None);
+        let got = restore_from(&[song.to_string_lossy().into_owned()], &log_path, &|_| vec![drive_trash.clone(), home_trash.clone()]);
+        assert_eq!(got[0]["ok"], json!(true), "{got:?}");
+        assert_eq!(std::fs::read(&song).unwrap(), b"audio");
+    }
+
+    #[test]
+    fn the_drives_trash_comes_first_for_a_file_on_a_drive() {
+        let home_trash = PathBuf::from("/Users/x/.Trash");
+        let mounted = |p: &Path| p == Path::new("/Volumes/DJ SSD");
+        assert_eq!(trash_dirs_in("/Users/x/Music/a.mp3", &home_trash, mounted), vec![home_trash.clone()]);
+        assert_eq!(trash_dirs_in("/Volumes/DJ SSD/Music/a.mp3", &home_trash, mounted), vec![PathBuf::from("/Volumes/DJ SSD/.Trashes").join(uid()), home_trash.clone()]);
+        assert_eq!(trash_dirs_in("/Volumes/Gone/a.mp3", &home_trash, mounted), vec![home_trash.clone()]); // not a mounted drive
+    }
+
+    #[test]
+    fn a_drive_that_never_trashed_anything_is_skipped() {
+        let root = tmp_dir("trash");
+        let (home_trash, log_path) = (root.join("home-trash"), root.join("trash_log.jsonl"));
+        let song = root.join("music").join("c.mp3");
+        trashed(&log_path, &song, &home_trash, None);
+        let nowhere = root.join("nowhere").join(".Trashes").join("501");
+        let got = restore_from(&[song.to_string_lossy().into_owned()], &log_path, &|_| vec![nowhere.clone(), home_trash.clone()]);
+        assert_eq!(got[0]["ok"], json!(true), "{got:?}");
+    }
 }

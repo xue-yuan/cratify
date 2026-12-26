@@ -15,6 +15,8 @@ mod b64;
 mod id3;
 mod mp4;
 pub mod serato;
+#[cfg(test)]
+mod files_tests;
 
 use crate::i18n::tr;
 use serato::{Cue, CueEdits, Marker};

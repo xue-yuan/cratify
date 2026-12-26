@@ -170,4 +170,88 @@ mod tests {
         assert!(dir.join("notes.prev.json").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
+    // ---- from tests/test_documents.py ----
+
+    use crate::backend::testlib::tmp_dir;
+
+    fn conflict_rev(r: Result<i64, Fail>) -> i64 {
+        match r {
+            Err(Fail::Conflict { rev, .. }) => rev,
+            other => panic!("expected a conflict, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_missing_file_reads_as_the_default_at_revision_0() {
+        let dir = tmp_dir("docs");
+        let docs = Documents::new(&dir);
+        assert_eq!(docs.get("plan").unwrap().read().unwrap(), json!({"version": 1, "changes": [], "rev": 0}));
+        assert!(!dir.join("plan.json").exists());
+    }
+
+    #[test]
+    fn each_write_raises_the_revision() {
+        let dir = tmp_dir("docs");
+        let docs = Documents::new(&dir);
+        let plan = docs.get("plan").unwrap();
+        assert_eq!(plan.write(&json!({"rev": 0, "version": 1, "changes": [{"id": "a", "ops": []}]})).unwrap(), 1);
+        assert_eq!(plan.write(&json!({"rev": 1, "version": 1, "changes": []})).unwrap(), 2);
+        let stored: Value = serde_json::from_slice(&std::fs::read(dir.join("plan.json")).unwrap()).unwrap();
+        assert_eq!(stored["rev"], json!(2));
+    }
+
+    #[test]
+    fn a_write_based_on_an_old_revision_is_refused() {
+        let dir = tmp_dir("docs");
+        let docs = Documents::new(&dir);
+        let marks = docs.get("marks").unwrap();
+        marks.write(&json!({"rev": 0, "genuine": ["/a.mp3"], "dismissedDuplicates": [], "pinnedCrates": []})).unwrap();
+        assert_eq!(conflict_rev(marks.write(&json!({"rev": 0, "genuine": [], "dismissedDuplicates": [], "pinnedCrates": []}))), 1);
+        assert_eq!(marks.read().unwrap()["genuine"], json!(["/a.mp3"])); // the earlier write is kept
+    }
+
+    #[test]
+    fn a_write_without_a_revision_is_refused_once_the_file_exists() {
+        let dir = tmp_dir("docs");
+        let docs = Documents::new(&dir);
+        let screen = docs.get("screen").unwrap();
+        screen.write(&json!({"rev": 0, "reject": [], "keep": []})).unwrap();
+        conflict_rev(screen.write(&json!({"reject": ["/x.mp3"], "keep": []})));
+    }
+
+    #[test]
+    fn invalid_contents_are_refused() {
+        let dir = tmp_dir("docs");
+        let docs = Documents::new(&dir);
+        let bad = [
+            ("rules", json!({"rev": 0, "overrides": {"5": "maybe"}})),
+            ("marks", json!({"rev": 0, "genuine": [1], "dismissedDuplicates": [], "pinnedCrates": []})),
+            ("marks", json!({"rev": 0, "genuine": [], "dismissedDuplicates": [], "pinnedCrates": [true]})),
+            ("notes", json!({"rev": 0, "notes": [{"id": 1, "text": "x"}]})),
+        ];
+        for (name, body) in bad {
+            assert!(matches!(docs.get(name).unwrap().write(&body), Err(Fail::BadRequest(_))), "{name}: {body}");
+        }
+        assert_eq!(std::fs::read_dir(&*dir).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn notes_keep_the_previous_version() {
+        let dir = tmp_dir("docs");
+        let docs = Documents::new(&dir);
+        let notes = docs.get("notes").unwrap();
+        notes.write(&json!({"rev": 0, "notes": [{"id": "a", "text": "first"}]})).unwrap();
+        notes.write(&json!({"rev": 1, "notes": [{"id": "a", "text": "second"}]})).unwrap();
+        let previous: Value = serde_json::from_slice(&std::fs::read(dir.join("notes.prev.json")).unwrap()).unwrap();
+        assert_eq!(previous["notes"][0]["text"], json!("first"));
+    }
+
+    #[test]
+    fn only_the_known_fields_are_stored() {
+        let dir = tmp_dir("docs");
+        let docs = Documents::new(&dir);
+        let screen = docs.get("screen").unwrap();
+        screen.write(&json!({"rev": 0, "reject": ["/a.mp3"], "keep": [], "extra": 1})).unwrap();
+        assert_eq!(screen.read().unwrap(), json!({"reject": ["/a.mp3"], "keep": [], "rev": 1}));
+    }
 }

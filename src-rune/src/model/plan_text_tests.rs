@@ -148,3 +148,45 @@ fn grid_change_texts() {
     let one = vec![last(0.046, 125.92)];
     assert_eq!(grid_change_text(&set_grid_tempo(&one, 0.0, 126.0).unwrap(), &one), "tempo 125.92 → 126.00 BPM");
 }
+
+#[test]
+fn a_crate_created_and_deleted_in_the_plan_keeps_the_name_it_was_created_with() {
+    crate::i18n::set_zh(false);
+    let b = base();
+    let changes = vec![json!({ "id": "a", "ops": [{ "type": "createCrate", "id": "new-x", "name": "Closing", "parent": 10 }, { "type": "deleteCrate", "crate": "new-x" }] })];
+    let eff = apply_plan(&b, &changes);
+    let ctx = Ctx { base: &b, eff: &eff, changes: &changes, quality: &quality };
+    assert_eq!(crate_name(&ctx, &json!("new-x")), "Closing"); // gone from the final state: named from its creation
+}
+
+/// From tests/js/grid.test.mjs: a beatgrid edit's text and its place in the plan summary.
+#[test]
+fn a_grid_edit_says_how_far_it_moves_and_counts_once_per_song() {
+    use super::grid::{Marker, grid_to_value, shift_grid};
+    use super::plan_summary::{Ctx as SummaryCtx, Kind, summarize_plan};
+    crate::i18n::set_zh(false);
+    let b = build_base(&json!({ "rootId": 0, "tracks": [{ "id": 1, "title": "A", "artist": "B", "fileName": "a.mp3", "path": "/m/a.mp3" }], "crates": [], "memberships": [], "snapshot": {} }));
+    let file = vec![Marker { pos: 0.029, beats: 0, bpm: Some(126.0) }];
+    let fv = grid_to_value(&file);
+    let changes = vec![
+        json!({ "id": "a", "at": 1, "ops": [{ "type": "setGrid", "asset": 1, "value": grid_to_value(&shift_grid(&file, 0.004)), "was": fv }] }),
+        json!({ "id": "b", "at": 2, "ops": [{ "type": "setGrid", "asset": 1, "value": grid_to_value(&shift_grid(&file, 0.012)), "was": fv }] }),
+    ];
+    let eff = apply_plan(&b, &changes);
+    let none = |_: i64| -> Option<String> { None };
+    let ctx = Ctx { base: &b, eff: &eff, changes: &changes, quality: &none };
+    let text = op_text(&ctx, &changes[1]["ops"][0], None);
+    let at = text.find("B – A").expect("the song");
+    assert!(text[at..].contains("12.0 ms"), "{text}");
+    let skip = std::collections::HashSet::new();
+    let label = |_: i64| "B – A".to_string();
+    let ot = |ci: usize, oi: usize| op_text(&ctx, &changes[ci]["ops"][oi], None);
+    let groups = summarize_plan(&SummaryCtx { changes: &changes, base: &b, eff: &eff, skip: &skip, track_label: &label, op_text: &ot });
+    let grids = groups.iter().find(|g| matches!(g.kind, Kind::Grids)).expect("a beatgrid group");
+    assert_eq!(grids.items.len(), 1); // one item per song
+    assert!(grids.items[0].text.contains("12.0 ms"), "{}", grids.items[0].text);
+    let earlier = vec![json!({ "id": "c", "at": 1, "ops": [{ "type": "setGrid", "asset": 1, "value": grid_to_value(&shift_grid(&file, -1.25)), "was": fv }] })];
+    let eff2 = apply_plan(&b, &earlier);
+    let ctx2 = Ctx { base: &b, eff: &eff2, changes: &[], quality: &none };
+    assert!(op_text(&ctx2, &earlier[0]["ops"][0], None).contains("1.250"));
+}

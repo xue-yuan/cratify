@@ -11,9 +11,13 @@ pub mod plan_text;
 pub mod sort_sources;
 pub mod quality;
 #[cfg(test)]
+mod cues_tests;
+#[cfg(test)]
 mod grid_tests;
 #[cfg(test)]
 mod plan_text_tests;
+#[cfg(test)]
+mod sort_sources_tests;
 #[cfg(test)]
 mod tests;
 

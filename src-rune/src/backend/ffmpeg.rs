@@ -23,6 +23,8 @@ pub struct Ffmpeg {
     chosen: Mutex<Option<String>>,
     /// (real path, mtime) -> version (None: not ffmpeg).
     versions: Mutex<HashMap<(String, i128), Option<String>>>,
+    /// Finds an ffmpeg nobody chose (found; tests give their own).
+    find: Box<dyn Fn() -> Option<String> + Send + Sync>,
 }
 
 unsafe extern "C" {
@@ -54,7 +56,7 @@ pub fn found() -> Option<String> {
 impl Ffmpeg {
     pub fn load(data_dir: &Path) -> Ffmpeg {
         let chosen = settings::read(data_dir).get(KEY).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string);
-        Ffmpeg { chosen: Mutex::new(chosen), versions: Mutex::new(HashMap::new()) }
+        Ffmpeg { chosen: Mutex::new(chosen), versions: Mutex::new(HashMap::new()), find: Box::new(found) }
     }
 
     fn chosen(&self) -> Option<String> {
@@ -65,7 +67,7 @@ impl Ffmpeg {
     pub fn current(&self) -> Option<String> {
         match self.chosen() {
             Some(c) if runnable(&c) => Some(c),
-            _ => found(),
+            _ => (self.find)(),
         }
     }
 
@@ -147,4 +149,122 @@ pub fn ask() -> Option<String> {
     let done = proc::run_args("osascript", &["-e", "activate", "-e", &script], Duration::from_secs(900)).ok()?;
     let path = done.stdout_text().trim().to_string();
     (done.status.success() && !path.is_empty()).then_some(path)
+}
+
+#[cfg(test)]
+mod tests {
+    //! Which ffmpeg is used: chosen in Settings, else found on its own (with stand-in ffmpeg
+    //! scripts), from tests/test_ffmpegpath.py.
+
+    use super::*;
+    use crate::backend::testlib::tmp_dir;
+    use std::path::PathBuf;
+
+    const FFMPEG: &str = "ffmpeg version 9.9-test Copyright (c) 2000-2026 the FFmpeg developers";
+
+    fn fake_ffmpeg(path: &Path, first_line: &str) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, format!("#!/bin/sh\necho '{first_line}'\n")).unwrap();
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        path.to_path_buf()
+    }
+
+    fn text(p: &Path) -> String {
+        p.to_string_lossy().into_owned()
+    }
+
+    /// Settings read from `data`, and no ffmpeg found otherwise (whatever this Mac has installed).
+    fn ffmpeg(data: &Path) -> Ffmpeg {
+        Ffmpeg { find: Box::new(|| None), ..Ffmpeg::load(data) }
+    }
+
+    fn saved(data: &Path) -> Value {
+        let settings: Value = serde_json::from_slice(&std::fs::read(data.join("settings.json")).unwrap()).unwrap();
+        settings.get(KEY).cloned().unwrap_or(Value::Null)
+    }
+
+    #[test]
+    fn version() {
+        let tmp = tmp_dir("ffmpeg");
+        let f = ffmpeg(&tmp.join("data"));
+        assert_eq!(f.version(&text(&fake_ffmpeg(&tmp.join("a/ffmpeg"), FFMPEG))).as_deref(), Some("9.9-test"));
+        assert_eq!(f.version(&text(&fake_ffmpeg(&tmp.join("b/ffmpeg"), "ffprobe version 9.9"))), None);
+        assert_eq!(f.version(&text(&tmp.join("missing"))), None);
+    }
+
+    #[test]
+    fn choose_and_go_back() {
+        let tmp = tmp_dir("ffmpeg");
+        let data = tmp.join("data");
+        std::fs::create_dir_all(&data).unwrap();
+        let f = ffmpeg(&data);
+        let chosen = text(&fake_ffmpeg(&tmp.join("tools/ffmpeg"), FFMPEG));
+        f.choose(&data, Some(&chosen)).unwrap();
+        assert_eq!(saved(&data), json!(chosen));
+        assert_eq!(f.current(), Some(chosen.clone()));
+        let s = f.status();
+        assert_eq!((&s["path"], &s["version"], &s["source"], &s["chosenMissing"]), (&json!(chosen), &json!("9.9-test"), &json!("chosen"), &json!(false)));
+        f.choose(&data, None).unwrap();
+        assert_eq!(saved(&data), Value::Null);
+        assert_eq!(f.status(), json!({"path": null, "version": null, "source": null, "chosen": null, "chosenMissing": false}));
+    }
+
+    #[test]
+    fn refuses_what_is_not_ffmpeg() {
+        let tmp = tmp_dir("ffmpeg");
+        let data = tmp.join("data");
+        std::fs::create_dir_all(&data).unwrap();
+        let f = ffmpeg(&data);
+        for path in [s("ffmpeg"), text(&tmp.join("missing/ffmpeg")), text(&fake_ffmpeg(&tmp.join("probe/ffprobe"), "ffprobe version 9.9"))] {
+            assert!(matches!(f.choose(&data, Some(&path)), Err(Fail::BadRequest(_))), "{path}");
+        }
+        assert!(!data.join("settings.json").exists());
+    }
+
+    fn s(t: &str) -> String {
+        t.to_string()
+    }
+
+    #[test]
+    fn homebrew_cellar_path_is_saved_as_its_link() {
+        let tmp = tmp_dir("ffmpeg");
+        let data = tmp.join("data");
+        std::fs::create_dir_all(&data).unwrap();
+        let f = ffmpeg(&data);
+        let cellar = fake_ffmpeg(&tmp.join("brew/Cellar/ffmpeg/9.9/bin/ffmpeg"), FFMPEG);
+        std::fs::create_dir_all(tmp.join("brew/bin")).unwrap();
+        std::os::unix::fs::symlink("../Cellar/ffmpeg/9.9/bin/ffmpeg", tmp.join("brew/bin/ffmpeg")).unwrap();
+        f.choose(&data, Some(&text(&cellar))).unwrap();
+        assert_eq!(saved(&data), json!(text(&tmp.join("brew/bin/ffmpeg"))));
+        // A Cellar path whose bin link points elsewhere (another version) is kept as it is.
+        let other = text(&fake_ffmpeg(&tmp.join("brew/Cellar/ffmpeg/9.8/bin/ffmpeg"), FFMPEG));
+        assert_eq!(stable(&other), other);
+    }
+
+    #[test]
+    fn chosen_file_gone_falls_back_to_found() {
+        let tmp = tmp_dir("ffmpeg");
+        let data = tmp.join("data");
+        std::fs::create_dir_all(&data).unwrap();
+        let chosen = fake_ffmpeg(&tmp.join("tools/ffmpeg"), FFMPEG);
+        ffmpeg(&data).choose(&data, Some(&text(&chosen))).unwrap();
+        std::fs::remove_file(&chosen).unwrap();
+        let found = text(&fake_ffmpeg(&tmp.join("found/ffmpeg"), FFMPEG));
+        let answer = found.clone();
+        let f = Ffmpeg { find: Box::new(move || Some(answer.clone())), ..Ffmpeg::load(&data) };
+        let s = f.status();
+        assert_eq!((&s["path"], &s["source"], &s["chosen"], &s["chosenMissing"]), (&json!(found), &json!("found"), &json!(text(&chosen)), &json!(true)));
+    }
+
+    #[test]
+    fn chosen_path_is_read_back_on_start() {
+        let tmp = tmp_dir("ffmpeg");
+        let data = tmp.join("data");
+        std::fs::create_dir_all(&data).unwrap();
+        let chosen = text(&fake_ffmpeg(&tmp.join("tools/ffmpeg"), FFMPEG));
+        ffmpeg(&data).choose(&data, Some(&chosen)).unwrap();
+        assert_eq!(ffmpeg(&data.join("none")).current(), None);
+        assert_eq!(ffmpeg(&data).current(), Some(chosen));
+    }
 }

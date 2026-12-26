@@ -514,4 +514,73 @@ mod tests {
             assert!(got.low == want.low && got.mid == want.mid && got.high == want.high, "{rate}: bands");
         }
     }
+
+    /// From tests/js/wave.test.mjs: the analysis on test tones, at 22,050 Hz as there (the rate it
+    /// analyses at, so no samples are averaged first: that would also dull an 8 kHz tone by cos(π·8000/44100)).
+    const RATE: u32 = 22_050;
+
+    fn tone(hz: f32, sec: f32, gain: f32, rate: u32) -> Vec<f32> {
+        (0..(sec * rate as f32).round() as usize).map(|i| gain * (std::f32::consts::TAU * hz * i as f32 / rate as f32).sin()).collect()
+    }
+
+    #[test]
+    fn samples_are_mixed_to_mono_averaging_the_channels_and_every_step_frames() {
+        // From mixDown in tests/js/wave.test.mjs: at 44.1 kHz every 2 frames make one sample at 22,050 Hz.
+        let mut b = Builder::new(44_100);
+        b.push_f32(&[1.0, 3.0, 3.0, 5.0, 5.0, 7.0, 7.0, 9.0, 9.0, 11.0]);
+        assert_eq!((b.n, b.cnt), (2, 1)); // (1+3+3+5)/4 = 3 and (5+7+7+9)/4 = 7; the odd last frame waits
+        assert_eq!(b.pm, 7.0); // the loudest sample so far
+        let mut one = Builder::new(22_050); // at 22,050 Hz each frame is a sample: the mean of its channels
+        one.push_f32(&[1.0, 3.0, 9.0, 11.0]);
+        assert_eq!((one.n, one.cnt, one.pm), (2, 0, 10.0));
+    }
+
+    fn wave_of(left: &[f32], right: &[f32], rate: u32) -> Wave {
+        let stereo: Vec<f32> = left.iter().zip(right).flat_map(|(l, r)| [*l, *r]).collect();
+        let mut b = Builder::new(rate);
+        b.push_f32(&stereo);
+        b.finish().unwrap()
+    }
+
+    #[test]
+    fn a_second_of_sound_makes_wave_rate_slices_the_loudest_one_at_1() {
+        let rate = RATE;
+        let mono: Vec<f32> = tone(1000.0, 0.5, 0.2, rate).into_iter().chain(tone(1000.0, 0.5, 0.8, rate)).collect();
+        let wave = wave_of(&mono, &mono, rate);
+        assert_eq!(wave.len, WAVE_RATE as usize);
+        assert!((wave.duration - 1.0).abs() < 1e-9);
+        let slice = |i: f64| wave.column(i / WAVE_RATE, (i + 1.0) / WAVE_RATE).unwrap();
+        assert!((slice(450.0).peak - 1.0).abs() < 0.01);
+        assert!((slice(150.0).peak - 0.25).abs() < 0.01); // quieter half: a quarter of the loudest
+    }
+
+    #[test]
+    fn bass_mids_and_highs_land_in_their_own_band() {
+        // 0–1 s a 60 Hz bass, 1–2 s a 1 kHz tone, 2–3 s an 8 kHz hat-like tone
+        let rate = RATE;
+        let mono: Vec<f32> = tone(60.0, 1.0, 1.0, rate).into_iter().chain(tone(1000.0, 1.0, 1.0, rate)).chain(tone(8000.0, 1.0, 1.0, rate)).collect();
+        let wave = wave_of(&mono, &mono, rate);
+        let at = |sec: f64| wave.column(sec, sec + 0.3).unwrap();
+        let (bass, mids, highs) = (at(0.4), at(1.4), at(2.4));
+        let show = |c: &Column| format!("low {} mid {} high {} rms {}", c.low, c.mid, c.high, c.rms);
+        // one scale for all bands: a full-scale sine has an RMS of 0.71 in its own band and little in the others
+        assert!(bass.low > 0.6 && bass.mid < 0.15 && bass.high < 0.01, "{}", show(&bass));
+        assert!(mids.mid > 0.6 && mids.low < 0.05 && mids.high < 0.2, "{}", show(&mids));
+        assert!(highs.high > 0.6 && highs.low < 0.01, "{}", show(&highs));
+        assert!((mids.rms - std::f32::consts::FRAC_1_SQRT_2).abs() < 0.02, "{}", show(&mids));
+        // and the colors follow: red for bass, blue for highs, green for mids
+        let (c1, c2, c3) = (color(&bass), color(&mids), color(&highs));
+        assert!(c1[0] > c1[2] && c3[2] > c3[0] && c2[1] > c2[0]);
+    }
+
+    #[test]
+    fn stereo_is_mixed_to_one_and_a_column_outside_the_song_is_none() {
+        let rate = RATE;
+        let l = tone(1000.0, 0.2, 1.0, rate);
+        let r: Vec<f32> = l.iter().map(|v| -v).collect(); // opposite phase: mixes to silence
+        let wave = wave_of(&l, &r, rate);
+        assert!(wave.column(-1.0, -0.5).is_none());
+        assert!(wave.column(5.0, 6.0).is_none());
+        assert!(wave.column(0.0, 0.2).is_some_and(|c| c.peak == 0.0));
+    }
 }

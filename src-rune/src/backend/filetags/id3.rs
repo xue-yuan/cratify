@@ -15,7 +15,7 @@ pub fn syncsafe(b: &[u8]) -> Result<usize, TagError> {
     Ok(b.iter().enumerate().fold(0usize, |n, (i, &x)| n | (usize::from(x & 0x7f) << (7 * (3 - i)))))
 }
 
-fn to_syncsafe(n: usize) -> Result<[u8; 4], TagError> {
+pub(super) fn to_syncsafe(n: usize) -> Result<[u8; 4], TagError> {
     if n >= 1 << 28 {
         return Err(TagError::new("tag too large"));
     }
@@ -174,7 +174,7 @@ impl Id3 {
     }
 
     /// (frame index, language, description, text) of every COMM frame.
-    fn comms(&self) -> Result<Vec<(usize, [u8; 3], String, String)>, TagError> {
+    pub(super) fn comms(&self) -> Result<Vec<(usize, [u8; 3], String, String)>, TagError> {
         let mut out = Vec::new();
         for (k, f) in self.frames.iter().enumerate() {
             if &f.fid == b"COMM" && f.data.len() >= 4 {
@@ -247,7 +247,7 @@ impl Id3 {
     }
 
     /// (frame index, offset of its data) for GEOB frames with this description.
-    fn geobs(&self, description: &[u8]) -> Vec<(usize, usize)> {
+    pub(super) fn geobs(&self, description: &[u8]) -> Vec<(usize, usize)> {
         let mut out = Vec::new();
         for (k, f) in self.frames.iter().enumerate() {
             if &f.fid != b"GEOB" || f.data.is_empty() || f.data[0] != 0 {

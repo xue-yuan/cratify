@@ -7,6 +7,12 @@
 
 #[cfg(test)]
 mod difftest;
+#[cfg(test)]
+pub mod testlib;
+#[cfg(test)]
+mod apply_files_tests;
+#[cfg(test)]
+mod routes_tests;
 mod afinfo;
 pub mod apply;
 mod applying;

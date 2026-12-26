@@ -8,9 +8,9 @@ use super::{Piece, TagError, b64, py_strip};
 use std::collections::BTreeMap;
 use std::io::{Read, Seek, SeekFrom};
 
-const V2_HEAD: &[u8] = b"application/octet-stream\x00\x00Serato Markers2\x00";
-const V1_HEAD: &[u8] = b"application/octet-stream\x00\x00Serato Markers_\x00";
-const GRID_HEAD: &[u8] = b"application/octet-stream\x00\x00Serato BeatGrid\x00";
+pub(super) const V2_HEAD: &[u8] = b"application/octet-stream\x00\x00Serato Markers2\x00";
+pub(super) const V1_HEAD: &[u8] = b"application/octet-stream\x00\x00Serato Markers_\x00";
+pub(super) const GRID_HEAD: &[u8] = b"application/octet-stream\x00\x00Serato BeatGrid\x00";
 const ROOM: usize = 4096; // free room left after ilst when a file has to be written again
 
 /// Python's b[a:z]: clamped to the buffer, empty when a >= z.
@@ -117,7 +117,7 @@ fn item_text(item: &[u8]) -> Result<String, TagError> {
 }
 
 /// (mean, name, data payload start, payload end) of a '----' item.
-fn freeform_name(item: &[u8]) -> Result<(Vec<u8>, Vec<u8>, usize, usize), TagError> {
+pub(super) fn freeform_name(item: &[u8]) -> Result<(Vec<u8>, Vec<u8>, usize, usize), TagError> {
     let (mut mean, mut name, mut payload) = (Vec::new(), Vec::new(), None);
     for a in atoms(item, 8, item.len()) {
         let (t, s, n, _) = a?;
@@ -343,7 +343,7 @@ impl M4a {
     }
 
     /// (item index, its base64 text, NULs after it, the decoded data after `head`) of a com.serato.dj item.
-    fn serato_item(&self, name: &[u8], head: &[u8]) -> Result<Option<(usize, Vec<u8>, Vec<u8>, Vec<u8>)>, TagError> {
+    pub(super) fn serato_item(&self, name: &[u8], head: &[u8]) -> Result<Option<(usize, Vec<u8>, Vec<u8>, Vec<u8>)>, TagError> {
         for (k, it) in self.items.iter().enumerate() {
             if !is_freeform(it) {
                 continue;

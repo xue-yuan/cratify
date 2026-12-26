@@ -142,6 +142,9 @@ pub fn group(n: i64) -> String {
 }
 
 #[cfg(test)]
+mod check_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
