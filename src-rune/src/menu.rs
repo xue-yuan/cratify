@@ -1,22 +1,12 @@
-//! The native menu bar (as the Tauri app's): Cratify › Settings… ⌘,; View: reload ⌘R, the tabs on
-//! ⌘1–8, previous / next tab ⌘⇧[ ⌘⇧]. Rune adds the App menu's own items and the Edit and Window
-//! menus; `labels` names those. Every title follows the interface language: `rebuild` after a switch.
+//! The native menu bar (as the Tauri app's): Cratify › Settings… ⌘,; View: reload ⌘R, every view
+//! on ⌘1–⌘9 and ⌘0 in the sidebar's order, previous / next view ⌘⇧[ ⌘⇧]. Rune adds the App menu's
+//! own items and the Edit and Window menus; `labels` names those. Every title follows the interface
+//! language: `rebuild` after a switch.
 
-use crate::app::State;
+use crate::app::{ALL_VIEWS, State};
 use crate::i18n::t;
 use rune::{App, AppHandle, MenuItem, Shortcut, Tx};
 use std::cell::RefCell;
-
-const VIEWS: [(&str, &str); 8] = [
-    ("home", "tab.overview"),
-    ("new", "tab.newMusic"),
-    ("structure", "tab.crates"),
-    ("tags", "tab.songInfo"),
-    ("cleanup", "tab.cleanup"),
-    ("plan", "tab.plan"),
-    ("notes", "tab.notes"),
-    ("guide", "tab.guide"),
-];
 
 thread_local! {
     static HANDLE: RefCell<Option<AppHandle<State>>> = const { RefCell::new(None) };
@@ -29,7 +19,7 @@ fn key(s: &str) -> Shortcut {
 macro_rules! go {
     ($name:ident, $i:expr) => {
         fn $name(s: &mut State, _tx: &mut Tx) {
-            crate::app::go_tab(s, VIEWS[$i].0);
+            crate::app::navigate(s, ALL_VIEWS[$i]);
         }
     };
 }
@@ -41,7 +31,9 @@ go!(go4, 4);
 go!(go5, 5);
 go!(go6, 6);
 go!(go7, 7);
-const GO: [fn(&mut State, &mut Tx); 8] = [go0, go1, go2, go3, go4, go5, go6, go7];
+go!(go8, 8);
+go!(go9, 9);
+const GO: [fn(&mut State, &mut Tx); 10] = [go0, go1, go2, go3, go4, go5, go6, go7, go8, go9];
 
 fn items() -> Vec<MenuItem<State>> {
     let view = t("menu.view");
@@ -50,12 +42,12 @@ fn items() -> Vec<MenuItem<State>> {
         MenuItem::new(t("menu.reload"), |s: &mut State, _tx: &mut Tx| crate::app::refresh_snapshot(s)).id("reload").menu(view.clone()).key_equivalent(key("cmd+r")),
         MenuItem::separator().menu(view.clone()),
     ];
-    for (i, (id, label)) in VIEWS.iter().enumerate() {
-        out.push(MenuItem::new(t(label), GO[i]).id(format!("view:{id}")).menu(view.clone()).key_equivalent(key(&format!("cmd+{}", (i + 1) % 10))));
+    for (i, v) in ALL_VIEWS.iter().enumerate() {
+        out.push(MenuItem::new(v.label(), GO[i]).id(format!("view:{}", v.id())).menu(view.clone()).key_equivalent(key(&format!("cmd+{}", (i + 1) % 10))));
     }
     out.push(MenuItem::separator().menu(view.clone()));
-    out.push(MenuItem::new(t("menu.previousTab"), |s: &mut State, _tx: &mut Tx| crate::app::step_tab(s, -1)).id("tab:prev").menu(view.clone()).key_equivalent(key("cmd+shift+bracketleft")));
-    out.push(MenuItem::new(t("menu.nextTab"), |s: &mut State, _tx: &mut Tx| crate::app::step_tab(s, 1)).id("tab:next").menu(view).key_equivalent(key("cmd+shift+bracketright")));
+    out.push(MenuItem::new(t("menu.previousTab"), |s: &mut State, _tx: &mut Tx| crate::app::step_view(s, -1)).id("tab:prev").menu(view.clone()).key_equivalent(key("cmd+shift+bracketleft")));
+    out.push(MenuItem::new(t("menu.nextTab"), |s: &mut State, _tx: &mut Tx| crate::app::step_view(s, 1)).id("tab:next").menu(view).key_equivalent(key("cmd+shift+bracketright")));
     out
 }
 

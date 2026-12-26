@@ -76,7 +76,7 @@ fn shortcut_rows() -> Vec<(String, Vec<(String, String)>)> {
         (t("tab.songInfo"), vec![k("↑ ↓", "shortcuts.selectSong"), k("⇧↑ ⇧↓ / ⌘A", "shortcuts.selectMore"), kt(t("shortcuts.typing"), "shortcuts.typeToEdit"), k("Enter", "shortcuts.editSaveNext"), k("Tab", "shortcuts.switchColumn"), k("Delete", "shortcuts.clearValue"), k("⌘I", "shortcuts.editDialog"), k("⌘F", "shortcuts.searchSongs"), kt(t("common.space"), "shortcuts.playPause")]),
         (t("tab.quality"), vec![k("↑ ↓ / J K", "shortcuts.previousNextFile"), kt(t("common.space"), "shortcuts.playPause"), k("Enter", "shortcuts.showSpectrum"), k("F", "shortcuts.markGenuine"), k("X", "common.reject")]),
         (t("tab.notes"), vec![k("N", "shortcuts.newNote"), k("/", "shortcuts.searchNotes"), k("⌘↵", "shortcuts.saveNote"), k("Esc", "shortcuts.cancelEditing")]),
-        (t("shortcuts.everywhere"), vec![k("⌘Z", "shortcuts.undoLastChange"), k("⌘R", "shortcuts.reload"), k("⌘1–8", "shortcuts.switchTabs"), k("⌘⇧] / ⌘⇧[", "shortcuts.nextPreviousTab"), k("1–8", "shortcuts.hotCue"), k("⇧1–8", "shortcuts.removeHotCue"), k("⌥← / ⌥→", "shortcuts.moveGrid"), k("⌘,", "settings.title"), k("?", "shortcuts.showHelp")]),
+        (t("shortcuts.everywhere"), vec![k("⌘Z", "shortcuts.undoLastChange"), k("⌘R", "shortcuts.reload"), k("⌘1–⌘9 / ⌘0", "shortcuts.switchTabs"), k("⌘⇧] / ⌘⇧[", "shortcuts.nextPreviousTab"), k("1–8", "shortcuts.hotCue"), k("⇧1–8", "shortcuts.removeHotCue"), k("⌥← / ⌥→", "shortcuts.moveGrid"), k("⌘,", "settings.title"), k("?", "shortcuts.showHelp")]),
     ]
 }
 

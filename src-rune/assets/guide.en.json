@@ -24,7 +24,7 @@
      "**Plan**: review the changes, quit Serato DJ and press \"Apply to Serato…\"."
     ]
    },
-   "The sidebar lists every view and what is waiting in it (⌘1–⌘6; “New music” and “Cleanup” hold two views each, and pressing the same ⌘ number again changes between them). Notes (⌘7), the Guide (⌘8) and Settings (⌘,) are under it; in a narrow window it becomes a row of icons, and the toolbar over each view holds its main controls; the language and where previews start are in Settings (⌘,). Each page’s explanations sit behind the small “i” next to what they explain: click it to read them.",
+   "The sidebar lists every view and what is waiting in it, from top to bottom on ⌘1–⌘8. Notes (⌘9), the Guide (⌘0) and Settings (⌘,) are under it; in a narrow window it becomes a column of icons, and the toolbar over each view holds its main controls; the language and where previews start are in Settings (⌘,). Each page’s explanations sit behind the small “i” next to what they explain: click it to read them.",
    {
     "go": "home"
    }

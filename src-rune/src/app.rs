@@ -61,7 +61,7 @@ impl ViewId {
         })
     }
 
-    /// Its name inside a tab that holds more than one view.
+    /// Its name in the sidebar, under its section's heading.
     pub fn short(self) -> String {
         t(match self {
             ViewId::Folders => "tab.foldersShort",
@@ -73,39 +73,29 @@ impl ViewId {
     }
 }
 
+/// Every view in the sidebar's order: ⌘1–⌘9 and ⌘0 open them in turn, ⌘⇧] / ⌘⇧[ step through
+/// them, and a page coming from lower down slides in from the right.
 pub const ALL_VIEWS: [ViewId; 10] = [
     ViewId::Home,
     ViewId::Folders,
     ViewId::Inbox,
+    ViewId::Structure,
+    ViewId::Tags,
     ViewId::Cleanup,
     ViewId::Quality,
-    ViewId::Structure,
     ViewId::Plan,
     ViewId::Notes,
-    ViewId::Tags,
     ViewId::Guide,
 ];
 
-/// The tab bar: a tab can hold more than one view (shown as a switch while it is open). Notes and
-/// the Guide are icons at the right. ⌘1–8 follow NAV.
-pub struct Tab {
-    pub id: &'static str,
-    pub views: &'static [ViewId],
+/// The view's place in the sidebar (ALL_VIEWS).
+pub fn place_of(view: ViewId) -> usize {
+    ALL_VIEWS.iter().position(|v| *v == view).unwrap_or(0)
 }
 
-pub const TABS: [Tab; 6] = [
-    Tab { id: "home", views: &[ViewId::Home] },
-    Tab { id: "new", views: &[ViewId::Folders, ViewId::Inbox] },
-    Tab { id: "structure", views: &[ViewId::Structure] },
-    Tab { id: "tags", views: &[ViewId::Tags] },
-    Tab { id: "cleanup", views: &[ViewId::Cleanup, ViewId::Quality] },
-    Tab { id: "plan", views: &[ViewId::Plan] },
-];
-
-pub const NAV: [&str; 8] = ["home", "new", "structure", "tags", "cleanup", "plan", "notes", "guide"];
-
-pub fn tab_of(view: ViewId) -> Option<&'static Tab> {
-    TABS.iter().find(|t| t.views.contains(&view))
+/// Its shortcut: ⌘1 … ⌘9, ⌘0 for the tenth.
+pub fn shortcut_of(view: ViewId) -> String {
+    format!("⌘{}", (place_of(view) + 1) % 10)
 }
 
 pub enum Boot {
@@ -140,8 +130,6 @@ pub struct State {
     /// Which way the last change of view went in the sidebar's order (1 down, -1 up): pages slide
     /// in from that side.
     pub view_dir: i8,
-    /// The view each multi-view tab opens next (the one used last).
-    pub tab_last: Vec<(&'static str, ViewId)>,
     pub store: Option<Box<Store>>,
     pub tx: mpsc::Sender<Msg>,
     pub rx: mpsc::Receiver<Msg>,
@@ -205,11 +193,6 @@ pub fn init() -> State {
     let qualitycheck = crate::views::qualitycheck::QualityCheck::load(prefs_for_views);
     let notesview = crate::views::notesview::NotesView::load(prefs_for_views);
     let view = prefs.get_str("view").and_then(ViewId::from_id).unwrap_or(ViewId::Home);
-    let tab_last = TABS
-        .iter()
-        .filter(|t| t.views.len() > 1)
-        .filter_map(|t| prefs.get_str(&format!("tab.{}", t.id)).and_then(ViewId::from_id).map(|v| (t.id, v)))
-        .collect();
     let placement = crate::placement::saved(&prefs);
     State {
         boot: match START.get() {
@@ -218,7 +201,6 @@ pub fn init() -> State {
         },
         view,
         view_dir: 1,
-        tab_last,
         store: None,
         tx,
         rx,
@@ -525,51 +507,17 @@ pub fn navigate(s: &mut State, view: ViewId) {
     if s.view == ViewId::Notes && view != ViewId::Notes {
         crate::views::notesview::leave(s);
     }
-    let at = |v: ViewId| ALL_VIEWS.iter().position(|x| *x == v).unwrap_or(0);
     if view != s.view {
-        s.view_dir = if at(view) > at(s.view) { 1 } else { -1 };
+        s.view_dir = if place_of(view) > place_of(s.view) { 1 } else { -1 };
     }
     s.view = view;
     s.prefs.set_str("view", view.id());
-    if let Some(tab) = tab_of(view)
-        && tab.views.len() > 1
-    {
-        s.tab_last.retain(|(id, _)| *id != tab.id);
-        s.tab_last.push((tab.id, view));
-        s.prefs.set_str(&format!("tab.{}", tab.id), view.id());
-    }
 }
 
-/// Opens a tab (an id of TABS, or notes / guide): a tab with several views opens the one used last;
-/// when it is already open, the next one.
-pub fn go_tab(s: &mut State, id: &str) {
-    let Some(tab) = TABS.iter().find(|t| t.id == id) else {
-        if let Some(v) = ViewId::from_id(id) {
-            navigate(s, v);
-        }
-        return;
-    };
-    if tab.views.len() == 1 {
-        return navigate(s, tab.views[0]);
-    }
-    if let Some(at) = tab.views.iter().position(|v| *v == s.view) {
-        return navigate(s, tab.views[(at + 1) % tab.views.len()]);
-    }
-    let last = s.tab_last.iter().find(|(t, _)| *t == tab.id).map(|(_, v)| *v).filter(|v| tab.views.contains(v));
-    navigate(s, last.unwrap_or(tab.views[0]));
-}
-
-pub fn step_tab(s: &mut State, dir: i64) {
-    let current = tab_of(s.view).map_or(s.view.id(), |t| t.id);
-    let at = NAV.iter().position(|n| *n == current).unwrap_or(0) as i64;
-    let next = NAV[((at + dir).rem_euclid(NAV.len() as i64)) as usize];
-    match TABS.iter().find(|t| t.id == next) {
-        Some(tab) => {
-            let last = s.tab_last.iter().find(|(t, _)| *t == tab.id).map(|(_, v)| *v).filter(|v| tab.views.contains(v));
-            navigate(s, last.unwrap_or(tab.views[0]));
-        }
-        None => go_tab(s, next),
-    }
+/// The next (1) or previous (-1) view in the sidebar, round the end.
+pub fn step_view(s: &mut State, dir: i64) {
+    let at = (place_of(s.view) as i64 + dir).rem_euclid(ALL_VIEWS.len() as i64);
+    navigate(s, ALL_VIEWS[at as usize]);
 }
 
 pub fn refresh_snapshot(s: &mut State) {
@@ -596,7 +544,7 @@ pub fn on_key(s: &mut State, e: &KeyEvent, tx: &mut Tx) -> bool {
         }
         return true; // a dialog takes the keys
     }
-    // ⌘ chords: ⌘1–8 tabs, ⌘R reload, ⌘⇧] / ⌘⇧[ next / previous tab.
+    // ⌘ chords: ⌘1–⌘9 and ⌘0 the views, ⌘R reload, ⌘⇧] / ⌘⇧[ next / previous view.
     let chord = match &e.key {
         Key::Command(c) => Some(*c),
         Key::Text(k) if m.cmd && k.chars().count() == 1 => k.chars().next(),
@@ -610,8 +558,8 @@ pub fn on_key(s: &mut State, e: &KeyEvent, tx: &mut Tx) -> bool {
         match (c.to_ascii_lowercase(), m.shift) {
             (d @ '0'..='9', false) => {
                 let i = (d.to_digit(10).unwrap() as usize + 9) % 10;
-                if let Some(id) = NAV.get(i) {
-                    go_tab(s, id);
+                if let Some(v) = ALL_VIEWS.get(i) {
+                    navigate(s, *v);
                     return true;
                 }
             }
@@ -628,11 +576,11 @@ pub fn on_key(s: &mut State, e: &KeyEvent, tx: &mut Tx) -> bool {
                 return true;
             }
             (']' | '}', true) => {
-                step_tab(s, 1);
+                step_view(s, 1);
                 return true;
             }
             ('[' | '{', true) => {
-                step_tab(s, -1);
+                step_view(s, -1);
                 return true;
             }
             _ => {}

@@ -38,7 +38,7 @@ Until a language is chosen, the interface follows the Mac: Traditional Chinese w
 
 ## Views
 
-The sidebar lists every view, grouped as New music, Library and Serato, with a count beside each (files left to screen, songs left to sort, crates, cleanup items, suspect files, pending changes). In a small window, or when hidden with the button at the left of the toolbar, it narrows to icons. Each view's controls sit in the toolbar at the top of the window. ⌘1–⌘8 open Overview, New music, Crates, Song info, Cleanup, Plan, Notes and the Guide; New music and Cleanup hold two views each, and pressing their ⌘ number again switches between them. Notes, the Guide and Settings are at the bottom of the sidebar.
+The sidebar lists every view, grouped as New music, Library and Serato, with a count beside each (files left to screen, songs left to sort, crates, cleanup items, suspect files, pending changes). In a small window, or when hidden with the button at the left of the toolbar, it narrows to icons. Each view's controls sit in the toolbar at the top of the window. ⌘1–⌘8 open the views from top to bottom (Overview, Folders, Sort, Crates, Song info, Cleanup, Quality, Plan), ⌘9 Notes and ⌘0 the Guide; ⌘⇧] and ⌘⇧[ go to the next and previous view. Notes, the Guide and Settings are at the bottom of the sidebar.
 
 | Group | View | Purpose |
 |---|---|---|

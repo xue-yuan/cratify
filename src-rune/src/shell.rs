@@ -104,13 +104,6 @@ pub fn name_of(v: ViewId) -> String {
     }
 }
 
-fn shortcut_of(v: ViewId) -> String {
-    match app::NAV.iter().position(|id| app::tab_of(v).map_or(*id == v.id(), |tab| tab.id == *id)) {
-        Some(i) => format!("⌘{}", i + 1),
-        None => String::new(),
-    }
-}
-
 fn pill(th: &Theme, n: i64, small: bool) -> El {
     let (h, fs) = if small { (15.0, 9.5) } else { (18.0, 11.0) };
     el().px(if small { 4.0 } else { 6.0 })
@@ -136,7 +129,7 @@ fn nav_item(s: &State, th: &Theme, v: ViewId) -> El {
         .fill(if on { th.accent_soft } else { Color::TRANSPARENT })
         .hover_fill(if on { th.accent_soft } else { th.hover })
         .cursor(Cursor::Pointer)
-        .help(shortcut_of(v))
+        .help(app::shortcut_of(v))
         .on_press(move |s: &mut State| app::navigate(s, v))
         .child(icon(icon_of(v), 16.0).color(if on { th.accent } else { th.muted }))
         .child(text(name_of(v)).font(if on { theme::medium() } else { theme::body() }).color(fg).truncate().shrink().grow(1.0));
@@ -158,7 +151,7 @@ fn rail_item(s: &State, th: &Theme, v: ViewId) -> El {
         .fill(if on { th.accent_soft } else { Color::TRANSPARENT })
         .hover_fill(if on { th.accent_soft } else { th.hover })
         .cursor(Cursor::Pointer)
-        .help(format!("{} {}", name_of(v), shortcut_of(v)).trim().to_string())
+        .help(format!("{} {}", name_of(v), app::shortcut_of(v)).trim().to_string())
         .on_press(move |s: &mut State| app::navigate(s, v))
         .child(icon(icon_of(v), 18.0).color(if on { th.accent } else { th.muted }));
     if let Badge::Pill(n) = badge_of(s, v) {
