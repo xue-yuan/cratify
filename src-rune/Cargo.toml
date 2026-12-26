@@ -7,7 +7,26 @@ description = "Cratify, the Mac app: Rune views around the local server that rea
 
 [dependencies]
 # Rune is checked out into vendor/rune at a pinned revision (scripts/fetch-rune.sh).
-rune = { path = "vendor/rune/crates/rune" }
+# Only the parts the app uses: Rune's defaults also build a web browser, video and audio players
+# (AVFoundation), PDF previews, image decoders, a terminal grid and the Linux/web backends.
+rune = { path = "vendor/rune/crates/rune", default-features = false, features = [
+    "metal-backend",
+    # Text: Inter (Rune's default font) bundled, system fonts for the rest, Apple shaping, hinting.
+    "text-full",
+    "embedded-sans",
+    "aat",
+    "autohint",
+    "tt-hinting",
+    # Menus, right-click menus and the Dock badge (also brings icons, shadows, CSS grid, drag previews).
+    "desktop-shell",
+    "macos-standard-menus",
+    "text-edit",
+    "virtual-list",
+    "png",
+    "retained-paint",
+    "partial-damage",
+    "accessibility",
+] }
 serde_json = { version = "1", features = ["preserve_order"] }
 indexmap = "2"
 unicode-normalization = "0.1"
@@ -22,6 +41,8 @@ tooling = ["rune/tooling"]
 [profile.dist]
 inherits = "release"
 strip = true
+lto = "fat"
+codegen-units = 1
 
 # Its own workspace, apart from Rune's (vendor/rune is a path dependency, not a member).
 [workspace]

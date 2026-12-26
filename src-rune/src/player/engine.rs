@@ -264,7 +264,7 @@ impl Engine {
 
     /// Silent in headless runs (snapshots and scripted tests) and with CRATIFY_MUTE=1.
     fn gain(&self) -> f32 {
-        let muted = rune::media::audio::is_headless_audio() || std::env::var("CRATIFY_MUTE").is_ok_and(|v| v == "1");
+        let muted = rune::is_headless() || std::env::var("CRATIFY_MUTE").is_ok_and(|v| v == "1");
         if muted { 0.0 } else { self.volume }
     }
 

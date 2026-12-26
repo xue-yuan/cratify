@@ -24,7 +24,8 @@ cp target/dist/cratify "$app/Contents/MacOS/cratify"
 cp "$here/assets/icon.icns" "$app/Contents/Resources/icon.icns"
 cp "$repo/app.py" "$repo/package.json" "$app/Contents/Resources/server/"
 cp "$repo"/serato_crates/*.py "$app/Contents/Resources/server/serato_crates/"
-rsync -a --exclude ".DS_Store" "$repo/static/" "$app/Contents/Resources/server/static/"
+# Of static/, the server only reads the translations (the web page there is not used by the app).
+rsync -a --exclude ".DS_Store" "$repo/static/locales/" "$app/Contents/Resources/server/static/locales/"
 rsync -a --exclude ".gitkeep" "$here/python/" "$app/Contents/Resources/python/"
 
 cat > "$app/Contents/Info.plist" <<PLIST

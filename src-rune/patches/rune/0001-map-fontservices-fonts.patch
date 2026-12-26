@@ -1,0 +1,41 @@
+diff --git a/crates/rune-text-fonts/src/fonts/system_fonts/mmap.rs b/crates/rune-text-fonts/src/fonts/system_fonts/mmap.rs
+index 79a39a33..159ee90e 100644
+--- a/crates/rune-text-fonts/src/fonts/system_fonts/mmap.rs
++++ b/crates/rune-text-fonts/src/fonts/system_fonts/mmap.rs
+@@ -71,6 +71,13 @@ fn is_immutable_apple_font_path(path: &Path) -> bool {
+     }
+     match next_normal(components.next()) {
+         Some("Fonts") => components.all(|c| matches!(c, Component::Normal(_))),
++        // The system UI fonts CoreText resolves for CJK text (`PingFangUI.ttc`, ~60 MB) live here,
++        // on the sealed read-only system volume, like `/System/Library/Fonts`.
++        Some("PrivateFrameworks") => {
++            next_normal(components.next()) == Some("FontServices.framework")
++                && next_normal(components.next()).is_some()
++                && components.all(|c| matches!(c, Component::Normal(_)))
++        }
+         Some("AssetsV2") => {
+             let Some(version) = next_normal(components.next())
+                 .and_then(|s| s.strip_prefix("com_apple_MobileAsset_Font"))
+diff --git a/crates/rune-text-fonts/src/fonts/system_fonts/mmap_tests.rs b/crates/rune-text-fonts/src/fonts/system_fonts/mmap_tests.rs
+index 2b4cad01..6450246a 100644
+--- a/crates/rune-text-fonts/src/fonts/system_fonts/mmap_tests.rs
++++ b/crates/rune-text-fonts/src/fonts/system_fonts/mmap_tests.rs
+@@ -13,6 +13,7 @@ fn apple_immutable_paths_accept_system_fonts_and_mobileasset_font_payloads() {
+         "/System/Library/AssetsV2/com_apple_MobileAsset_Font8/0123456789abcdef.asset/AssetData/PingFang.ttc",
+         "/System/Library/AssetsV2/com_apple_MobileAsset_Font9/deadbeef.asset/AssetData/Sub/Font.otf",
+         "/System/Library/AssetsV2/com_apple_MobileAsset_Font10/uuid-1234.asset/AssetData/PingFang.ttc",
++        "/System/Library/PrivateFrameworks/FontServices.framework/Versions/A/Resources/Reserved/PingFangUI.ttc",
+     ] {
+         assert!(
+             is_immutable_apple_font_path(Path::new(path)),
+@@ -35,6 +36,10 @@ fn apple_immutable_paths_reject_other_assets_metadata_traversal_and_mutable_dirs
+         // Legacy Assets v1 root and sibling prefix collision.
+         "/System/Library/Assets/com_apple_MobileAsset_Font8/abc.asset/AssetData/PingFang.ttc",
+         "/System/Library/FontsEvil/Foo.ttf",
++        // Other private frameworks, and FontServices.framework itself.
++        "/System/Library/PrivateFrameworks/Other.framework/Resources/Foo.ttc",
++        "/System/Library/PrivateFrameworks/FontServices.framework",
++        "/System/Library/PrivateFrameworks/FontServices.framework/../Other.framework/Foo.ttc",
+         // Paths inside com_apple_MobileAsset_Font<N> outside `<id>.asset/AssetData/<file>`.
+         "/System/Library/AssetsV2/com_apple_MobileAsset_Font8",
+         "/System/Library/AssetsV2/com_apple_MobileAsset_Font8/",

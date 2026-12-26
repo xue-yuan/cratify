@@ -37,6 +37,9 @@ rsync -a \
   --exclude "/lib/python$version/lib-dynload/_tkinter*" \
   "$root/" "$dest/"
 cp "$root/bin/python$version" "$dest/bin/python3" # one real file: links would be copied twice into the app
+# Without its local symbols (~1.4 MB); stripping breaks the signature, so it is signed again (ad hoc).
+strip -x "$dest/bin/python3"
+codesign --force --sign - "$dest/bin/python3"
 
 # The server must run on it (standard library only).
 "$dest/bin/python3" -E -s -B -c 'import json, sqlite3, http.server, subprocess, wave, unicodedata' >/dev/null
